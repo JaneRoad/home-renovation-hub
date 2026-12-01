@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <title>示例户型图（占位）</title>
+  <rect width="800" height="600" fill="#FBFAF7"/>
+  <g fill="none" stroke="#3A3631" stroke-width="8" stroke-linejoin="round">
+    <rect x="60" y="60" width="680" height="480"/>
+    <line x1="60" y1="300" x2="300" y2="300"/>
+    <line x1="300" y1="60" x2="300" y2="540"/>
+    <line x1="500" y1="60" x2="500" y2="230"/>
+    <line x1="500" y1="230" x2="740" y2="230"/>
+    <line x1="300" y1="230" x2="400" y2="230"/>
+    <line x1="560" y1="380" x2="740" y2="380"/>
+    <line x1="560" y1="380" x2="560" y2="540"/>
+  </g>
+  <g fill="#FBFAF7">
+    <rect x="200" y="294" width="60" height="12"/>
+    <rect x="294" y="120" width="12" height="60"/>
+    <rect x="294" y="400" width="12" height="60"/>
+    <rect x="600" y="224" width="60" height="12"/>
+    <rect x="554" y="420" width="12" height="60"/>
+    <rect x="680" y="534" width="50" height="12"/>
+  </g>
+  <g fill="#6B655D" font-size="22" text-anchor="middle">
+    <text x="180" y="185">书房</text>
+    <text x="180" y="425">主卧</text>
+    <text x="400" y="150">厨房</text>
+    <text x="620" y="150">次卧</text>
+    <text x="430" y="400">客厅 · 餐厅</text>
+    <text x="650" y="310">公卫</text>
+    <text x="650" y="465">玄关</text>
+  </g>
+  <text x="400" y="585" fill="#A39C92" font-size="16" text-anchor="middle">示例户型图 · 仅为占位，请上传自己的户型图</text>
+</svg>

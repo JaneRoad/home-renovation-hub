@@ -1,0 +1,26 @@
+# 复制为 Caddyfile，把 house.example.com 换成自己的域名：
+#   cp Caddyfile.example Caddyfile
+#   docker compose --profile caddy up -d --build
+
+house.example.com {
+	encode zstd gzip
+
+	header {
+		X-Robots-Tag "noindex, nofollow, noarchive"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# 允许上传大文件（站点默认单个 100MB，留一点余量）
+	request_body {
+		max_size 120MB
+	}
+
+	# 视频按 Range 分段返回，Caddy 原样转发 Range / 206 即可
+	reverse_proxy web:3000 {
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Real-IP {remote_host}
+	}
+}

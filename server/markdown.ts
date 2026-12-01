@@ -1,0 +1,222 @@
+import type { BriefView, FileEntry, HubState } from '../shared/types';
+import { CATEGORIES, HOUSE_FIELDS, HOUSE_PRIVATE_FIELDS } from '../shared/constants';
+
+const STATUS_LABEL = { done: '已完成', doing: '进行中', todo: '还没开始' } as const;
+
+export function formatSize(bytes: number): string {
+  if (!bytes) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function shanghaiTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(d);
+}
+
+function line(text: string): string {
+  return text.replace(/\s*\n\s*/g, ' ').trim();
+}
+
+export interface ContextOptions {
+  publicBaseUrl: string;
+  storageMode: 'local' | 'gdrive';
+  generatedAt?: string;
+}
+
+export function fileUrl(base: string, file: FileEntry): string {
+  return `${base}/api/agent/files/${encodeURIComponent(file.id)}`;
+}
+
+/** 给本地 Agent 和网盘看的完整上下文，包含私密内容 */
+export function buildContextMarkdown(state: HubState, opts: ContextOptions): string {
+  const generatedAt = opts.generatedAt ?? new Date().toISOString();
+  const out: string[] = [];
+  const h = state.house;
+  out.push(`# ${h.name}（${h.area}）装修协同上下文`);
+  out.push('');
+  out.push(`生成时间：${shanghaiTime(generatedAt)}（北京时间）　内容更新：${shanghaiTime(state.updatedAt)}`);
+  out.push('');
+  out.push('这份文件由家庭装修协同站自动生成，每次在站点里保存都会刷新。标着“仅家人”的内容不要转给设计师或施工方。');
+  out.push('');
+
+  out.push('## 房子');
+  out.push('');
+  for (const f of HOUSE_FIELDS) out.push(`- ${f.label}：${line(h[f.key])}`);
+  out.push('');
+  out.push('### 购房与费用（仅家人）');
+  out.push('');
+  for (const f of HOUSE_PRIVATE_FIELDS) {
+    const v = state.housePrivate[f.key];
+    out.push(`- ${f.label}：${v ? line(v) : '—'}`);
+  }
+  out.push('');
+
+  out.push('## 家里的人');
+  out.push('');
+  for (const p of state.people) out.push(`- **${p.name}**（${p.role}）：${line(p.note)}`);
+  out.push('');
+
+  out.push('## 预算');
+  out.push('');
+  out.push(`- 目标：${state.budget.target}`);
+  out.push(`- 上限：${state.budget.ceiling}`);
+  if (state.budget.publicNote) out.push(`- 给设计师的说明：${line(state.budget.publicNote)}`);
+  out.push(`- 设计师能否看到预算目标：${state.budget.shareWithDesigner ? '能' : '不能'}`);
+  if (state.budget.privateNote) out.push(`- 自己的备注（仅家人）：${line(state.budget.privateNote)}`);
+  out.push('');
+  out.push('分项（仅家人）：');
+  out.push('');
+  out.push('| 分项 | 金额（万元） | 备注 |');
+  out.push('|---|---|---|');
+  let total = 0;
+  for (const l of state.budget.lines) {
+    if (typeof l.amount === 'number') total += l.amount;
+    out.push(`| ${l.label} | ${typeof l.amount === 'number' ? l.amount : '待定'} | ${line(l.note) || ''} |`);
+  }
+  out.push(`| 合计 | ${total ? Math.round(total * 100) / 100 : '—'} | |`);
+  out.push('');
+
+  out.push('## 舒适系统与封窗');
+  out.push('');
+  for (const s of state.systems) out.push(`- [${s.included ? 'x' : ' '}] **${s.label}**：${line(s.note)}`);
+  out.push('');
+
+  out.push('## 房间与格局想法');
+  out.push('');
+  for (const r of state.rooms) {
+    out.push(`### ${r.name}`);
+    out.push('');
+    out.push(`位置：${r.where}`);
+    out.push('');
+    out.push(line(r.summary));
+    out.push('');
+    for (const p of r.points) out.push(`- ${line(p)}`);
+    out.push('');
+  }
+
+  out.push('## 风格');
+  out.push('');
+  out.push(line(state.style.summary));
+  out.push('');
+  out.push(`- 配色：${state.style.palette.map((p) => `${p.name} ${p.hex}`).join('、')}`);
+  out.push(`- 灯光：${line(state.style.lighting)}`);
+  out.push('');
+  out.push('材质：');
+  for (const m of state.style.materials) out.push(`- ${line(m)}`);
+  out.push('');
+  out.push('家务省力：');
+  for (const m of state.style.housework) out.push(`- ${line(m)}`);
+  out.push('');
+  out.push('宠物友好：');
+  for (const m of state.style.catFriendly) out.push(`- ${line(m)}`);
+  out.push('');
+
+  out.push('## 毛坯实拍记下的');
+  out.push('');
+  for (const n of state.siteNotes) {
+    out.push(`- **${n.title}**（视频 ${n.time}）${n.attention ? '【要留意】' : ''}：${line(n.body)}`);
+  }
+  out.push('');
+
+  out.push('## 时间节点');
+  out.push('');
+  for (const m of state.schedule) {
+    out.push(`- ${m.when}　${m.label}（${STATUS_LABEL[m.status]}）${m.note ? `：${line(m.note)}` : ''}`);
+  }
+  out.push('');
+
+  out.push('## 待办');
+  out.push('');
+  if (state.todos.length === 0) out.push('暂无。');
+  for (const t of state.todos) {
+    out.push(`- [${t.done ? 'x' : ' '}] ${line(t.title)}${t.visibility === 'private' ? '（仅家人）' : ''}${t.note ? `：${line(t.note)}` : ''}`);
+  }
+  out.push('');
+
+  out.push('## 验房与沟通记录');
+  out.push('');
+  if (state.records.length === 0) out.push('暂无。');
+  for (const r of [...state.records].sort((a, b) => b.date.localeCompare(a.date))) {
+    out.push(`- ${r.date}【${r.kind}】${line(r.title)}${r.visibility === 'private' ? '（仅家人）' : ''}：${line(r.body)}`);
+  }
+  out.push('');
+
+  if (state.privateMemo.trim()) {
+    out.push('## 私密备忘（仅家人）');
+    out.push('');
+    out.push(state.privateMemo.trim());
+    out.push('');
+  }
+
+  out.push('## 文件清单');
+  out.push('');
+  out.push(`存储：${opts.storageMode === 'gdrive' ? 'Google Drive（经站点代理访问）' : '服务器本地磁盘'}。下载需要带上 Agent Token。`);
+  out.push('');
+  for (const c of CATEGORIES) {
+    const files = state.files.filter((f) => f.category === c.id);
+    out.push(`### ${c.id}（${files.length}）`);
+    out.push('');
+    if (files.length === 0) {
+      out.push('暂无。');
+      out.push('');
+      continue;
+    }
+    for (const f of files) {
+      const url = opts.publicBaseUrl ? fileUrl(opts.publicBaseUrl, f) : `/api/agent/files/${encodeURIComponent(f.id)}`;
+      out.push(`- [${f.name}](${url})　${formatSize(f.size)}　${f.visibility === 'public' ? '公开' : '私密'}${f.note ? `　${line(f.note)}` : ''}`);
+    }
+    out.push('');
+  }
+  return out.join('\n');
+}
+
+/** 设计师需求书纯文本，方便直接粘贴到微信 */
+export function buildBriefText(view: BriefView, shareUrl?: string): string {
+  const h = view.house;
+  const out: string[] = [];
+  out.push(`【${h.name}（${h.area}）装修需求】`);
+  out.push('');
+  out.push(`${h.community}，${h.unit}，${h.floor}，${h.layout}，${h.handover}。${h.parking}。`);
+  out.push(`住的人：${view.people.map((p) => `${p.name}（${p.role}）`).join('、')}。`);
+  if (view.budget) {
+    out.push('');
+    out.push(`预算：${view.budget.target}，${view.budget.ceiling}。${view.budget.note}`);
+  }
+  out.push('');
+  out.push('要做的系统：');
+  view.systems
+    .filter((s) => s.included)
+    .forEach((s, i) => out.push(`${i + 1}. ${s.label}：${line(s.note)}`));
+  out.push('');
+  out.push('各个房间：');
+  for (const r of view.rooms) {
+    out.push(`· ${r.name}：${line(r.summary)}`);
+    for (const p of r.points) out.push(`  - ${line(p)}`);
+  }
+  out.push('');
+  out.push(`风格：${line(view.style.summary)}`);
+  out.push(`灯光：${line(view.style.lighting)}`);
+  out.push(`家务：${view.style.housework.map(line).join('；')}`);
+  if (view.style.catFriendly.length) out.push(`宠物：${view.style.catFriendly.map(line).join('；')}`);
+  const attention = view.siteNotes.filter((n) => n.attention);
+  if (attention.length) {
+    out.push('');
+    out.push('现场要留意：');
+    for (const n of attention) out.push(`· ${n.title}：${line(n.body)}`);
+  }
+  out.push('');
+  out.push('户型图和现场照片见资料库，具体尺寸以现场复尺为准。');
+  if (shareUrl) out.push(`户型图、实拍视频和资料：${shareUrl}`);
+  return out.join('\n');
+}

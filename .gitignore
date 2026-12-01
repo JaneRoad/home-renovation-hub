@@ -1,0 +1,31 @@
+# 依赖与构建产物
+node_modules/
+dist/
+coverage/
+
+# 运行时数据：hub-state.json、uploads/（真实照片、视频）、会话密钥等，只存在服务器的 DATA_DIR
+data/
+/tmp/
+
+# 环境变量与密钥
+.env
+.env.*
+!.env.example
+.session-secret
+Caddyfile
+
+# 私人媒体文件不进公开仓库（示例图只用 SVG）
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.heic
+*.gif
+*.mp4
+*.mov
+*.pdf
+
+*.log
+.DS_Store
+.vscode/
+.idea/

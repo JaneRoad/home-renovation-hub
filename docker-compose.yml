@@ -1,0 +1,51 @@
+# 启动：docker compose up -d --build
+# 带 HTTPS：cp Caddyfile.example Caddyfile 并改域名，然后 docker compose --profile caddy up -d --build
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: home-renovation-hub:latest
+    container_name: home-renovation-hub
+    restart: unless-stopped
+    user: "1000:1000"
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATA_DIR=/data
+    ports:
+      # 只监听本机；对外由 Caddy（或已有的反向代理）转发
+      - "127.0.0.1:3000:3000"
+    volumes:
+      # DATA_DIR：hub-state.json、00-Agent同步上下文.md、uploads/（照片、视频等）、网盘缓存都在这里
+      # 所有真实数据只在这个目录里，不进 Git、不进镜像；用 rsync/SSH 定期备份即可
+      # 第一次部署：mkdir -p data && sudo chown -R 1000:1000 data
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: home-renovation-hub-caddy
+    profiles: ["caddy"]
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
