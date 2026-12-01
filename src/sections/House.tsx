@@ -1,8 +1,9 @@
-import type { PublicFileView, HouseProfile, HousePrivate, Person } from '../../shared/types';
-import { HOUSE_FIELDS, HOUSE_PRIVATE_FIELDS } from '../../shared/constants';
+import type { PublicFileView, HouseProfile, Person } from '../../shared/types';
+import { HOUSE_FIELDS, filledOptionalHouseFields, visibleHouseFields } from '../../shared/constants';
 import { useLightbox } from '../components/Lightbox';
 import { pickHero } from '../components/Media';
-import { Icon, PrivateBadge, TextField } from '../components/ui';
+import { PLAN_CATEGORY } from '../../shared/media';
+import { Icon, TextField } from '../components/ui';
 import { uid } from '../lib/format';
 
 export function Hero({
@@ -20,9 +21,10 @@ export function Hero({
 }) {
   const { open } = useLightbox();
   const hero = pickHero(files);
+  const eyebrow = (kicker ?? house.community ?? '').trim();
   return (
     <header className="pt-8 sm:pt-14">
-      <div className="eyebrow mb-3">{kicker ?? house.community}</div>
+      {eyebrow && <div className="eyebrow mb-3">{eyebrow}</div>}
       {edit && onChange ? (
         <input
           className="display w-full border-b border-dashed border-sand bg-transparent pb-1 text-[40px] leading-tight outline-none focus:border-walnut sm:text-[56px]"
@@ -43,7 +45,11 @@ export function Hero({
             className="block w-full overflow-hidden rounded-2xl"
             onClick={() => open([{ kind: 'image', src: hero.url, caption: hero.note || hero.name }])}
           >
-            <img src={hero.url} alt={hero.name} className="aspect-[16/9] w-full object-cover sm:aspect-[21/9]" />
+            <img
+              src={hero.url}
+              alt={hero.name}
+              className={`aspect-[16/9] w-full sm:aspect-[21/9] ${hero.category === PLAN_CATEGORY ? 'bg-white object-contain p-4' : 'object-cover'}`}
+            />
           </button>
           <figcaption className="mt-2 px-1 text-xs text-ink-mute">{hero.note || hero.name.replace(/\.[a-z0-9]{2,5}$/i, '')}</figcaption>
         </figure>
@@ -52,75 +58,38 @@ export function Hero({
   );
 }
 
-export function HouseFacts({
-  house,
-  edit,
-  onChange,
-  privateData,
-  onPrivateChange,
-}: {
-  house: HouseProfile;
-  edit?: boolean;
-  onChange?: (h: HouseProfile) => void;
-  privateData?: HousePrivate;
-  onPrivateChange?: (p: HousePrivate) => void;
-}) {
+export function HouseFacts({ house, edit, onChange }: { house: HouseProfile; edit?: boolean; onChange?: (h: HouseProfile) => void }) {
   if (edit && onChange) {
+    const legacy = filledOptionalHouseFields(house);
     return (
-      <div className="space-y-8">
+      <div className="space-y-6">
         <div className="grid gap-4 sm:grid-cols-2">
           {HOUSE_FIELDS.map((f) => (
             <TextField key={f.key} label={f.label} value={house[f.key]} onChange={(v) => onChange({ ...house, [f.key]: v })} />
           ))}
         </div>
-        {privateData && onPrivateChange && (
-          <div className="rounded-2xl border border-walnut/20 bg-walnut-wash/50 p-4 sm:p-6">
-            <div className="mb-4 flex items-center gap-2 text-sm font-medium text-walnut-deep">
-              购房与费用 <PrivateBadge />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {HOUSE_PRIVATE_FIELDS.map((f) => (
-                <TextField
-                  key={f.key}
-                  label={f.label}
-                  multiline={f.multiline}
-                  rows={2}
-                  value={privateData[f.key]}
-                  onChange={(v) => onPrivateChange({ ...privateData, [f.key]: v })}
-                />
+        {legacy.length > 0 && (
+          <details className="rounded-2xl border border-dashed border-sand px-4 py-3 text-sm sm:px-5">
+            <summary className="cursor-pointer text-ink-mute">以前填过的位置信息（装修用不到，可以清空）</summary>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {legacy.map((f) => (
+                <TextField key={f.key} label={f.label} value={house[f.key]} onChange={(v) => onChange({ ...house, [f.key]: v })} />
               ))}
             </div>
-          </div>
+          </details>
         )}
       </div>
     );
   }
   return (
-    <div className="space-y-8">
-      <dl className="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
-        {HOUSE_FIELDS.map((f) => (
-          <div key={f.key} className="flex gap-4 border-b border-sand/70 py-3.5">
-            <dt className="w-20 shrink-0 text-sm text-ink-mute">{f.label}</dt>
-            <dd className="text-[15px] text-ink">{house[f.key]}</dd>
-          </div>
-        ))}
-      </dl>
-      {privateData && (
-        <div className="rounded-2xl bg-walnut-wash/60 p-4 sm:p-6">
-          <div className="mb-3 flex items-center gap-2 text-sm font-medium text-walnut-deep">
-            购房与费用 <PrivateBadge />
-          </div>
-          <dl className="grid gap-x-10 gap-y-2 sm:grid-cols-2">
-            {HOUSE_PRIVATE_FIELDS.map((f) => (
-              <div key={f.key} className="flex gap-4 py-1">
-                <dt className="w-20 shrink-0 text-sm text-ink-mute">{f.label}</dt>
-                <dd className="whitespace-pre-line text-[15px]">{privateData[f.key] || <span className="text-stone-400">—</span>}</dd>
-              </div>
-            ))}
-          </dl>
+    <dl className="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
+      {visibleHouseFields(house).map((f) => (
+        <div key={f.key} className="flex gap-4 border-b border-sand/70 py-3.5">
+          <dt className="w-20 shrink-0 text-sm text-ink-mute">{f.label}</dt>
+          <dd className="text-[15px] text-ink">{house[f.key] || <span className="text-stone-400">—</span>}</dd>
         </div>
-      )}
-    </div>
+      ))}
+    </dl>
   );
 }
 

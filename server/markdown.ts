@@ -1,5 +1,5 @@
 import type { BriefView, FileEntry, HubState } from '../shared/types';
-import { CATEGORIES, HOUSE_FIELDS, HOUSE_PRIVATE_FIELDS } from '../shared/constants';
+import { CATEGORIES, visibleHouseFields } from '../shared/constants';
 
 const STATUS_LABEL = { done: '已完成', doing: '进行中', todo: '还没开始' } as const;
 
@@ -52,14 +52,7 @@ export function buildContextMarkdown(state: HubState, opts: ContextOptions): str
 
   out.push('## 房子');
   out.push('');
-  for (const f of HOUSE_FIELDS) out.push(`- ${f.label}：${line(h[f.key])}`);
-  out.push('');
-  out.push('### 购房与费用（仅家人）');
-  out.push('');
-  for (const f of HOUSE_PRIVATE_FIELDS) {
-    const v = state.housePrivate[f.key];
-    out.push(`- ${f.label}：${v ? line(v) : '—'}`);
-  }
+  for (const f of visibleHouseFields(h)) out.push(`- ${f.label}：${line(h[f.key] ?? '') || '—'}`);
   out.push('');
 
   out.push('## 家里的人');
@@ -118,9 +111,11 @@ export function buildContextMarkdown(state: HubState, opts: ContextOptions): str
   out.push('家务省力：');
   for (const m of state.style.housework) out.push(`- ${line(m)}`);
   out.push('');
-  out.push('宠物友好：');
-  for (const m of state.style.catFriendly) out.push(`- ${line(m)}`);
-  out.push('');
+  if (state.style.catFriendly.length) {
+    out.push('宠物友好：');
+    for (const m of state.style.catFriendly) out.push(`- ${line(m)}`);
+    out.push('');
+  }
 
   out.push('## 毛坯实拍记下的');
   out.push('');
@@ -187,7 +182,8 @@ export function buildBriefText(view: BriefView, shareUrl?: string): string {
   const out: string[] = [];
   out.push(`【${h.name}（${h.area}）装修需求】`);
   out.push('');
-  out.push(`${h.community}，${h.unit}，${h.floor}，${h.layout}，${h.handover}。${h.parking}。`);
+  const basics = [h.community, h.unit, h.floor, h.layout, h.handover, h.parking].map((x) => line(x ?? '')).filter(Boolean);
+  if (basics.length) out.push(`${basics.join('，')}。`);
   out.push(`住的人：${view.people.map((p) => `${p.name}（${p.role}）`).join('、')}。`);
   if (view.budget) {
     out.push('');

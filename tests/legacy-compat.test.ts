@@ -208,6 +208,12 @@ describe('旧版 hub-state.json 向下兼容', () => {
     const md = await (await ctx.app.request('/api/agent/context', { headers: { authorization: `Bearer ${AGENT_TOKEN}` } })).text();
     expect(md).toContain(`# 旧版小区 ${ROOM_NO}（150㎡）装修协同上下文`);
     expect(md).toContain(`/api/agent/files/${ID.parking}`);
+    // 旧版的购房费用不再导出；旧版填过的位置信息和宠物条目有内容时照常保留
+    for (const gone of ['购房与费用', '旧版成交价', '旧版物业费', '旧版合同说明']) expect(md).not.toContain(gone);
+    expect(md).toContain('- 小区：旧版城市 · 旧版小区');
+    expect(md).toContain('旧版给猫的设计');
+    expect(brief.text).toContain('旧版城市 · 旧版小区');
+    expect(brief.text).toContain('宠物：旧版给猫的设计');
   });
 
   it('重复重启多次内容不变', async () => {

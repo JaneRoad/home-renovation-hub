@@ -37,7 +37,7 @@ export function toPublicFileView(file: FileEntry, available: AvailabilityCheck):
 
 /**
  * 设计师看到的需求包。逐字段白名单拷贝，
- * 合同、成交价、预算分项、私密备忘、私密待办和私密文件都不会进来。
+ * 合同、预算分项、私密备忘、私密待办和私密文件都不会进来（旧版购房费用字段也不会）。
  */
 export function toBriefView(state: HubState, available: AvailabilityCheck): BriefView {
   const publicFiles = state.files.filter((f) => f.visibility === 'public');

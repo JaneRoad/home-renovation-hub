@@ -24,7 +24,7 @@ export function planImages<T extends MediaFile>(files: T[]): T[] {
   return files.filter((f) => f.category === PLAN_CATEGORY && isImg(f));
 }
 
-/** 现场实拍图片（截帧、验房照片、车位照片等） */
+/** 现场实拍图片（截帧、验房照片等） */
 export function siteImages<T extends MediaFile>(files: T[]): T[] {
   return files.filter((f) => f.category === SITE_CATEGORY && isImg(f));
 }

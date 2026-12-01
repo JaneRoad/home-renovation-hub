@@ -21,8 +21,34 @@ export function PlanFigures({ files, family }: { files: PublicFileView[]; family
     );
   }
   const items = toItems(plans);
+  if (plans.length === 1) {
+    // 只有一张官方户型图：单列居中大图，不留双列空格
+    const f = plans[0];
+    return (
+      <figure className="group mx-auto max-w-4xl" data-plan-layout="single">
+        <button
+          type="button"
+          onClick={() => open(items, 0)}
+          className="block w-full overflow-hidden rounded-2xl border border-sand bg-white p-4 transition hover:border-stone-400 sm:p-8"
+          aria-label={`放大查看：${stripExt(f.name)}`}
+        >
+          <img
+            src={f.url}
+            alt={stripExt(f.name)}
+            loading="lazy"
+            className="mx-auto max-h-[78vh] w-full object-contain transition duration-500 group-hover:scale-[1.01]"
+          />
+        </button>
+        <figcaption className="mt-3 text-center text-[13px] leading-snug text-ink-mute">
+          <span className="mr-2 font-medium text-ink">{stripExt(f.name)}</span>
+          {f.note}
+          <span className="ml-2 text-xs text-stone-400">点开放大</span>
+        </figcaption>
+      </figure>
+    );
+  }
   return (
-    <div className={`grid gap-4 sm:gap-6 ${plans.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+    <div className="grid gap-4 sm:grid-cols-2 sm:gap-6" data-plan-layout="grid">
       {plans.map((f, i) => (
         <figure key={f.id} className="group">
           <button
@@ -46,7 +72,7 @@ export function PlanFigures({ files, family }: { files: PublicFileView[]; family
   );
 }
 
-/** 现场实拍图片墙（截帧、验房照片、车位照片等） */
+/** 现场实拍图片墙（截帧、验房照片等） */
 export function SiteGallery({ files }: { files: PublicFileView[] }) {
   const { open } = useLightbox();
   const list = siteImages(files);

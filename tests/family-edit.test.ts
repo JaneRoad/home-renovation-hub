@@ -61,7 +61,10 @@ describe('家人在线编辑', () => {
     expect(md).toContain('### 储藏间');
     expect(md).toContain('心理价位先不跟设计师说');
     expect(md).toContain('| 中央空调 + 水地暖 + 新风 | 8.5 |');
-    expect(md).toContain('成交价：约 100 万');
+    // 旧版购房费用字段仍能保存（兼容旧客户端），但不再出现在导出里
+    expect(saved.housePrivate.price).toBe('约 100 万');
+    expect(md).not.toContain('约 100 万');
+    expect(md).not.toContain('购房与费用');
 
     // 重新启动后仍在
     const again = await makeHub({}, {}, ctx.dataDir);

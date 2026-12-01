@@ -39,7 +39,7 @@ function Shares() {
   return (
     <Section eyebrow="分享" title="给设计师的只读链接">
       <p className="mb-6 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-        设计师打开链接后只能看到需求包和公开资料，看不到合同、成交价、预算分项、私密待办和私密文件，也改不了任何东西。停用链接后，已经打开的人也会立刻失去访问。
+        设计师打开链接后只能看到需求包和公开资料，看不到合同、预算分项、私密待办和私密文件，也改不了任何东西。停用链接后，已经打开的人也会立刻失去访问。
       </p>
       {edit && (
         <div className="card mb-6 flex flex-col gap-3 p-4 sm:flex-row">

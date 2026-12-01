@@ -52,27 +52,23 @@ export function createSeedState(): HubState {
     updatedAt: t,
     house: {
       name: '示例新家',
-      community: '示例小区（在“编辑”里改成自己的）',
-      unit: '示例楼栋 · 示例房号',
+      community: '',
+      unit: '',
       floor: '高层中间楼层',
       area: '140㎡',
       layout: '四房两厅两卫',
       handover: '毛坯交付',
-      parking: '地下车位一个（编号自己填）',
+      parking: '',
       household: '两位常住成员',
     },
-    housePrivate: {
-      price: '',
-      contract: '购房合同、车位协议、付款和税费凭证收齐后放进“合同与费用”。',
-      propertyFee: '',
-      notes: '',
-    },
+    // 旧版字段，只为兼容保留；站点只管装修本身，不再展示或编辑
+    housePrivate: { price: '', contract: '', propertyFee: '', notes: '' },
     people: [
       { id: 'p-a', name: '成员 A', role: '上班族', note: '经常在家办公，需要稳定的网络和一个关上门够安静的房间。' },
       { id: 'p-b', name: '成员 B', role: '上班族', note: '衣服和日用品多，想要一个顺手的更衣和收纳角。' },
     ],
     schedule: [
-      { id: 'm-buy', label: '签约买房', when: '已完成', status: 'done', note: '' },
+      { id: 'm-budget', label: '定下装修预算和重点', when: '已完成', status: 'done', note: '40 万软硬装全包，优先保证地暖、中央空调和新风。' },
       { id: 'm-handover', label: '收房验房', when: '等交房通知', status: 'todo', note: '重点看门窗密封、墙面渗水和屋面防水。' },
       { id: 'm-measure', label: '激光复尺', when: '收房后一周内', status: 'todo', note: '量各房间净尺寸、层高和梁底高度，决定吊顶和地暖怎么叠。' },
       { id: 'm-hvac', label: '暖通、新风方案和报价', when: '复尺后', status: 'todo', note: '中央空调、水地暖、新风按同一套图纸找两三家报价。' },
@@ -80,10 +76,10 @@ export function createSeedState(): HubState {
       { id: 'm-start', label: '开工', when: '待定', status: 'todo', note: '' },
     ],
     budget: {
-      target: '按自己的情况填写，比如 30 万左右全包',
-      ceiling: '尽量不超过目标',
+      target: '40 万软硬装全包',
+      ceiling: '不超过 40 万',
       shareWithDesigner: true,
-      publicNote: '希望方案一开始就按这个总数来配，系统类设备一起算进去。',
+      publicNote: '希望方案一开始就按这个总数来配，地暖、中央空调、新风等系统设备和软装一起算进去。',
       privateNote: '',
       lines: [
         { id: 'b-hvac', label: '中央空调 + 水地暖 + 新风', amount: null, note: '等暖通报价' },
@@ -160,7 +156,7 @@ export function createSeedState(): HubState {
       materials: ['大面积暖白墙面', '木饰面用在柜体和门', '少量哑光黑金属做收口和把手', '地面优先耐磨、好打理的材料'],
       lighting: '无主灯或弱化主灯，筒灯、灯带和落地灯组合，色温 2700K–3000K。',
       housework: ['洗烘一体或洗烘叠放', '嵌入式洗碗机', '扫拖机器人的基站有固定位置', '柜门少拉手、台面少缝隙'],
-      catFriendly: ['如果有宠物：沙发和餐椅选耐抓面料', '门洞、柜子留宠物通道', '窗户和阳台加防护'],
+      catFriendly: [],
     },
     siteNotes: [
       {
@@ -177,7 +173,7 @@ export function createSeedState(): HubState {
       { id: 't-drawings', title: '向开发商或物业要建筑、结构、水电和暖通竣工图', note: '', done: false, visibility: 'public', createdAt: t, updatedAt: t },
       { id: 't-height', title: '复尺时量梁底净高和各房间层高', note: '', done: false, visibility: 'public', createdAt: t, updatedAt: t },
       { id: 't-hvac-quote', title: '拿同一套图纸找两三家做中央空调 + 地暖 + 新风报价', note: '', done: false, visibility: 'public', createdAt: t, updatedAt: t },
-      { id: 't-contract', title: '把购房合同扫描后放进“合同与费用”', note: '', done: false, visibility: 'private', createdAt: t, updatedAt: t },
+      { id: 't-contract', title: '装修合同签好后扫描放进“合同与费用”', note: '', done: false, visibility: 'private', createdAt: t, updatedAt: t },
     ],
     records: [
       {

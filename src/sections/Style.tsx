@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { PublicFileView, Milestone, SiteNote, StyleBrief } from '../../shared/types';
 import { useLightbox } from '../components/Lightbox';
 import { fileThumbUrl } from '../components/Media';
@@ -5,6 +6,8 @@ import { Icon, LinesField, Segmented, TextField, Toggle } from '../components/ui
 import { uid } from '../lib/format';
 
 export function StyleBlock({ style, edit, onChange }: { style: StyleBrief; edit?: boolean; onChange?: (s: StyleBrief) => void }) {
+  // 宠物条目只在已经写过时才出现（打开页面时定下来，编辑中清空也不会让输入框突然消失）
+  const [showPets] = useState(() => style.catFriendly.length > 0);
   if (edit && onChange) {
     return (
       <div className="space-y-5">
@@ -38,14 +41,17 @@ export function StyleBlock({ style, edit, onChange }: { style: StyleBrief; edit?
         </div>
         <LinesField label="材质" value={style.materials} onChange={(v) => onChange({ ...style, materials: v })} />
         <TextField label="灯光" multiline rows={2} value={style.lighting} onChange={(v) => onChange({ ...style, lighting: v })} />
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className={`grid gap-5 ${showPets ? 'sm:grid-cols-2' : ''}`}>
           <LinesField label="家务省力" value={style.housework} onChange={(v) => onChange({ ...style, housework: v })} />
-          <LinesField label="宠物友好" value={style.catFriendly} onChange={(v) => onChange({ ...style, catFriendly: v })} />
+          {showPets && (
+            <LinesField label="宠物友好" hint="一行一条，清空后不再显示" value={style.catFriendly} onChange={(v) => onChange({ ...style, catFriendly: v })} />
+          )}
         </div>
       </div>
     );
   }
-  const List = ({ title, items }: { title: string; items: string[] }) => (
+  const List = ({ title, items }: { title: string; items: string[] }) =>
+    items.length === 0 ? null : (
     <div>
       <h3 className="mb-2 text-sm font-medium text-ink">{title}</h3>
       <ul className="space-y-1.5">
@@ -71,12 +77,14 @@ export function StyleBlock({ style, edit, onChange }: { style: StyleBrief; edit?
       </div>
       <div className="grid gap-8 sm:grid-cols-2">
         <List title="材质" items={style.materials} />
-        <div>
-          <h3 className="mb-2 text-sm font-medium text-ink">灯光</h3>
-          <p className="text-[14.5px] leading-relaxed text-ink-soft">{style.lighting}</p>
-        </div>
+        {style.lighting.trim() && (
+          <div>
+            <h3 className="mb-2 text-sm font-medium text-ink">灯光</h3>
+            <p className="text-[14.5px] leading-relaxed text-ink-soft">{style.lighting}</p>
+          </div>
+        )}
         <List title="家务省力" items={style.housework} />
-        <List title="宠物友好" items={style.catFriendly} />
+        {style.catFriendly.length > 0 && <List title="宠物友好" items={style.catFriendly} />}
       </div>
     </div>
   );

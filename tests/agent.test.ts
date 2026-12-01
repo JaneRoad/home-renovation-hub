@@ -41,7 +41,10 @@ describe('Agent 只读接口', () => {
     expect(md).toContain('## 文件清单');
     expect(md).toContain('### 01-合同与费用');
     expect(md).toContain('https://house.example.com/api/agent/files/sample-floor-plan');
-    expect(md).toContain('地下车位一个');
+    // 只围绕装修参数：没有购房费用、空的位置信息和宠物板块
+    expect(md).toContain('- 面积：140㎡');
+    expect(md).toContain('- 交付现状：毛坯交付');
+    for (const gone of ['购房与费用', '成交价', '物业费', '小区：', '楼栋房号：', '车位：', '宠物友好']) expect(md).not.toContain(gone);
   });
 
   it('JSON 上下文带完整 state 和下载地址，不含分享 token', async () => {

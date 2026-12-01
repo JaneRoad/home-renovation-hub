@@ -14,13 +14,7 @@ export function OverviewPage() {
       <Hero house={state.house} files={state.files} edit={edit} onChange={(v) => setSection('house', v)} />
 
       <Section id="house" eyebrow="房子" title="基本情况">
-        <HouseFacts
-          house={state.house}
-          edit={edit}
-          onChange={(v) => setSection('house', v)}
-          privateData={state.housePrivate}
-          onPrivateChange={(v) => setSection('housePrivate', v)}
-        />
+        <HouseFacts house={state.house} edit={edit} onChange={(v) => setSection('house', v)} />
       </Section>
 
       <Section id="plan" eyebrow="户型与实拍" title="户型图、实拍视频和现场照片">
