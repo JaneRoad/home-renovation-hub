@@ -131,6 +131,23 @@ curl -H "Authorization: Bearer $AGENT_API_TOKEN" -o plan.svg "$HUB_URL/api/agent
 HUB_URL=https://house.example.com AGENT_API_TOKEN=... npm run sync -- --out ../00-Agent同步上下文.md --files ./hub-files
 ```
 
+## 可选：GitHub Pages 加密只读版
+
+不想开服务器、只想给家人或设计师一个手机能打开的只读链接时，可以把资料构建成纯静态的加密页面，发布到仓库的 `gh-pages` 分支：
+
+```bash
+# 口令建议放环境变量，不要直接写在命令行里（会留在 shell 历史）
+PAGES_PASSCODE='一个足够长的口令' npm run pages:build -- --data ./data --repo owner/name
+# 产物在 dist-pages/：index.html + payload.enc.json + .nojekyll（已加入 .gitignore，不会进 main）
+```
+
+- 构建时把装修内容（房屋参数、房间、预算、舒适系统、风格色板、进度、待办、现场观察和图片）用 PBKDF2-SHA256（310,000 次、随机 salt）+ AES-256-GCM（随机 IV）整体加密成 `payload.enc.json`；`index.html` 里只有口令输入框和通用渲染代码，没有任何房屋内容，也不引用任何外部脚本、样式或字体。
+- 浏览器输入口令后用 Web Crypto 在本地解密，支持户型图 / 截帧全屏放大、复制纯文本需求书、跳转 GitHub Issues 提意见，「锁定」按钮会清掉本标签页的解锁状态。
+- 默认只打包 `public` 的文件、待办和记录；“合同与费用”“预算与报价”分类、旧版购房费用字段、私密备忘、分享链接和网盘状态都不会打包。`--include-private` 会额外加入私密待办、记录、文件和预算分项（合同与购房费用依旧不打包）。
+- 图片以 data URL 打包，单张超过 `--max-image-kb`（默认 1500）的和全部视频只列名字，页面上提示到主站查看。
+- 其他参数：`--out <dir>`（默认 `dist-pages`）；口令也可以用 `EDITOR_PASSCODE`；不能用仓库里公开的示例口令。
+- 页面任何人都能下载密文，安全性取决于口令强度：请用足够长、不常用的口令，并且不要把口令写进 Issue 或提交记录。
+
 ## 环境变量
 
 见 `.env.example`：`PORT`、`DATA_DIR`、`PUBLIC_BASE_URL`、`EDITOR_PASSCODE`、`DESIGNER_PASSCODE`、`SESSION_SECRET`、`AGENT_API_TOKEN`、`MAX_UPLOAD_MB`，以及可选的 `GOOGLE_DRIVE_ROOT_FOLDER_ID`、`GOOGLE_DRIVE_CLIENT_ID`、`GOOGLE_DRIVE_CLIENT_SECRET`、`GOOGLE_DRIVE_REFRESH_TOKEN`。
@@ -141,4 +158,4 @@ HUB_URL=https://house.example.com AGENT_API_TOKEN=... npm run sync -- --out ../0
 
 ## 公开仓库脱敏
 
-`tests/public-sanitization.test.ts` 会扫描仓库里除 `node_modules`、`dist`、`data`、`.git` 外的全部文件，确认没有私人关键词，也没有 `.jpg` / `.png` / `.mp4` / `.pdf` 等媒体文件。提交前跑一遍 `npm test`。
+`tests/public-sanitization.test.ts` 会扫描仓库里除 `node_modules`、`dist`、`dist-pages`、`data`、`.git` 外的全部文件，确认没有私人关键词，也没有 `.jpg` / `.png` / `.mp4` / `.pdf` 等媒体文件。提交前跑一遍 `npm test`。

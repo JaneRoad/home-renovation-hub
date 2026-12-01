@@ -1,6 +1,8 @@
 # 依赖与构建产物
 node_modules/
 dist/
+# GitHub Pages 加密只读版的构建产物（只发布到 gh-pages 分支，不进 main）
+dist-pages/
 coverage/
 
 # 运行时数据：hub-state.json、uploads/（真实照片、视频）、会话密钥等，只存在服务器的 DATA_DIR

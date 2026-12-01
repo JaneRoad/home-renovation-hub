@@ -50,7 +50,7 @@ const SENSITIVE: string[] = [
 ].map((w) => w.toLowerCase());
 
 const FORBIDDEN_MEDIA = ['.jpg', '.jpeg', '.png', '.webp', '.mp4', '.mov', '.pdf', '.heic', '.gif'];
-const SKIP_DIRS = new Set(['node_modules', 'dist', 'data', '.git']);
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'dist-pages', 'data', '.git']);
 
 function listRepoFiles(dir: string): string[] {
   const out: string[] = [];
