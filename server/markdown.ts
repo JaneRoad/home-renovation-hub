@@ -53,11 +53,39 @@ export function buildContextMarkdown(state: HubState, opts: ContextOptions): str
   out.push('## 房子');
   out.push('');
   for (const f of visibleHouseFields(h)) out.push(`- ${f.label}：${line(h[f.key] ?? '') || '—'}`);
+  if (h.deliveryHighlights?.length) {
+    out.push('');
+    out.push('交付与复尺要点：');
+    for (const d of h.deliveryHighlights) out.push(`- ${line(d)}`);
+  }
   out.push('');
+
+  if (state.basics) {
+    out.push('## 装修基本情况');
+    out.push('');
+    if (state.basics.propertyTypes.selected.length) out.push(`- 房屋属性：${state.basics.propertyTypes.selected.join('、')}`);
+    if (state.basics.usageTypes.selected.length) out.push(`- 装修用途：${state.basics.usageTypes.selected.join('、')}`);
+    if (state.basics.renovationRules.length) {
+      out.push('');
+      out.push('改造底线：');
+      for (const r of state.basics.renovationRules) out.push(`- ${line(r)}`);
+    }
+    if (state.basics.budgetPriorities.length) {
+      out.push('');
+      out.push('预算投入优先级：');
+      state.basics.budgetPriorities.forEach((p, i) => out.push(`${i + 1}. ${line(p)}`));
+    }
+    out.push('');
+  }
 
   out.push('## 家里的人');
   out.push('');
   for (const p of state.people) out.push(`- **${p.name}**（${p.role}）：${line(p.note)}`);
+  if (state.occupancy?.length) {
+    out.push('');
+    out.push('未来用房动态考虑：');
+    for (const o of state.occupancy) out.push(`- ${o.period}：${line(o.plan)}（用床：${line(o.beds)}）`);
+  }
   out.push('');
 
   out.push('## 预算');
@@ -85,16 +113,36 @@ export function buildContextMarkdown(state: HubState, opts: ContextOptions): str
   for (const s of state.systems) out.push(`- [${s.included ? 'x' : ' '}] **${s.label}**：${line(s.note)}`);
   out.push('');
 
+  if (state.livingHabits?.length) {
+    out.push('## 高频生活诉求');
+    out.push('');
+    for (const hItem of state.livingHabits) {
+      out.push(`- **${hItem.category}**：${hItem.items.map(line).join('；')}`);
+    }
+    out.push('');
+  }
+
   out.push('## 房间与格局想法');
   out.push('');
   for (const r of state.rooms) {
-    out.push(`### ${r.name}`);
+    out.push(`### ${r.name}${r.area ? `（${r.area}）` : ''}`);
     out.push('');
     out.push(`位置：${r.where}`);
     out.push('');
-    out.push(line(r.summary));
-    out.push('');
+    if (r.summary) {
+      out.push(line(r.summary));
+      out.push('');
+    }
+    if (r.pending && r.pendingNote) {
+      out.push(`> ${line(r.pendingNote)}`);
+      out.push('');
+    }
     for (const p of r.points) out.push(`- ${line(p)}`);
+    if (r.avoid?.length) {
+      out.push('');
+      out.push('不希望发生的情况：');
+      for (const a of r.avoid) out.push(`- [避坑] ${line(a)}`);
+    }
     out.push('');
   }
 
@@ -102,6 +150,11 @@ export function buildContextMarkdown(state: HubState, opts: ContextOptions): str
   out.push('');
   out.push(line(state.style.summary));
   out.push('');
+  if (state.style.chipGroups?.length) {
+    for (const g of state.style.chipGroups) {
+      if (g.selected.length) out.push(`- ${g.label}：${g.selected.join('、')}`);
+    }
+  }
   out.push(`- 配色：${state.style.palette.map((p) => `${p.name} ${p.hex}`).join('、')}`);
   out.push(`- 灯光：${line(state.style.lighting)}`);
   out.push('');
@@ -197,8 +250,10 @@ export function buildBriefText(view: BriefView, shareUrl?: string): string {
   out.push('');
   out.push('各个房间：');
   for (const r of view.rooms) {
-    out.push(`· ${r.name}：${line(r.summary)}`);
+    out.push(`· ${r.name}${r.area ? `（${r.area}）` : ''}：${line(r.summary)}`);
     for (const p of r.points) out.push(`  - ${line(p)}`);
+    if (r.avoid?.length) out.push(`  - 避坑：${r.avoid.map(line).join('；')}`);
+    if (r.pending && r.pendingNote) out.push(`  - 说明：${line(r.pendingNote)}`);
   }
   out.push('');
   out.push(`风格：${line(view.style.summary)}`);

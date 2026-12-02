@@ -21,6 +21,8 @@ export interface HouseProfile {
   handover: string;
   parking: string;
   household: string;
+  /** 右栏交付现状与复尺边界要点（可选） */
+  deliveryHighlights?: string[];
 }
 
 export interface HousePrivate {
@@ -30,11 +32,17 @@ export interface HousePrivate {
   notes: string;
 }
 
+export interface PersonTrait {
+  label: string;
+  value: string;
+}
+
 export interface Person {
   id: string;
   name: string;
   role: string;
   note: string;
+  traits?: PersonTrait[];
 }
 
 export type MilestoneStatus = 'done' | 'doing' | 'todo';
@@ -70,17 +78,70 @@ export interface ComfortSystem {
   note: string;
 }
 
+/** 户型缩略图上的红框坐标（百分比 0–100，基于原始朝向图纸，绝不翻转） */
+export interface RoomMapBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface Room {
   id: string;
   name: string;
   where: string;
   summary: string;
   points: string[];
+  area?: string;
+  /** 不希望发生的情况（避坑清单） */
+  avoid?: string[];
+  /** 在户型图上的红框定位坐标（百分比 0–100） */
+  mapBoxes?: RoomMapBox[];
+  /** 细节是否留白待当面沟通/复尺确认 */
+  pending?: boolean;
+  pendingNote?: string;
+}
+
+export interface CheckboxGroup {
+  id: string;
+  label: string;
+  options: string[];
+  selected: string[];
+}
+
+export interface RenovationBasics {
+  propertyTypes: CheckboxGroup;
+  usageTypes: CheckboxGroup;
+  renovationRules: string[];
+  budgetPriorities: string[];
+}
+
+export interface OccupancyStage {
+  id: string;
+  period: string;
+  plan: string;
+  beds: string;
+}
+
+export interface LivingHabit {
+  id: string;
+  category: string;
+  items: string[];
 }
 
 export interface Swatch {
   name: string;
   hex: string;
+}
+
+export interface ReferenceCase {
+  id: string;
+  title: string;
+  source: string;
+  url: string;
+  note: string;
+  tags: string[];
+  fileId?: string | null;
 }
 
 export interface StyleBrief {
@@ -90,6 +151,8 @@ export interface StyleBrief {
   lighting: string;
   housework: string[];
   catFriendly: string[];
+  chipGroups?: CheckboxGroup[];
+  references?: ReferenceCase[];
 }
 
 export interface SiteNote {
@@ -169,7 +232,10 @@ export interface HubState {
   updatedAt: string;
   house: HouseProfile;
   housePrivate: HousePrivate;
+  basics?: RenovationBasics;
   people: Person[];
+  occupancy?: OccupancyStage[];
+  livingHabits?: LivingHabit[];
   schedule: Milestone[];
   budget: Budget;
   systems: ComfortSystem[];
@@ -188,7 +254,10 @@ export interface HubState {
 export const SECTION_KEYS = [
   'house',
   'housePrivate',
+  'basics',
   'people',
+  'occupancy',
+  'livingHabits',
   'schedule',
   'budget',
   'systems',
@@ -202,7 +271,10 @@ export type SectionKey = (typeof SECTION_KEYS)[number];
 export interface BriefView {
   updatedAt: string;
   house: HouseProfile;
+  basics?: RenovationBasics;
   people: Person[];
+  occupancy?: OccupancyStage[];
+  livingHabits?: LivingHabit[];
   schedule: Milestone[];
   budget: { target: string; ceiling: string; note: string } | null;
   systems: ComfortSystem[];

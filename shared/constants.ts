@@ -22,7 +22,7 @@ export function categoryLabel(id: string): string {
   return CATEGORIES.find((c) => c.id === id)?.label ?? id;
 }
 
-export type HouseFieldKey = Exclude<keyof HouseProfile, 'name'>;
+export type HouseFieldKey = Exclude<keyof HouseProfile, 'name' | 'deliveryHighlights'>;
 
 /** 装修真正用得到的物理参数：概览、需求包、编辑表单和导出都只围绕这几项 */
 export const HOUSE_FIELDS: { key: HouseFieldKey; label: string }[] = [

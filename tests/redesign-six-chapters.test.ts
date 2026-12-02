@@ -1,0 +1,77 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { createSeedState, SEED_ASSETS } from '../server/seed';
+import { toBriefView, toFileView } from '../server/views';
+import { DocumentPage } from '../src/pages/DocumentPage';
+import { SidebarToc } from '../src/components/SidebarToc';
+import { TOC_CHAPTERS } from '../src/components/toc';
+
+const html = (el: ReturnType<typeof createElement>) => renderToStaticMarkup(el);
+
+describe('一页六章连续文档结构', () => {
+  const seed = createSeedState();
+  const files = SEED_ASSETS.map((a) => ({
+    ...a.entry,
+    size: 1000,
+    storage: 'local' as const,
+    source: 'seed' as const,
+    createdAt: seed.updatedAt,
+    updatedAt: seed.updatedAt,
+  }));
+  const familyState = {
+    ...seed,
+    files: files.map((f) => toFileView(f, () => true)),
+  };
+  const briefView = toBriefView({ ...seed, files }, () => true);
+
+  it('左侧目录覆盖六章与全部 15 个编号子节', () => {
+    expect(TOC_CHAPTERS).toHaveLength(6);
+    const subs = TOC_CHAPTERS.flatMap((c) => c.children ?? []);
+    expect(subs).toHaveLength(15);
+    const out = html(createElement(SidebarToc, { title: '示例新家', desktopOpen: true, mobileOpen: false, onCloseMobile: () => undefined }));
+    for (const label of ['一、房屋介绍', '二、装修基本情况', '三、居住人口与生活画像', '四、全屋功能布局', '五、风格、材质与软装诉求', '六、附录：进展与资料']) {
+      expect(out).toContain(label);
+    }
+  });
+
+  it('家人阅读模式渲染全部六章、三栏空间对照表（含 SVG 红框与避坑列）及分项预算表', () => {
+    const out = html(createElement(DocumentPage, { mode: 'family', edit: false, familyState }));
+    for (const must of [
+      'id="sec-house"',
+      'id="sec-basics"',
+      'id="sec-people"',
+      'id="sec-layout"',
+      'id="sec-style"',
+      'id="sec-appendix"',
+      '户型平面图与尺寸',
+      '总预算与机电硬口径',
+      '各空间功能与避坑对照表',
+      '不希望发生的情况（避坑清单）',
+      '偏好勾选卡',
+      '图纸与资料柜',
+      '分项预算表',
+      '<svg viewBox="0 0 100 100"',
+      'stroke="#C84B31"',
+      'bg-avoid-bg',
+    ]) {
+      expect(out, must).toContain(must);
+    }
+  });
+
+  it('家人编辑模式出现就地编辑控件与预算汇总校验', () => {
+    const out = html(createElement(DocumentPage, { mode: 'family', edit: true, familyState, onPatchSection: () => undefined }));
+    expect(out).toContain('偏好勾选芯片（直接点击切换）');
+    expect(out).toContain('分项预算明细');
+    expect(out).toContain('添加常驻成员');
+    expect(out).toContain('加一个空间');
+  });
+
+  it('设计师只读模式不渲染分项预算表和内部备忘', () => {
+    const out = html(createElement(DocumentPage, { mode: 'designer', briefView }));
+    expect(out).toContain('装修设计需求文档 · 只读');
+    expect(out).toContain('各空间功能与避坑对照表');
+    expect(out).not.toContain('分项预算表');
+    expect(out).not.toContain('内部备忘');
+  });
+});

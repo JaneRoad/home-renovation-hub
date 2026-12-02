@@ -43,7 +43,7 @@ Vite + React + TypeScript + Tailwind CSS（前端单页）+ Hono on Node.js（�
 
 ```
 home-renovation-hub/
-├── src/            前端页面（概览 / 进度 / 资料 / 需求包 / 设置）
+├── src/            前端单页（左侧目录大纲 + 右侧一页六章连续文档 + 设置抽屉）
 ├── server/         API、鉴权、存储（本地磁盘 / Google Drive）、Markdown 导出、通用示例数据
 ├── shared/         前后端共用的类型和常量
 ├── public/         favicon

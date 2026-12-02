@@ -5,6 +5,24 @@ const s = (max = 2000) => z.string().max(max);
 const id = z.string().min(1).max(80);
 const visibility = z.enum(['public', 'private']);
 
+const checkboxGroupSchema = z
+  .object({
+    id,
+    label: s(120),
+    options: z.array(s(120)).max(30),
+    selected: z.array(s(120)).max(30),
+  })
+  .strict();
+
+const mapBoxSchema = z
+  .object({
+    x: z.number().min(0).max(100),
+    y: z.number().min(0).max(100),
+    w: z.number().min(0).max(100),
+    h: z.number().min(0).max(100),
+  })
+  .strict();
+
 export const sectionSchemas = {
   house: z
     .object({
@@ -12,15 +30,42 @@ export const sectionSchemas = {
       community: s(300),
       unit: s(120),
       floor: s(200),
-      area: s(60),
+      area: s(80),
       layout: s(120),
       handover: s(300),
       parking: s(300),
       household: s(300),
+      deliveryHighlights: z.array(s(400)).max(20).optional(),
     })
     .strict(),
   housePrivate: z.object({ price: s(500), contract: s(5000), propertyFee: s(500), notes: s(5000) }).strict(),
-  people: z.array(z.object({ id, name: s(60), role: s(120), note: s(1000) }).strict()).max(20),
+  basics: z
+    .object({
+      propertyTypes: checkboxGroupSchema,
+      usageTypes: checkboxGroupSchema,
+      renovationRules: z.array(s(400)).max(20),
+      budgetPriorities: z.array(s(300)).max(12),
+    })
+    .strict(),
+  people: z
+    .array(
+      z
+        .object({
+          id,
+          name: s(60),
+          role: s(120),
+          note: s(1000),
+          traits: z.array(z.object({ label: s(60), value: s(300) }).strict()).max(12).optional(),
+        })
+        .strict(),
+    )
+    .max(20),
+  occupancy: z
+    .array(z.object({ id, period: s(80), plan: s(500), beds: s(120) }).strict())
+    .max(12),
+  livingHabits: z
+    .array(z.object({ id, category: s(80), items: z.array(s(400)).max(20) }).strict())
+    .max(20),
   schedule: z
     .array(z.object({ id, label: s(200), when: s(80), status: z.enum(['done', 'doing', 'todo']), note: s(1000) }).strict())
     .max(60),
@@ -38,7 +83,22 @@ export const sectionSchemas = {
     .strict(),
   systems: z.array(z.object({ id, label: s(80), included: z.boolean(), note: s(1000) }).strict()).max(30),
   rooms: z
-    .array(z.object({ id, name: s(80), where: s(120), summary: s(1000), points: z.array(s(500)).max(30) }).strict())
+    .array(
+      z
+        .object({
+          id,
+          name: s(80),
+          where: s(160),
+          summary: s(1000),
+          points: z.array(s(500)).max(30),
+          area: s(60).optional(),
+          avoid: z.array(s(500)).max(30).optional(),
+          mapBoxes: z.array(mapBoxSchema).max(6).optional(),
+          pending: z.boolean().optional(),
+          pendingNote: s(500).optional(),
+        })
+        .strict(),
+    )
     .max(30),
   style: z
     .object({
@@ -48,6 +108,23 @@ export const sectionSchemas = {
       lighting: s(1000),
       housework: z.array(s(300)).max(30),
       catFriendly: z.array(s(300)).max(30),
+      chipGroups: z.array(checkboxGroupSchema).max(12).optional(),
+      references: z
+        .array(
+          z
+            .object({
+              id,
+              title: s(200),
+              source: s(120),
+              url: s(1000),
+              note: s(1000),
+              tags: z.array(s(60)).max(12),
+              fileId: z.string().max(80).nullable().optional(),
+            })
+            .strict(),
+        )
+        .max(30)
+        .optional(),
     })
     .strict(),
   siteNotes: z

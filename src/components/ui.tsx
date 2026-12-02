@@ -20,7 +20,12 @@ type IconName =
   | 'up'
   | 'down'
   | 'camera'
-  | 'alert';
+  | 'alert'
+  | 'menu'
+  | 'settings'
+  | 'printer'
+  | 'external'
+  | 'sidebar';
 
 const PATHS: Record<IconName, ReactNode> = {
   plus: <path d="M12 5v14M5 12h14" />,
@@ -62,6 +67,27 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   alert: <path d="M12 9v4M12 17h.01M10.3 4.2 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  sidebar: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+      <path d="M9.5 4.5v15" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+    </>
+  ),
+  printer: (
+    <>
+      <path d="M6 9V4h12v5" />
+      <rect x="4" y="9" width="16" height="8" rx="2" />
+      <path d="M7 14h10v6H7z" />
+    </>
+  ),
+  external: <path d="M14 5h5v5M10 14L19 5M19 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" />,
 };
 
 export function Icon({ name, className = 'h-4 w-4' }: { name: IconName; className?: string }) {
@@ -72,6 +98,67 @@ export function Icon({ name, className = 'h-4 w-4' }: { name: IconName; classNam
   );
 }
 
+export function Chapter({
+  id,
+  num,
+  title,
+  aside,
+  children,
+}: {
+  id: string;
+  num: string;
+  title: string;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section id={id} className="scroll-mt-20 pt-10 first:pt-2 sm:pt-12">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-sand pb-3">
+        <h2 className="flex items-baseline gap-1.5 text-[19px] font-semibold tracking-tight text-ink sm:text-[21px]">
+          <span className="text-walnut">{num}</span>
+          <span>{title}</span>
+        </h2>
+        {aside}
+      </header>
+      <div className="space-y-7">{children}</div>
+    </section>
+  );
+}
+
+export function SubSection({
+  id,
+  num,
+  title,
+  aside,
+  children,
+  className = '',
+}: {
+  id?: string;
+  num?: string;
+  title: string;
+  aside?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div id={id} className={`scroll-mt-20 ${className}`}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink sm:text-[15.5px]">
+          {num && (
+            <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded bg-linen px-1.5 text-[11.5px] font-semibold tabular-nums text-walnut">
+              {num}
+            </span>
+          )}
+          <span>{title}</span>
+        </h3>
+        {aside}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** 兼容旧调用的通用章节包装 */
 export function Section({
   id,
   eyebrow,
@@ -88,16 +175,84 @@ export function Section({
   className?: string;
 }) {
   return (
-    <section id={id} className={`scroll-mt-28 py-10 sm:py-14 ${className}`}>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-sand pb-4 sm:mb-8">
+    <section id={id} className={`scroll-mt-20 py-6 ${className}`}>
+      <header className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-sand pb-3">
         <div>
-          {eyebrow && <div className="eyebrow mb-1.5">{eyebrow}</div>}
-          <h2 className="display text-[26px] leading-tight sm:text-[32px]">{title}</h2>
+          {eyebrow && <div className="eyebrow mb-1">{eyebrow}</div>}
+          <h2 className="text-[18px] font-semibold tracking-tight text-ink">{title}</h2>
         </div>
         {aside}
       </header>
       {children}
     </section>
+  );
+}
+
+export function ChipCheckList({
+  options,
+  selected,
+  edit,
+  onChange,
+}: {
+  options: string[];
+  selected: string[];
+  edit?: boolean;
+  onChange?: (next: string[]) => void;
+}) {
+  const toggle = (opt: string) => {
+    if (!edit || !onChange) return;
+    if (selected.includes(opt)) onChange(selected.filter((x) => x !== opt));
+    else onChange([...selected, opt]);
+  };
+  return (
+    <div className="flex flex-wrap gap-2">
+      {options.map((opt) => {
+        const on = selected.includes(opt);
+        if (edit && onChange) {
+          return (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => toggle(opt)}
+              aria-pressed={on}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[13px] transition ${
+                on
+                  ? 'border-walnut bg-walnut-wash font-medium text-walnut-deep'
+                  : 'border-sand bg-white text-ink-mute hover:border-stone-400 hover:text-ink'
+              }`}
+            >
+              <span
+                className={`flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border text-[10px] ${
+                  on ? 'border-walnut bg-walnut text-white' : 'border-stone-400/70 bg-white'
+                }`}
+              >
+                {on ? '✓' : ''}
+              </span>
+              {opt}
+            </button>
+          );
+        }
+        return (
+          <span
+            key={opt}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[13px] ${
+              on
+                ? 'border-walnut/40 bg-walnut-wash/80 font-medium text-ink'
+                : 'border-sand/80 bg-white/60 text-stone-500'
+            }`}
+          >
+            <span
+              className={`flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border text-[10px] ${
+                on ? 'border-walnut bg-walnut text-white' : 'border-sand bg-white text-transparent'
+              }`}
+            >
+              ✓
+            </span>
+            {opt}
+          </span>
+        );
+      })}
+    </div>
   );
 }
 
@@ -137,14 +292,16 @@ export function LinesField({
   label,
   value,
   onChange,
-  rows = 4,
+  rows = 3,
   hint = '一行一条',
+  placeholder,
 }: {
   label?: string;
   value: string[];
   onChange: (v: string[]) => void;
   rows?: number;
   hint?: string;
+  placeholder?: string;
 }) {
   const [raw, setRaw] = useState(value.join('\n'));
   const parse = (t: string) => t.split('\n').map((s) => s.trim()).filter(Boolean);
@@ -157,13 +314,14 @@ export function LinesField({
       {label && (
         <span className="field-label">
           {label}
-          <span className="ml-2 text-stone-400">{hint}</span>
+          <span className="ml-2 font-normal text-stone-400">{hint}</span>
         </span>
       )}
       <textarea
-        className="field resize-y [field-sizing:content]"
+        className="field resize-y"
         rows={Math.max(rows, raw.split('\n').length)}
         value={raw}
+        placeholder={placeholder}
         onChange={(e) => {
           setRaw(e.target.value);
           onChange(parse(e.target.value));
@@ -175,15 +333,15 @@ export function LinesField({
 
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label?: ReactNode }) {
   return (
-    <label className="inline-flex cursor-pointer select-none items-center gap-2 text-sm">
+    <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[13.5px]">
       <button
         type="button"
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative h-6 w-10 shrink-0 rounded-full transition ${checked ? 'bg-walnut' : 'bg-sand'}`}
+        className={`relative h-5 w-9 shrink-0 rounded-full transition ${checked ? 'bg-walnut' : 'bg-sand'}`}
       >
-        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? 'left-[18px]' : 'left-0.5'}`} />
+        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${checked ? 'left-[18px]' : 'left-0.5'}`} />
       </button>
       {label && <span>{label}</span>}
     </label>
@@ -204,7 +362,7 @@ export function Segmented<T extends string>({
   ariaLabel?: string;
 }) {
   return (
-    <div role="tablist" aria-label={ariaLabel} className="inline-flex rounded-full border border-sand bg-linen/70 p-0.5">
+    <div role="tablist" aria-label={ariaLabel} className="inline-flex rounded-full border border-sand bg-linen/90 p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -212,7 +370,7 @@ export function Segmented<T extends string>({
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`rounded-full transition ${size === 'sm' ? 'px-2.5 py-0.5 text-xs' : 'px-3.5 py-1 text-[13px]'} ${
+          className={`rounded-full font-medium transition ${size === 'sm' ? 'px-2.5 py-0.5 text-xs' : 'px-3 py-1 text-[12.5px]'} ${
             value === o.value ? 'bg-ink text-paper shadow-sm' : 'text-ink-mute hover:text-ink'
           }`}
         >
@@ -249,15 +407,15 @@ export function VisibilityToggle({
 
 export function PrivateBadge({ label = '仅家人' }: { label?: string }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-walnut-wash px-2 py-0.5 text-[11px] text-walnut-deep">
-      <Icon name="lock" className="h-3 w-3" />
+    <span className="inline-flex items-center gap-1 rounded-md border border-walnut/20 bg-walnut-wash px-1.5 py-0.5 text-[11px] font-medium text-walnut-deep">
+      <Icon name="lock" className="h-2.5 w-2.5" />
       {label}
     </span>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="rounded-xl border border-dashed border-sand px-4 py-8 text-center text-sm text-ink-mute">{children}</div>;
+  return <div className="rounded-xl border border-dashed border-sand bg-white/60 px-4 py-7 text-center text-[13.5px] text-ink-mute">{children}</div>;
 }
 
 export function ConfirmButton({ onConfirm, children, label = '确定删除？' }: { onConfirm: () => void; children: ReactNode; label?: string }) {

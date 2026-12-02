@@ -2,69 +2,122 @@ import type { PublicFileView } from '../../shared/types';
 import { useLightbox, type LightboxItem } from './Lightbox';
 import { Icon } from './ui';
 
-import { pickPoster, pickVideo, planImages, siteImages, stripExt } from '../../shared/media';
+import { pickMeasuredPlan, pickOfficialPlan, pickPoster, pickVideo, planImages, siteImages, stripExt } from '../../shared/media';
 
 export { pickHero, pickVideo } from '../../shared/media';
 
 function toItems(list: PublicFileView[]): LightboxItem[] {
-  return list.map((f) => ({ kind: 'image', src: f.url, caption: f.note ? `${stripExt(f.name)}　${f.note}` : stripExt(f.name), downloadUrl: `${f.url}?download=1` }));
+  return list.map((f) => ({
+    kind: 'image',
+    src: f.url,
+    caption: f.note ? `${stripExt(f.name)} · ${f.note}` : stripExt(f.name),
+    downloadUrl: `${f.url}?download=1`,
+  }));
 }
 
+/** 保持兼容：1 张单列居中（data-plan-layout="single"），2 张及以上双列网格（data-plan-layout="grid"），严禁翻转 */
 export function PlanFigures({ files, family }: { files: PublicFileView[]; family?: boolean }) {
   const { open } = useLightbox();
   const plans = planImages(files);
   if (plans.length === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-sand px-5 py-8 text-center text-sm text-ink-mute">
-        {family ? '还没有户型图。到“资料”里把户型图上传到“户型与复尺”，这里会自动显示。' : '暂时还没有户型图。'}
+      <p className="rounded-xl border border-dashed border-sand bg-white/60 px-5 py-8 text-center text-sm text-ink-mute">
+        {family ? '还没有户型图。到文末“图纸与资料柜”上传到“户型与复尺”，这里会自动展示。' : '暂时还没有户型图。'}
       </p>
     );
   }
-  const items = toItems(plans);
-  if (plans.length === 1) {
-    // 只有一张官方户型图：单列居中大图，不留双列空格
-    const f = plans[0];
+  const official = pickOfficialPlan(files);
+  const measured = pickMeasuredPlan(files);
+  const ordered =
+    official && measured
+      ? [official, measured, ...plans.filter((p) => p !== official && p !== measured)]
+      : plans;
+  const items = toItems(ordered);
+
+  if (ordered.length === 1) {
+    const f = ordered[0];
     return (
       <figure className="group mx-auto max-w-4xl" data-plan-layout="single">
         <button
           type="button"
           onClick={() => open(items, 0)}
-          className="block w-full overflow-hidden rounded-2xl border border-sand bg-white p-4 transition hover:border-stone-400 sm:p-8"
+          className="block w-full overflow-hidden rounded-xl border border-sand bg-white p-3 transition hover:border-walnut-light sm:p-5"
           aria-label={`放大查看：${stripExt(f.name)}`}
         >
           <img
             src={f.url}
             alt={stripExt(f.name)}
             loading="lazy"
-            className="mx-auto max-h-[78vh] w-full object-contain transition duration-500 group-hover:scale-[1.01]"
+            className="mx-auto max-h-[460px] w-full object-contain transition duration-300 group-hover:scale-[1.01]"
           />
         </button>
-        <figcaption className="mt-3 text-center text-[13px] leading-snug text-ink-mute">
+        <figcaption className="mt-2 text-center text-[12.5px] leading-snug text-ink-mute">
           <span className="mr-2 font-medium text-ink">{stripExt(f.name)}</span>
           {f.note}
-          <span className="ml-2 text-xs text-stone-400">点开放大</span>
         </figcaption>
       </figure>
     );
   }
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2 sm:gap-6" data-plan-layout="grid">
-      {plans.map((f, i) => (
+    <div className="grid gap-3 sm:grid-cols-2" data-plan-layout="grid">
+      {ordered.map((f, i) => {
+        const badge = f === official ? '官方户型图' : f === measured ? '带尺寸实测图' : '户型图纸';
+        return (
+          <figure key={f.id} className="group flex flex-col overflow-hidden rounded-xl border border-sand bg-white">
+            <div className="flex items-center justify-between border-b border-sand/80 bg-linen/60 px-3 py-1.5 text-[12px]">
+              <span className="font-medium text-ink">{badge}</span>
+              <span className="text-[11px] text-ink-mute">点击放大</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => open(items, i)}
+              className="flex flex-1 items-center justify-center bg-white p-2.5 transition hover:bg-paper/40"
+              aria-label={`放大查看：${stripExt(f.name)}`}
+            >
+              <img
+                src={f.url}
+                alt={stripExt(f.name)}
+                loading="lazy"
+                className="aspect-[4/3] w-full object-contain transition duration-300 group-hover:scale-[1.015]"
+              />
+            </button>
+            <figcaption className="border-t border-sand/60 px-3 py-2 text-[12px] leading-snug text-ink-mute">
+              <div className="truncate font-medium text-ink-soft">{stripExt(f.name)}</div>
+              {f.note && <div className="mt-0.5 line-clamp-2 text-[11.5px]">{f.note}</div>}
+            </figcaption>
+          </figure>
+        );
+      })}
+    </div>
+  );
+}
+
+/** 现场实拍图片缩略墙 */
+export function SiteGallery({ files }: { files: PublicFileView[] }) {
+  const { open } = useLightbox();
+  const list = siteImages(files);
+  if (list.length === 0) return null;
+  const items = toItems(list);
+  return (
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+      {list.map((f, i) => (
         <figure key={f.id} className="group">
           <button
             type="button"
             onClick={() => open(items, i)}
-            className="block w-full overflow-hidden rounded-2xl border border-sand bg-white p-3 transition hover:border-stone-400 sm:p-5"
+            className="relative block w-full overflow-hidden rounded-lg border border-sand bg-white"
             aria-label={`放大查看：${stripExt(f.name)}`}
           >
-            <img src={f.url} alt={stripExt(f.name)} loading="lazy" className="mx-auto aspect-square w-full object-contain transition duration-500 group-hover:scale-[1.015]" />
+            <img
+              src={f.url}
+              alt={stripExt(f.name)}
+              loading="lazy"
+              className="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+            />
           </button>
-          <figcaption className="mt-2.5 flex items-start justify-between gap-3 px-1 text-[13px] leading-snug text-ink-mute">
-            <span>
-              <span className="mr-2 font-medium text-ink">{stripExt(f.name)}</span>
-              {f.note}
-            </span>
-            <span className="shrink-0 text-xs text-stone-400">点开放大</span>
+          <figcaption className="mt-1 line-clamp-1 px-0.5 text-[11.5px] text-ink-mute" title={stripExt(f.name)}>
+            {stripExt(f.name)}
           </figcaption>
         </figure>
       ))}
@@ -72,33 +125,17 @@ export function PlanFigures({ files, family }: { files: PublicFileView[]; family
   );
 }
 
-/** 现场实拍图片墙（截帧、验房照片等） */
-export function SiteGallery({ files }: { files: PublicFileView[] }) {
-  const { open } = useLightbox();
-  const list = siteImages(files);
-  if (list.length === 0) return null;
-  const items = toItems(list);
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-      {list.map((f, i) => (
-        <figure key={f.id}>
-          <button type="button" onClick={() => open(items, i)} className="block w-full overflow-hidden rounded-xl border border-sand bg-white" aria-label={`放大查看：${stripExt(f.name)}`}>
-            <img src={f.url} alt={stripExt(f.name)} loading="lazy" className="aspect-[4/3] w-full object-cover" />
-          </button>
-          <figcaption className="mt-1.5 line-clamp-2 px-0.5 text-[12.5px] leading-snug text-ink-mute">{stripExt(f.name)}</figcaption>
-        </figure>
-      ))}
-    </div>
-  );
-}
-
-export function VideoBlock({ files, family }: { files: PublicFileView[]; family?: boolean }) {
+export function VideoBlock({ files, family, compact }: { files: PublicFileView[]; family?: boolean; compact?: boolean }) {
   const video = pickVideo(files);
   const poster = pickPoster(files);
   if (!video) return null;
   return (
-    <figure>
-      <div className="overflow-hidden rounded-2xl border border-sand bg-ink">
+    <figure className="flex flex-col overflow-hidden rounded-xl border border-sand bg-white">
+      <div className="flex items-center justify-between border-b border-sand/80 bg-linen/60 px-3 py-1.5 text-[12px]">
+        <span className="font-medium text-ink">毛坯实拍视频</span>
+        <span className="truncate pl-2 text-[11px] text-ink-mute">{stripExt(video.name)}</span>
+      </div>
+      <div className="bg-ink">
         {video.available ? (
           <video
             src={video.url}
@@ -106,24 +143,21 @@ export function VideoBlock({ files, family }: { files: PublicFileView[]; family?
             controls
             playsInline
             preload="metadata"
-            className="aspect-video w-full bg-ink"
+            className={`w-full bg-ink ${compact ? 'aspect-[16/10] max-h-[280px]' : 'aspect-video'}`}
             {...{ 'webkit-playsinline': 'true', 'x5-playsinline': 'true', 'x5-video-player-type': 'h5-page' }}
           />
         ) : (
           <div className="relative aspect-video w-full">
             {poster && <img src={poster.url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />}
-            <div className="relative flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-paper">
-              <Icon name="play" className="h-8 w-8 opacity-70" />
-              <div className="text-sm">实拍视频还没放到服务器上</div>
-              {family && <div className="max-w-sm text-xs text-paper/60">把视频放进 DATA_DIR/uploads/ 对应的位置，或在“资料”里重新上传即可。</div>}
+            <div className="relative flex h-full flex-col items-center justify-center gap-1.5 px-4 text-center text-paper">
+              <Icon name="play" className="h-7 w-7 opacity-80" />
+              <div className="text-xs">实拍视频未放在当前目录</div>
+              {family && <div className="max-w-xs text-[11px] text-paper/65">可在文末“图纸与资料柜”上传或同步至本地目录。</div>}
             </div>
           </div>
         )}
       </div>
-      <figcaption className="mt-2.5 px-1 text-[13px] leading-snug text-ink-mute">
-        <span className="mr-2 font-medium text-ink">实拍视频</span>
-        {video.note || stripExt(video.name)}
-      </figcaption>
+      {video.note && <figcaption className="border-t border-sand/60 px-3 py-2 text-[12px] leading-snug text-ink-mute">{video.note}</figcaption>}
     </figure>
   );
 }

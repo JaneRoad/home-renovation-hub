@@ -31,6 +31,8 @@ function blankLike<T>(value: T): T {
   return value;
 }
 
+const OPTIONAL_ROOT_KEYS: (keyof HubState)[] = ['basics', 'occupancy', 'livingHabits'];
+
 export type ChangeHook = (state: HubState) => void | Promise<void>;
 
 export class Store {
@@ -59,11 +61,17 @@ export class Store {
   }
 
   /**
-   * 补齐旧文件里缺的字段，不覆盖已有内容。
+   * 补齐旧文件里缺的必需字段，不覆盖已有内容，也不向旧文件强行写入可选扩展字段。
    * 缺的字段只补“空”的默认值（空字符串、空列表），不会把示例数据混进已有的真实数据里。
    */
   private migrate(loaded: Partial<HubState>): HubState {
     const base = blankLike(this.seed());
+    for (const k of OPTIONAL_ROOT_KEYS) {
+      if (!(k in loaded)) delete base[k];
+    }
+    if (!loaded.house || !('deliveryHighlights' in loaded.house)) delete base.house.deliveryHighlights;
+    if (!loaded.style || !('chipGroups' in loaded.style)) delete base.style.chipGroups;
+    if (!loaded.style || !('references' in loaded.style)) delete base.style.references;
     const merged = { ...base, ...loaded } as HubState;
     merged.drive = { ...base.drive, ...(loaded.drive ?? {}) };
     merged.budget = { ...base.budget, ...(loaded.budget ?? {}) };

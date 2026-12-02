@@ -245,7 +245,7 @@ describe('GitHub Pages 加密只读版：模拟浏览器解密', () => {
     expect(decrypted.format).toBe('renovation-pages');
     expect(decrypted.repo).toBe(REPO);
     for (const k of ['name', 'area', 'layout', 'floor', 'handover', 'household'] as const) expect(decrypted.house[k]).toBe(state.house[k]);
-    expect(decrypted.rooms).toEqual(state.rooms.map((r) => ({ id: r.id, name: r.name, where: r.where, summary: r.summary, points: r.points })));
+    expect(decrypted.rooms).toEqual(state.rooms);
     expect(decrypted.systems).toEqual(state.systems);
     expect(decrypted.style).toEqual(state.style);
     expect(decrypted.schedule).toEqual(state.schedule);

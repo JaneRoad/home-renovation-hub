@@ -17,6 +17,7 @@ export const BANNED_PHRASES = [
   '核心顾虑',
   '已验证事实',
   '控制场景',
+  '参考资料边界',
   '让每一笔预算',
   '先把边界画清楚',
   '以光影勾勒',
@@ -24,7 +25,7 @@ export const BANNED_PHRASES = [
 ];
 
 export const BANNED_PATTERNS: RegExp[] = [
-  /(?<![A-Za-z0-9])V[1-8](?![0-9])/,
+  /(?<![A-Za-z0-9])V\d+(?:\.\d+)?(?![0-9])/,
   /\/legacy(?![a-z])/,
   /\/viewings(?![a-z])/,
   /\/design(?![a-z])/,

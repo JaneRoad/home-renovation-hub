@@ -55,8 +55,8 @@ const SKIP_DIRS = new Set(['node_modules', 'dist', 'dist-pages', 'data', '.git']
 function listRepoFiles(dir: string): string[] {
   const out: string[] = [];
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (SKIP_DIRS.has(e.name)) continue;
     if (e.isDirectory()) {
-      if (SKIP_DIRS.has(e.name)) continue;
       out.push(...listRepoFiles(path.join(dir, e.name)));
     } else if (e.isFile() || e.isSymbolicLink()) {
       out.push(path.join(dir, e.name));
