@@ -3,165 +3,188 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1BAtwNzRVPGfOTeP7LFr5uDDU9VA/wrhmVq//EZBq2Y='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-E8bT9PA36/tIhGGAU6vRhy6HAdpSHjCIuupvrnZMUDw='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<meta name="theme-color" content="#FAF9F6">
+<meta name="theme-color" content="#FAF8F5">
 <title>装修资料查看</title>
 <style>
-:root{--paper:#FAF9F6;--linen:#F2EFE9;--sand:#E6E1D8;--ink:#1C1B19;--ink-soft:#3A3835;--mute:#6E6A64;--stone:#A8A29A;--walnut:#7A5C43;--walnut-deep:#5C4331;--walnut-wash:#F1EAE2;--moss:#5E6B57;--rust:#9A5B3F;
---sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
---serif:"Songti SC","Noto Serif SC","Source Han Serif SC",STSong,Georgia,serif;--shadow:0 1px 2px rgba(28,27,25,.04),0 8px 24px -12px rgba(28,27,25,.10)}
+:root{--paper:#FAF8F5;--linen:#F4F0EA;--sand:#E7E2DA;--ink:#1F1E1C;--soft:#3E3B37;--mute:#706A62;--stone:#A59E95;--walnut:#6E533E;--walnut-deep:#4F3A2A;--walnut-wash:#F2ECE4;--moss:#4D6652;--rust:#A64632;--avoid-bg:#FCF4F2;--avoid-bd:#F0DDD8;--avoid-ink:#8F3F2E;--tint-warm:#F7F4EE;--tint-stone:#F5F3EF;--tint-sage:#F3F5F1;--tint-clay:#F6F2EC;
+--sans:"PingFang SC","Hiragino Sans GB","Noto Sans SC",-apple-system,BlinkMacSystemFont,"Microsoft YaHei",system-ui,sans-serif;--shadow:0 1px 2px rgba(31,30,28,.03)}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.7;font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;cursor:pointer}
 img{max-width:100%;display:block}
 .hidden{display:none!important}
-.label{font-size:11px;letter-spacing:.18em;color:var(--mute);text-transform:uppercase}
+.eyebrow{font-size:11px;font-weight:500;letter-spacing:.14em;color:var(--walnut);text-transform:uppercase}
 /* 解锁界面 */
 .lock{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px}
-.lock-card{width:100%;max-width:360px;text-align:center}
-.lock-mark{width:28px;height:1px;background:var(--walnut);margin:0 auto 28px}
-.lock h1{font-family:var(--serif);font-weight:400;font-size:22px;letter-spacing:.12em;margin:0 0 6px}
-.lock p{margin:0 0 28px;color:var(--mute);font-size:13px}
+.lock-card{width:100%;max-width:360px;background:#fff;border:1px solid var(--sand);border-radius:16px;padding:28px;box-shadow:var(--shadow)}
+.lock-mark{width:28px;height:2px;background:var(--walnut);margin-bottom:14px}
+.lock h1{font-size:21px;font-weight:600;margin:4px 0 6px}
+.lock p{margin:0 0 22px;color:var(--mute);font-size:13.5px}
 .lock form{display:flex;flex-direction:column;gap:12px}
-.lock input{width:100%;padding:13px 14px;border:1px solid var(--sand);border-radius:10px;background:#fff;font:inherit;font-size:16px;color:var(--ink);outline:none;text-align:center;letter-spacing:.08em}
+.lock input{width:100%;padding:11px 13px;border:1px solid var(--sand);border-radius:10px;background:#fff;font:inherit;font-size:16px;color:var(--ink);outline:none;letter-spacing:.06em}
 .lock input:focus{border-color:var(--walnut)}
-.btn-primary{padding:12px 14px;border:0;border-radius:10px;background:var(--ink);color:var(--paper);letter-spacing:.2em}
+.btn-primary{padding:11px 14px;border:0;border-radius:10px;background:var(--ink);color:var(--paper);font-weight:500;letter-spacing:.1em}
 .btn-primary[disabled]{opacity:.6;cursor:default}
-.lock-msg{min-height:22px;font-size:13px;color:var(--rust);margin-top:4px}
+.lock-msg{min-height:20px;font-size:12.5px;color:var(--rust);margin-top:4px}
 /* 顶栏 */
-.bar{position:sticky;top:0;z-index:20;background:rgba(250,249,246,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--sand)}
-.bar-in{max-width:1080px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:10px}
-.bar-title{flex:1;min-width:0;font-family:var(--serif);font-size:15px;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--sand);border-radius:999px;background:#fff;font-size:13px;color:var(--ink-soft);text-decoration:none;white-space:nowrap}
-.btn:hover{border-color:var(--walnut);color:var(--walnut-deep)}
+.bar{position:sticky;top:0;z-index:40;height:52px;background:rgba(250,248,245,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--sand)}
+.bar-in{height:100%;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bar-l{display:flex;align-items:center;gap:8px;min-width:0}
+.bar-title{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-r{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.icon-btn{width:32px;height:32px;border:1px solid var(--sand);border-radius:8px;background:#fff;display:inline-flex;align-items:center;justify-content:center;color:var(--soft);font-size:15px}
+.icon-btn:hover{border-color:var(--stone);color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:1px solid var(--sand);border-radius:8px;background:#fff;font-size:12.5px;font-weight:500;color:var(--soft);text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--stone);color:var(--ink)}
 .btn-ink{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-.btn-ink:hover{color:#fff;background:var(--walnut-deep);border-color:var(--walnut-deep)}
-/* 主体 */
-main{max-width:1080px;margin:0 auto;padding:12px 20px 64px}
-.hero{padding:40px 0 28px;border-bottom:1px solid var(--sand)}
-.hero h1{font-family:var(--serif);font-weight:400;font-size:clamp(28px,5vw,44px);letter-spacing:.06em;margin:8px 0 22px;line-height:1.3}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--sand);border:1px solid var(--sand);border-radius:14px;overflow:hidden;margin:0}
-.facts div{background:#fff;padding:14px 16px}
-.facts dt{font-size:11px;letter-spacing:.18em;color:var(--mute);margin:0}
-.facts dd{margin:4px 0 0;font-size:15px;color:var(--ink)}
-.hero-meta{margin-top:14px;font-size:12px;color:var(--stone)}
-section{padding:44px 0 8px}
-.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:20px}
-.sec-head h2{font-family:var(--serif);font-weight:400;font-size:24px;letter-spacing:.08em;margin:0}
-.sec-head .label{color:var(--walnut)}
-.card{background:#fff;border:1px solid var(--sand);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.btn-ink:hover{background:var(--soft);color:#fff}
+/* 主布局：左侧目录 + 右侧长卷 */
+.shell{display:flex;min-height:calc(100vh - 52px)}
+.toc{width:240px;flex-shrink:0;border-right:1px solid var(--sand);background:var(--paper)}
+.toc-inner{position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto;padding:12px 10px 24px}
+.toc-head{padding:2px 8px 10px;border-bottom:1px solid var(--sand);margin-bottom:10px}
+.toc-head small{font-size:11px;letter-spacing:.14em;color:var(--mute);display:block}
+.toc-head b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.toc-chap{display:block;width:100%;text-align:left;border:0;background:transparent;padding:5px 8px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--soft);margin-top:6px}
+.toc-chap:hover,.toc-sub:hover{background:var(--linen);color:var(--ink)}
+.toc-sub-list{margin:2px 0 4px 10px;padding-left:8px;border-left:1px solid var(--sand)}
+.toc-sub{display:block;width:100%;text-align:left;border:0;background:transparent;padding:4px 8px;border-radius:6px;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toc-active{background:var(--walnut-wash)!important;color:var(--walnut-deep)!important;font-weight:600}
+.toc-mask{position:fixed;inset:0;z-index:48;background:rgba(31,30,28,.35)}
+.toc-drawer{position:fixed;top:0;bottom:0;left:0;z-index:49;width:270px;max-width:82vw;background:var(--paper);border-right:1px solid var(--sand);overflow-y:auto;padding:12px}
+main{flex:1;min-width:0;max-width:980px;margin:0 auto;padding:24px 28px 64px}
+/* 文档头与章节 */
+.doc-head{border-bottom:1px solid var(--sand);padding-bottom:18px}
+.doc-head h1{font-size:26px;font-weight:600;margin:6px 0 0;line-height:1.3}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--sand);border:1px solid var(--sand);border-radius:12px;overflow:hidden;margin:14px 0 0}
+.facts div{background:#fff;padding:10px 14px}
+.facts dt{font-size:11px;color:var(--mute);margin:0}
+.facts dd{margin:2px 0 0;font-size:13.5px;font-weight:500;color:var(--ink)}
+.chap{padding-top:36px;scroll-margin-top:68px}
+.chap-head{display:flex;align-items:baseline;gap:6px;border-bottom:1px solid var(--sand);padding-bottom:10px;margin-bottom:20px}
+.chap-head h2{font-size:20px;font-weight:600;margin:0}
+.chap-num{color:var(--walnut)}
+.sub{margin-bottom:26px;scroll-margin-top:68px}
+.sub-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.sub-num{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;background:var(--linen);color:var(--walnut);font-size:11.5px;font-weight:600}
+.sub-head h3{font-size:15.5px;font-weight:600;margin:0}
+.card{background:#fff;border:1px solid var(--sand);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
 .two{display:grid;gap:14px;grid-template-columns:1fr}
-@media(min-width:820px){.two{grid-template-columns:1fr 1fr}}
-.muted{color:var(--mute)}
-.small{font-size:13px}
-ul.dots{margin:10px 0 0;padding:0;list-style:none}
-ul.dots li{position:relative;padding-left:16px;margin:6px 0;color:var(--ink-soft);font-size:14px}
-ul.dots li::before{content:"";position:absolute;left:2px;top:.75em;width:5px;height:5px;border-radius:50%;background:var(--walnut-light,#A3846A)}
-.room h3{font-family:var(--serif);font-weight:400;font-size:19px;margin:0;letter-spacing:.06em}
-.room .where{font-size:11px;letter-spacing:.18em;color:var(--walnut);margin-left:8px}
-.room p{margin:8px 0 0;color:var(--ink-soft)}
-/* 户型图 */
-.plan{margin:0;text-align:center}
-.plan-main{background:#fff;border:1px solid var(--sand);border-radius:18px;padding:clamp(10px,3vw,28px);box-shadow:var(--shadow);cursor:zoom-in}
-.plan-main img{margin:0 auto;max-height:78vh;object-fit:contain}
-.plan figcaption{margin-top:12px;font-size:13px;color:var(--mute)}
-.thumbs{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:14px}
-.thumb{position:relative;border:1px solid var(--sand);border-radius:12px;overflow:hidden;background:var(--linen);aspect-ratio:4/3;padding:0;cursor:zoom-in}
+@media(min-width:760px){.two{grid-template-columns:1fr 1fr}}
+.three-plan{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:900px){.three-plan{grid-template-columns:2fr 1fr}}
+.plans-grid{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:640px){.plans-grid.multi{grid-template-columns:1fr 1fr}}
+.plan-card{border:1px solid var(--sand);border-radius:12px;background:#fff;overflow:hidden;display:flex;flex-direction:column}
+.plan-card-h{display:flex;justify-content:space-between;padding:7px 12px;background:var(--linen);border-bottom:1px solid var(--sand);font-size:12px;font-weight:500}
+.plan-card-b{border:0;background:#fff;padding:10px;flex:1;display:flex;align-items:center;justify-content:center;cursor:zoom-in}
+.plan-card-b img{max-height:360px;object-fit:contain;margin:0 auto}
+.plan-card-f{padding:8px 12px;border-top:1px solid var(--sand);font-size:12px;color:var(--mute)}
+.boundary{border:1px solid var(--sand);border-radius:12px;background:var(--tint-warm);overflow:hidden}
+.boundary-b{padding:14px;font-size:13px;color:var(--soft)}
+.tint-warm{background:var(--tint-warm)}
+.tint-stone{background:var(--tint-stone)}
+.tint-sage{background:var(--tint-sage)}
+.tint-clay{background:var(--tint-clay)}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:8px;border:1px solid var(--sand);background:#fff;font-size:12.5px;color:var(--mute)}
+.chip.on{border-color:rgba(110,83,62,.45);background:var(--walnut-wash);color:var(--ink);font-weight:500}
+.chip i{font-style:normal;display:inline-flex;width:14px;height:14px;align-items:center;justify-content:center;border-radius:3px;border:1px solid var(--sand);font-size:10px;background:#fff;color:transparent}
+.chip.on i{border-color:var(--walnut);background:var(--walnut);color:#fff}
+.doc-table{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
+.doc-table-wrap{border:1px solid var(--sand);border-radius:12px;overflow-x:auto;background:#fff}
+.doc-table th{border:1px solid var(--sand);background:var(--linen);padding:9px 12px;text-align:left;font-size:12.5px;font-weight:600;color:var(--soft)}
+.doc-table td{border:1px solid var(--sand);padding:10px 12px;vertical-align:top;color:var(--soft)}
+ul.pts{margin:0;padding:0;list-style:none}
+ul.pts li{position:relative;padding-left:14px;margin:4px 0;font-size:13px;line-height:1.65;color:var(--soft)}
+ul.pts li::before{content:"";position:absolute;left:2px;top:.68em;width:4px;height:4px;border-radius:50%;background:var(--walnut)}
+/* 三栏空间对照表 */
+.room-tbl{border:1px solid var(--sand);border-radius:12px;overflow:hidden;background:#fff}
+.room-head{display:none;border-bottom:1px solid var(--sand);background:var(--linen);font-size:12.5px;font-weight:600;color:var(--soft)}
+.room-row{border-top:1px solid var(--sand)}
+.room-row:first-of-type{border-top:0}
+@media(min-width:760px){.room-head,.room-row{display:grid;grid-template-columns:220px 1.25fr .9fr}.room-head>div{padding:9px 14px;border-right:1px solid var(--sand)}.room-head>div:last-child{border-right:0;background:var(--avoid-bg);color:var(--avoid-ink)}}
+.room-c1{padding:14px;background:rgba(250,248,245,.5);border-bottom:1px solid var(--sand)}
+.room-c2{padding:14px;background:#fff;border-bottom:1px solid var(--sand)}
+.room-c3{padding:14px;background:var(--avoid-bg);color:var(--avoid-ink)}
+@media(min-width:760px){.room-c1,.room-c2{border-bottom:0;border-right:1px solid var(--sand)}}
+.room-map{position:relative;border:1px solid var(--sand);border-radius:8px;overflow:hidden;background:#fff;padding:4px;cursor:zoom-in;width:100%}
+.room-map-in{position:relative;width:100%}
+.room-map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.room-tag{display:inline-block;padding:1px 6px;border-radius:5px;border:1px solid var(--sand);background:#fff;font-size:11px;color:var(--walnut);font-weight:500}
+.pending-box{margin-top:10px;padding:8px 10px;border:1px dashed var(--stone);border-radius:8px;background:var(--paper);font-size:12px;color:var(--mute)}
+.avoid-list{margin:0;padding:0;list-style:none}
+.avoid-list li{position:relative;padding-left:16px;margin:5px 0;font-size:13px;line-height:1.6;color:var(--avoid-ink)}
+.avoid-list li::before{content:"✕";position:absolute;left:0;top:1px;font-size:10.5px;font-weight:700}
+.gallery{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.thumb{position:relative;border:1px solid var(--sand);border-radius:10px;overflow:hidden;background:var(--linen);aspect-ratio:4/3;padding:0;cursor:zoom-in}
 .thumb img{width:100%;height:100%;object-fit:cover}
-.thumb span{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 6px;font-size:12px;color:#fff;text-align:left;background:linear-gradient(transparent,rgba(28,27,25,.62));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gallery{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
-.placeholder{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:16px;border:1px dashed var(--stone);border-radius:12px;background:var(--linen);font-size:13px;color:var(--mute);aspect-ratio:4/3}
-.placeholder strong{color:var(--ink-soft);font-weight:500;word-break:break-all}
-/* 预算与系统 */
-.budget-big{font-family:var(--serif);font-size:30px;letter-spacing:.04em;margin:6px 0 2px}
-.sys{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--linen)}
-.sys:first-of-type{border-top:0}
-.tick{flex:none;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;margin-top:2px}
-.tick.on{background:var(--walnut-wash);color:var(--walnut-deep)}
-.tick.off{background:var(--linen);color:var(--stone)}
-.sys b{font-weight:500}
-table.lines{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
-table.lines td{padding:7px 0;border-top:1px solid var(--linen);vertical-align:top}
-table.lines td:last-child{text-align:right;white-space:nowrap;color:var(--ink-soft)}
-/* 风格 */
-.swatches{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));margin:16px 0}
-.swatch{border:1px solid var(--sand);border-radius:12px;overflow:hidden;background:#fff}
-.swatch i{display:block;height:64px}
-.swatch div{padding:8px 10px;font-size:12px}
-.swatch small{display:block;color:var(--stone);font-family:ui-monospace,Menlo,monospace;font-size:11px}
-/* 现场与进度 */
-.note{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--linen)}
-.note:first-child{border-top:0}
-.note .time{flex:none;min-width:48px;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--walnut);padding-top:2px}
-.note h4{margin:0;font-size:15px;font-weight:500}
-.note p{margin:4px 0 0;color:var(--ink-soft);font-size:14px;white-space:pre-wrap}
-.note .mini{flex:none;width:84px;height:63px;border-radius:8px;overflow:hidden;border:1px solid var(--sand);padding:0;cursor:zoom-in;background:var(--linen)}
-.note .mini img{width:100%;height:100%;object-fit:cover}
-.flag{display:inline-block;margin-left:8px;padding:0 8px;border-radius:999px;background:#F6E7DF;color:var(--rust);font-size:11px;letter-spacing:.1em;vertical-align:2px}
-.steps{list-style:none;margin:0;padding:0}
-.steps li{position:relative;padding:0 0 18px 28px}
-.steps li::before{content:"";position:absolute;left:7px;top:10px;bottom:-4px;width:1px;background:var(--sand)}
-.steps li:last-child::before{display:none}
-.steps .dot{position:absolute;left:2px;top:6px;width:11px;height:11px;border-radius:50%;border:1px solid var(--stone);background:var(--paper)}
-.steps .done .dot{background:var(--moss);border-color:var(--moss)}
-.steps .doing .dot{background:var(--walnut);border-color:var(--walnut)}
-.steps b{font-weight:500}
-.steps .when{margin-left:8px;font-size:12px;color:var(--walnut)}
-.steps p{margin:2px 0 0;font-size:13px;color:var(--mute)}
-.todo{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--linen);font-size:14px}
+.thumb span{position:absolute;left:0;right:0;bottom:0;padding:14px 8px 5px;font-size:11.5px;color:#fff;text-align:left;background:linear-gradient(transparent,rgba(31,30,28,.65));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.placeholder{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:14px;border:1px dashed var(--stone);border-radius:10px;background:var(--linen);font-size:12.5px;color:var(--mute);aspect-ratio:4/3}
+.swatches{display:grid;gap:8px;grid-template-columns:repeat(5,1fr);margin:12px 0}
+.swatch{border:1px solid var(--sand);border-radius:8px;padding:6px;background:var(--paper)}
+.swatch i{display:block;height:36px;border-radius:5px;border:1px solid rgba(0,0,0,.05)}
+.swatch div{margin-top:5px;font-size:11.5px;font-weight:500}
+.swatch small{display:block;color:var(--mute);font-size:10.5px}
+.note-card{display:flex;gap:10px;padding:11px;border:1px solid var(--sand);border-radius:10px;background:var(--paper)}
+.note-card.att{border-color:var(--avoid-bd);background:var(--avoid-bg)}
+.note-card .mini{flex:none;width:76px;height:58px;border-radius:7px;overflow:hidden;border:1px solid var(--sand);padding:0;cursor:zoom-in}
+.note-card .mini img{width:100%;height:100%;object-fit:cover}
+.flag{display:inline-block;padding:1px 6px;border-radius:4px;border:1px solid var(--avoid-bd);background:#fff;color:var(--avoid-ink);font-size:11px;font-weight:500;margin-left:6px}
+.step-pills{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:10px}
+.step-pill{padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:500;border:1px solid var(--sand);background:#fff;color:var(--mute)}
+.step-pill.doing{background:var(--walnut);border-color:var(--walnut);color:#fff}
+.step-pill.done{background:rgba(77,102,82,.14);border-color:transparent;color:var(--moss)}
+.todo{display:flex;gap:8px;padding:8px 0;border-top:1px solid var(--sand);font-size:13.5px}
 .todo:first-child{border-top:0}
-.box{flex:none;width:16px;height:16px;margin-top:4px;border:1px solid var(--stone);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff}
+.box{flex:none;width:16px;height:16px;margin-top:3px;border:1px solid var(--stone);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff}
 .todo.done .box{background:var(--moss);border-color:var(--moss)}
-.todo.done .t{color:var(--stone);text-decoration:line-through}
-.rec{padding:12px 0;border-top:1px solid var(--linen)}
-.rec:first-child{border-top:0}
-.rec .meta{font-size:12px;color:var(--walnut);letter-spacing:.06em}
-.rec p{margin:4px 0 0;font-size:14px;color:var(--ink-soft);white-space:pre-wrap}
-footer{max-width:1080px;margin:0 auto;padding:24px 20px 48px;border-top:1px solid var(--sand);font-size:12px;color:var(--stone)}
-.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;font-size:13px;box-shadow:var(--shadow);max-width:90vw;text-align:center}
-.sheet{position:fixed;inset:0;z-index:55;background:rgba(28,27,25,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px}
-@media(min-width:640px){.sheet{align-items:center}}
-.sheet-card{width:100%;max-width:640px;background:var(--paper);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
-.sheet-head{display:flex;align-items:center;gap:12px;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:10px}
-.sheet-text{width:100%;height:55vh;border:1px solid var(--sand);border-radius:10px;padding:12px;font:inherit;font-size:14px;line-height:1.7;background:#fff;color:var(--ink);resize:none}
-/* 灯箱 */
-.lb{position:fixed;inset:0;z-index:50;background:rgba(20,19,17,.97);display:flex;flex-direction:column}
-.lb-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:56px 12px 12px}
-.lb-stage img{max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-select:none}
-.lb-cap{color:#E6E1D8;font-size:13px;text-align:center;padding:8px 56px 20px;min-height:44px}
-.lb-btn{position:absolute;border:0;background:rgba(250,249,246,.12);color:#FAF9F6;width:44px;height:44px;border-radius:50%;font-size:20px;line-height:44px;padding:0}
-.lb-btn:hover{background:rgba(250,249,246,.24)}
+.todo.done .t{color:var(--mute);text-decoration:line-through}
+footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-size:12px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:999px;font-size:13px}
+.sheet{position:fixed;inset:0;z-index:55;background:rgba(31,30,28,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet-card{width:100%;max-width:640px;background:var(--paper);border-radius:14px;padding:16px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--mute);margin-bottom:10px}
+.sheet-text{width:100%;height:55vh;border:1px solid var(--sand);border-radius:10px;padding:12px;font:inherit;font-size:13px;background:#fff;color:var(--ink)}
+.lb{position:fixed;inset:0;z-index:60;background:rgba(20,19,17,.96);display:flex;flex-direction:column}
+.lb-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:52px 12px 12px}
+.lb-stage img{max-width:100%;max-height:100%;object-fit:contain}
+.lb-cap{color:#E7E2DA;font-size:13px;text-align:center;padding:8px 48px 18px}
+.lb-btn{position:absolute;border:0;background:rgba(250,248,245,.12);color:#FAF8F5;width:42px;height:42px;border-radius:50%;font-size:20px}
 .lb-close{top:10px;right:12px}
-.lb-prev{left:12px;top:50%;margin-top:-22px}
-.lb-next{right:12px;top:50%;margin-top:-22px}
-.lb-count{position:absolute;top:20px;left:20px;color:#A8A29A;font-size:12px;letter-spacing:.12em}
-@media(max-width:640px){.bar-in{padding:8px 14px;gap:6px}.btn{padding:6px 10px;font-size:12px}.btn .lg{display:none}main{padding:8px 16px 56px}.gallery{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.hero{padding-top:28px}section{padding-top:36px}.lb-prev,.lb-next{top:auto;bottom:14px;margin-top:0}}
+.lb-prev{left:12px;top:50%;margin-top:-21px}
+.lb-next{right:12px;top:50%;margin-top:-21px}
+.lb-count{position:absolute;top:18px;left:18px;color:#A59E95;font-size:12px}
+@media(max-width:960px){.toc{display:none}main{padding:18px 16px 56px}.btn .lg{display:none}.swatches{grid-template-columns:repeat(3,1fr)}}
+@media print{.bar,.toc,.toc-mask,.toc-drawer{display:none!important}body{background:#fff}main{max-width:none;padding:0}}
 </style>
 </head>
 <body>
 <div id="lock" class="lock hidden">
   <div class="lock-card">
     <div class="lock-mark"></div>
+    <div class="eyebrow">装修资料 · 只读</div>
     <h1>装修资料查看</h1>
-    <p>请输入口令查看</p>
+    <p>请输入口令在浏览器本地解密查看</p>
     <form id="lock-form" autocomplete="on">
-      <input id="lock-input" type="password" name="password" autocomplete="current-password" placeholder="口令" aria-label="口令" required>
+      <input id="lock-input" type="password" name="password" autocomplete="current-password" placeholder="输入访问口令" aria-label="口令" required>
       <button id="lock-submit" class="btn-primary" type="submit">查看</button>
     </form>
     <div id="lock-msg" class="lock-msg" role="alert"></div>
   </div>
 </div>
 <div id="app" class="hidden"></div>
-<noscript><p style="text-align:center;padding:40px;color:#6E6A64">需要开启 JavaScript 才能查看。</p></noscript>
+<noscript><p style="text-align:center;padding:40px;color:#706A62">需要开启 JavaScript 才能查看。</p></noscript>
 <script>
 (function clientApp() {
   'use strict';
   var PAYLOAD_URL = './payload.enc.json';
   var KEY_STORE = 'renovation-pages:key:v1';
+  var SVG_NS = 'http://www.w3.org/2000/svg';
   var appEl = document.getElementById('app');
   var lockEl = document.getElementById('lock');
   var form = document.getElementById('lock-form');
@@ -179,6 +202,15 @@ footer{max-width:1080px;margin:0 auto;padding:24px 20px 48px;border-top:1px soli
   var PLAN_CATEGORY = '02-户型与复尺';
   var SITE_CATEGORY = '03-现场与验房实拍';
 
+  var TOC = [
+    { id: 'sec-house', label: '一、房屋介绍', children: [{ id: 'sec-plans', label: '1. 户型平面图与尺寸' }, { id: 'sec-site', label: '2. 毛坯实拍与验房要点' }] },
+    { id: 'sec-basics', label: '二、装修基本情况', children: [{ id: 'sec-property', label: '3. 房屋属性与用途' }, { id: 'sec-schedule', label: '4. 时间节点与当前阶段' }, { id: 'sec-budget', label: '5. 总预算与机电硬口径' }, { id: 'sec-rules', label: '6. 改造底线与预算优先级' }] },
+    { id: 'sec-people', label: '三、居住人口与生活画像', children: [{ id: 'sec-members', label: '7. 常驻成员' }, { id: 'sec-occupancy', label: '8. 未来用房动态考虑' }] },
+    { id: 'sec-layout', label: '四、全屋功能布局', children: [{ id: 'sec-habits', label: '9. 高频生活诉求' }, { id: 'sec-zones', label: '10. 各空间功能定位' }, { id: 'sec-rooms', label: '11. 各空间功能与避坑对照表' }] },
+    { id: 'sec-style', label: '五、风格、材质与软装诉求', children: [{ id: 'sec-preferences', label: '12. 偏好勾选卡' }, { id: 'sec-references', label: '13. 落地实景参考' }] },
+    { id: 'sec-appendix', label: '六、附录：进展与资料', children: [{ id: 'sec-todos', label: '14. 验房与筹备待办清单' }, { id: 'sec-files', label: '15. 图纸与资料柜' }] },
+  ];
+
   function b64ToBytes(s) {
     var bin = atob(s);
     var out = new Uint8Array(bin.length);
@@ -195,7 +227,7 @@ footer{max-width:1080px;margin:0 auto;padding:24px 20px 48px;border-top:1px soli
       if (op === 'get') return sessionStorage.getItem(KEY_STORE);
       if (op === 'set') sessionStorage.setItem(KEY_STORE, value);
       if (op === 'del') sessionStorage.removeItem(KEY_STORE);
-    } catch (e) { /* 隐私模式下 sessionStorage 可能不可用 */ }
+    } catch (e) {}
     return null;
   }
 
@@ -239,17 +271,12 @@ footer{max-width:1080px;margin:0 auto;padding:24px 20px 48px;border-top:1px soli
 
   async function unlock(passcode) {
     if (!window.crypto || !crypto.subtle) {
-      msg.textContent = '这个浏览器不支持本地解密，请用 https 链接，或换系统浏览器打开。';
+      msg.textContent = '当前浏览器不支持本地解密，请使用 https 链接或系统浏览器打开。';
       return;
     }
     setBusy(true);
     var env;
-    try {
-      env = await loadEnvelope();
-    } catch (e) {
-      setBusy(false, '资料加载失败，请检查网络后再试。');
-      return;
-    }
+    try { env = await loadEnvelope(); } catch (e) { setBusy(false, '资料加载失败，请稍后重试。'); return; }
     try {
       var key = await deriveKey(passcode, env);
       var obj = await decryptWith(key, env);
@@ -284,15 +311,13 @@ footer{max-width:1080px;margin:0 auto;padding:24px 20px 48px;border-top:1px soli
     store('del');
     data = null;
     closeLightbox();
-    document.querySelectorAll('.sheet,.toast').forEach(function (el) { el.remove(); });
+    document.querySelectorAll('.sheet,.toast,.toc-mask,.toc-drawer').forEach(function (el) { el.remove(); });
     appEl.replaceChildren();
     appEl.classList.add('hidden');
     lockEl.classList.remove('hidden');
     window.scrollTo(0, 0);
     input.focus();
   }
-
-  // ------------------------------------------------------------ 渲染工具
 
   function h(tag, attrs) {
     var el = document.createElement(tag);
@@ -324,26 +349,38 @@ footer{max-width:1080px;margin:0 auto;padding:24px 20px 48px;border-top:1px soli
   }
   function filled(s) { return typeof s === 'string' && s.trim().length > 0; }
   function stripExt(name) { return String(name || '').replace(/\.[a-z0-9]{2,5}$/i, ''); }
-  function section(label, title, body) {
-    return h('section', null, h('div', { class: 'sec-head' }, h('span', { class: 'label', text: label }), h('h2', { text: title })), body);
-  }
-  function dots(items) {
+  function caption(f) { return [stripExt(f.name), f.note].filter(filled).join(' · '); }
+  function pts(items) {
     var list = (items || []).filter(filled);
     if (!list.length) return null;
-    return h('ul', { class: 'dots' }, list.map(function (t) { return h('li', { text: t }); }));
+    return h('ul', { class: 'pts' }, list.map(function (t) { return h('li', { text: t }); }));
   }
-  function caption(f) { return [stripExt(f.name), f.note].filter(filled).join(' · '); }
+  function chips(group) {
+    var sel = group.selected || [];
+    return h('div', { class: 'chips' }, (group.options || []).map(function (opt) {
+      var on = sel.indexOf(opt) > -1;
+      return h('span', { class: 'chip' + (on ? ' on' : '') }, h('i', { text: '✓' }), opt);
+    }));
+  }
+  function chapter(id, num, title, body) {
+    return h('section', { id: id, class: 'chap' },
+      h('div', { class: 'chap-head' }, h('h2', null, h('span', { class: 'chap-num', text: num }), title)),
+      body);
+  }
+  function sub(id, num, title, body) {
+    return h('div', { id: id, class: 'sub' },
+      h('div', { class: 'sub-head' }, h('span', { class: 'sub-num', text: num }), h('h3', { text: title })),
+      body);
+  }
   function skippedText(f) {
     if (f.skipped === 'video') return '实拍视频体积较大，请在主站播放';
     if (f.skipped === 'too-large') return '图片较大，未打包进本页，请在主站查看';
-    if (f.skipped === 'unavailable') return '文件不在本地数据目录里，请在主站查看';
+    if (f.skipped === 'unavailable') return '文件不在本地目录，请在主站查看';
     return '请在主站查看';
   }
   function placeholder(f) {
     return h('div', { class: 'placeholder' }, h('strong', { text: stripExt(f.name) }), h('span', { text: skippedText(f) }));
   }
-
-  // ------------------------------------------------------------ 灯箱
 
   var lb = null;
   function openLightbox(items, index) {
@@ -367,14 +404,6 @@ footer{max-width:1080px;margin:0 auto;padding:24px 20px 48px;border-top:1px soli
       items.length > 1 ? h('button', { class: 'lb-btn lb-next', type: 'button', 'aria-label': '下一张', text: '›', onclick: function (e) { e.stopPropagation(); go(1); } }) : null,
     );
     stage.addEventListener('click', function (e) { if (e.target === stage) closeLightbox(); });
-    var sx = null, sy = null;
-    root.addEventListener('touchstart', function (e) { var t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
-    root.addEventListener('touchend', function (e) {
-      if (sx === null) return;
-      var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-      sx = sy = null;
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) && items.length > 1) go(dx < 0 ? 1 : -1);
-    });
     function onKey(e) {
       if (e.key === 'Escape') closeLightbox();
       else if (e.key === 'ArrowLeft') go(-1);
@@ -399,48 +428,60 @@ footer{max-width:1080px;margin:0 auto;padding:24px 20px 48px;border-top:1px soli
   }
   function gallery(files) {
     var imgs = files.filter(function (f) { return f.dataUrl; });
-    return h('div', { class: 'gallery' }, files.map(function (f) {
-      return f.dataUrl ? thumb(f, imgs, imgs.indexOf(f)) : placeholder(f);
-    }));
+    return h('div', { class: 'gallery' }, files.map(function (f) { return f.dataUrl ? thumb(f, imgs, imgs.indexOf(f)) : placeholder(f); }));
   }
 
-  // ------------------------------------------------------------ 复制与提示
+  function mapThumb(planFile, boxes, roomName) {
+    if (!planFile || !planFile.dataUrl) return null;
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 100 100');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    (boxes || []).forEach(function (b) {
+      var rect = document.createElementNS(SVG_NS, 'rect');
+      rect.setAttribute('x', String(b.x));
+      rect.setAttribute('y', String(b.y));
+      rect.setAttribute('width', String(b.w));
+      rect.setAttribute('height', String(b.h));
+      rect.setAttribute('rx', '0.8');
+      rect.setAttribute('fill', 'rgba(200, 75, 49, 0.14)');
+      rect.setAttribute('stroke', '#C84B31');
+      rect.setAttribute('stroke-width', '1.15');
+      rect.setAttribute('vector-effect', 'non-scaling-stroke');
+      svg.appendChild(rect);
+    });
+    return h('button', {
+      class: 'room-map',
+      type: 'button',
+      'aria-label': '查看 ' + roomName + ' 户型定位',
+      onclick: function () { openLightbox([planFile], 0); },
+    }, h('div', { class: 'room-map-in' }, safeImg(planFile.dataUrl, roomName), svg));
+  }
 
   function toast(text) {
     var t = h('div', { class: 'toast', role: 'status', text: text });
     document.body.appendChild(t);
-    setTimeout(function () { t.remove(); }, 2600);
+    setTimeout(function () { t.remove(); }, 2500);
   }
   async function copyText(text) {
-    try {
-      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
-    } catch (e) { /* 退回旧办法 */ }
+    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (e) {}
     var ta = h('textarea', { readonly: '' });
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.top = '0';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    ta.setSelectionRange(0, text.length);
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
     var ok = false;
     try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     ta.remove();
     return ok;
   }
-  /** 微信内置浏览器等不让自动复制时，弹出全文让人长按手动复制 */
   function showCopySheet(text) {
-    var ta = h('textarea', { class: 'sheet-text', readonly: '', 'aria-label': '需求书全文' });
+    var ta = h('textarea', { class: 'sheet-text', readonly: '' });
     ta.value = text;
     var root = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' },
       h('div', { class: 'sheet-card' },
-        h('div', { class: 'sheet-head' }, h('span', { text: '这个浏览器不让自动复制，请长按下面的文字全选复制' }),
-          h('button', { class: 'btn', type: 'button', text: '关闭', onclick: function () { root.remove(); } })),
+        h('div', { class: 'sheet-head' }, h('span', { text: '请长按全选下方文本复制' }), h('button', { class: 'btn', type: 'button', text: '关闭', onclick: function () { root.remove(); } })),
         ta));
     root.addEventListener('click', function (e) { if (e.target === root) root.remove(); });
     document.body.appendChild(root);
-    ta.focus();
-    ta.select();
+    ta.focus(); ta.select();
   }
   function line(s) { return String(s || '').replace(/\s*\n+\s*/g, ' ').trim(); }
   function briefText(d) {
@@ -450,7 +491,6 @@ footer{max-width:1080px;margin:0 auto;padding:24px 20px 48px;border-top:1px soli
     var basics = [hs.community, hs.unit, hs.floor, hs.layout, hs.handover, hs.parking].map(line).filter(Boolean);
     if (basics.length) out.push(basics.join('，') + '。');
     if (d.people.length) out.push('住的人：' + d.people.map(function (p) { return p.name + (filled(p.role) ? '（' + p.role + '）' : ''); }).join('、') + '。');
-    else if (filled(hs.household)) out.push('住的人：' + line(hs.household) + '。');
     if (d.budget) { out.push(''); out.push('预算：' + [d.budget.target, d.budget.ceiling].filter(filled).join('，') + '。' + line(d.budget.note)); }
     var sys = d.systems.filter(function (s) { return s.included; });
     if (sys.length) {
@@ -460,28 +500,19 @@ footer{max-width:1080px;margin:0 auto;padding:24px 20px 48px;border-top:1px soli
     if (d.rooms.length) {
       out.push(''); out.push('各个房间：');
       d.rooms.forEach(function (r) {
-        out.push('· ' + r.name + (filled(r.where) ? '（' + r.where + '）' : '') + (filled(r.summary) ? '：' + line(r.summary) : ''));
-        r.points.filter(filled).forEach(function (p) { out.push('  - ' + line(p)); });
+        out.push('· ' + r.name + (filled(r.area) ? '（' + r.area + '）' : '') + (filled(r.summary) ? '：' + line(r.summary) : ''));
+        (r.points || []).filter(filled).forEach(function (p) { out.push('  - ' + line(p)); });
+        if (r.avoid && r.avoid.length) out.push('  - 避坑：' + r.avoid.map(line).join('；'));
       });
     }
     var st = d.style;
     out.push('');
     if (filled(st.summary)) out.push('风格：' + line(st.summary));
-    if (st.palette.length) out.push('色板：' + st.palette.map(function (s) { return s.name + (filled(s.hex) ? ' ' + s.hex : ''); }).join('、'));
-    if (st.materials.length) out.push('材质：' + st.materials.map(line).join('；'));
     if (filled(st.lighting)) out.push('灯光：' + line(st.lighting));
     if (st.housework.length) out.push('家务：' + st.housework.map(line).join('；'));
     if (st.catFriendly.length) out.push('宠物：' + st.catFriendly.map(line).join('；'));
-    var att = d.siteNotes.filter(function (n) { return n.attention; });
-    if (att.length) { out.push(''); out.push('现场要留意：'); att.forEach(function (n) { out.push('· ' + n.title + (filled(n.body) ? '：' + line(n.body) : '')); }); }
-    var open = d.todos.filter(function (t) { return !t.done; });
-    if (open.length) { out.push(''); out.push('待办：'); open.forEach(function (t) { out.push('· ' + line(t.title)); }); }
-    out.push('');
-    out.push('户型图和现场照片见资料页，具体尺寸以现场复尺为准。');
     return out.join('\n');
   }
-
-  // ------------------------------------------------------------ 页面
 
   function show(d) {
     data = d;
@@ -493,161 +524,338 @@ footer{max-width:1080px;margin:0 auto;padding:24px 20px 48px;border-top:1px soli
     var hs = d.house;
     var files = d.files;
     var plans = files.filter(function (f) { return f.category === PLAN_CATEGORY && f.kind === 'image'; });
+    var official = plans.find(function (f) { return /官方|原图|开发商/i.test(f.name + f.note); }) || plans[0];
+    var measured = plans.length > 1 ? (plans.find(function (f) { return f !== official && /尺寸|实测|面积|链家/i.test(f.name + f.note); }) || plans.find(function (f) { return f !== official; })) : null;
+    var orderedPlans = official && measured ? [official, measured].concat(plans.filter(function (f) { return f !== official && f !== measured; })) : plans;
+    var mapPlan = measured || official;
     var siteImgs = files.filter(function (f) { return f.category === SITE_CATEGORY && f.kind === 'image'; });
     var videos = files.filter(function (f) { return f.kind === 'video'; });
-    var others = files.filter(function (f) { return f.kind === 'image' && f.category !== PLAN_CATEGORY && f.category !== SITE_CATEGORY; });
     var byId = {};
     files.forEach(function (f) { byId[f.id] = f; });
     var siteList = siteImgs.filter(function (f) { return f.dataUrl; });
 
+    var tocVisible = true;
+    var tocAside = null;
+    var tocButtons = {};
+
+    function jumpTo(id) {
+      var el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function buildTocBody(onPick) {
+      var wrap = h('div', null,
+        h('div', { class: 'toc-head' }, h('small', { text: '目录大纲' }), h('b', { text: hs.name || '装修资料' })));
+      TOC.forEach(function (c) {
+        var cb = h('button', { class: 'toc-chap', type: 'button', text: c.label, onclick: function () { jumpTo(c.id); if (onPick) onPick(); } });
+        if (!onPick) tocButtons[c.id] = cb;
+        wrap.appendChild(cb);
+        var list = h('div', { class: 'toc-sub-list' });
+        c.children.forEach(function (s) {
+          var sb = h('button', { class: 'toc-sub', type: 'button', text: s.label, onclick: function () { jumpTo(s.id); if (onPick) onPick(); } });
+          if (!onPick) tocButtons[s.id] = sb;
+          list.appendChild(sb);
+        });
+        wrap.appendChild(list);
+      });
+      return wrap;
+    }
+
+    function openMobileToc() {
+      var mask = h('div', { class: 'toc-mask', onclick: closeDrawer });
+      var drawer = h('div', { class: 'toc-drawer' }, buildTocBody(closeDrawer));
+      function closeDrawer() { mask.remove(); drawer.remove(); }
+      document.body.appendChild(mask);
+      document.body.appendChild(drawer);
+    }
+
     var actions = [
       h('button', { class: 'btn btn-ink', type: 'button', onclick: async function () {
         var text = briefText(data);
-        if (await copyText(text)) toast('需求书已复制，可以直接粘贴到微信或 AI');
+        if (await copyText(text)) toast('纯文本需求书已复制');
         else showCopySheet(text);
       } }, '复制', h('span', { class: 'lg', text: '需求书' })),
+      h('button', { class: 'btn', type: 'button', onclick: function () { window.print(); } }, '打印'),
     ];
     if (typeof d.repo === 'string' && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(d.repo)) {
-      actions.push(h('a', { class: 'btn', href: 'https://github.com/' + d.repo + '/issues/new/choose', target: '_blank', rel: 'noopener noreferrer' }, '提', h('span', { class: 'lg', text: '修改' }), '意见'));
+      actions.push(h('a', { class: 'btn', href: 'https://github.com/' + d.repo + '/issues/new/choose', target: '_blank', rel: 'noopener noreferrer' }, '提意见'));
     }
-    actions.push(h('button', { class: 'btn', type: 'button', onclick: lock, title: '清除本标签页的解锁状态' }, '锁定'));
+    actions.push(h('button', { class: 'btn', type: 'button', onclick: lock }, '锁定'));
 
-    var bar = h('header', { class: 'bar' }, h('div', { class: 'bar-in' }, h('div', { class: 'bar-title', text: hs.name || '装修资料' }), actions));
+    var bar = h('header', { class: 'bar' },
+      h('div', { class: 'bar-in' },
+        h('div', { class: 'bar-l' },
+          h('button', {
+            class: 'icon-btn',
+            type: 'button',
+            'aria-label': '切换目录',
+            text: '☰',
+            onclick: function () {
+              if (window.innerWidth > 960) {
+                tocVisible = !tocVisible;
+                if (tocAside) tocAside.classList.toggle('hidden', !tocVisible);
+              } else openMobileToc();
+            },
+          }),
+          h('div', { class: 'bar-title', text: hs.name || '装修资料' })),
+        h('div', { class: 'bar-r' }, actions)));
 
+    // 文档头
     var facts = HOUSE_FIELDS.filter(function (f) { return CORE[f[0]] ? true : filled(hs[f[0]]); })
       .map(function (f) { return h('div', null, h('dt', { text: f[1] }), h('dd', { text: filled(hs[f[0]]) ? hs[f[0]] : '—' })); });
-    var hero = h('div', { class: 'hero' },
-      h('div', { class: 'label', text: '装修资料 · 只读' }),
-      h('h1', { text: hs.name || '我们的新家' }),
-      h('dl', { class: 'facts' }, facts),
-      h('div', { class: 'hero-meta', text: filled(d.updatedAt) ? '资料更新于 ' + d.updatedAt.slice(0, 10) : '' }),
-    );
+    var docHead = h('div', { class: 'doc-head' },
+      h('div', { class: 'eyebrow', text: '装修需求与资料总控 · 只读' }),
+      h('h1', { text: hs.name || '家庭装修协同站' }),
+      h('dl', { class: 'facts' }, facts));
 
-    var parts = [hero];
+    var parts = [docHead];
 
-    // 户型图
-    if (plans.length) {
-      var planImgs = plans.filter(function (f) { return f.dataUrl; });
-      var first = planImgs[0];
-      var planBody = [];
-      if (first) {
-        planBody.push(h('figure', { class: 'plan' },
-          h('div', { class: 'plan-main', role: 'button', tabindex: '0', 'aria-label': '放大户型图', onclick: function () { openLightbox(planImgs, 0); },
-            onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLightbox(planImgs, 0); } } }, safeImg(first.dataUrl, stripExt(first.name))),
-          h('figcaption', { text: caption(first) + '　点击放大' }),
-        ));
-      }
-      var rest = plans.filter(function (f) { return f !== first; });
-      if (rest.length) planBody.push(h('div', { class: 'thumbs' }, rest.map(function (f) { return f.dataUrl ? thumb(f, planImgs, planImgs.indexOf(f)) : placeholder(f); })));
-      parts.push(section('Floor Plan', '户型图', planBody));
+    // 一、房屋介绍
+    var planImgs = orderedPlans.filter(function (f) { return f.dataUrl; });
+    var plansCol = h('div', { class: 'plans-grid' + (orderedPlans.length > 1 ? ' multi' : '') },
+      orderedPlans.map(function (f) {
+        var tag = f === official ? '官方户型图' : f === measured ? '带尺寸实测图' : '户型图纸';
+        return h('div', { class: 'plan-card' },
+          h('div', { class: 'plan-card-h' }, h('span', { text: tag }), h('span', { text: '点击放大', class: 'mute' })),
+          f.dataUrl
+            ? h('button', { class: 'plan-card-b', type: 'button', onclick: function () { openLightbox(planImgs, planImgs.indexOf(f)); } }, safeImg(f.dataUrl, stripExt(f.name)))
+            : placeholder(f),
+          h('div', { class: 'plan-card-f', text: caption(f) }));
+      }));
+    var highlights = Array.isArray(hs.deliveryHighlights) && hs.deliveryHighlights.length
+      ? hs.deliveryHighlights
+      : [hs.floor + ' · ' + hs.layout + ' · ' + hs.handover, '施工与定制前须以原竣工图及现场激光复尺为准'];
+    var boundaryCol = h('div', { class: 'boundary' },
+      h('div', { class: 'plan-card-h' }, h('span', { text: '交付现状与复尺说明' })),
+      h('div', { class: 'boundary-b' }, pts(highlights)));
+
+    var siteBody = [];
+    if (siteImgs.length || videos.length) siteBody.push(gallery(videos.concat(siteImgs)));
+    if (d.siteNotes.length) {
+      siteBody.push(h('div', { class: 'two', style: 'margin-top:12px' }, d.siteNotes.map(function (n) {
+        var f = n.fileId ? byId[n.fileId] : null;
+        var mini = f && f.dataUrl ? h('button', { class: 'mini', type: 'button', onclick: function () {
+          var list = siteList.indexOf(f) > -1 ? siteList : [f];
+          openLightbox(list, list.indexOf(f));
+        } }, safeImg(f.dataUrl, stripExt(f.name))) : null;
+        return h('div', { class: 'note-card' + (n.attention ? ' att' : '') },
+          h('div', { style: 'flex:1;min-width:0' },
+            h('div', { style: 'font-size:11.5px;color:var(--walnut)' }, n.time || '', n.attention ? h('span', { class: 'flag', text: '重点复检' }) : null),
+            h('div', { style: 'font-weight:600;margin-top:2px', text: n.title }),
+            filled(n.body) ? h('div', { style: 'font-size:12.5px;color:var(--soft);margin-top:3px', text: n.body }) : null),
+          mini);
+      })));
     }
+    parts.push(chapter('sec-house', '一、', '房屋介绍', [
+      sub('sec-plans', '1', '户型平面图与尺寸', h('div', { class: 'three-plan' }, plansCol, boundaryCol)),
+      siteBody.length ? sub('sec-site', '2', '毛坯实拍与验房要点', siteBody) : null,
+    ]));
 
-    // 房间
-    if (d.rooms.length) {
-      parts.push(section('Rooms', '房间分工', h('div', { class: 'grid' }, d.rooms.map(function (r) {
-        return h('article', { class: 'card room' },
-          h('h3', null, r.name, filled(r.where) ? h('span', { class: 'where', text: r.where }) : null),
-          filled(r.summary) ? h('p', { text: r.summary }) : null,
-          dots(r.points));
-      }))));
-    }
+    // 二、装修基本情况（2×2 浅底卡片网格）
+    var bas = d.basics || {
+      propertyTypes: { label: '房屋属性', options: ['毛坯新房', '精装新房', '二手房'], selected: ['毛坯新房'] },
+      usageTypes: { label: '装修用途', options: ['长期自住', '短期过渡', '家人居住'], selected: ['长期自住'] },
+      renovationRules: ['保持公区通透采光，不依据营销图判断承重墙'],
+      budgetPriorities: ['环保与隐蔽工程', '机电舒适系统', '空间布局与动线', '高频储物与家务自动化', '材质与灯光质感', '品牌溢价'],
+    };
+    var card3 = h('article', { id: 'sec-property', class: 'card tint-warm' },
+      h('div', { class: 'sub-head' }, h('span', { class: 'sub-num', text: '3' }), h('h3', { text: '房屋属性与用途' })),
+      h('div', { style: 'font-size:12px;color:var(--mute);margin-bottom:6px', text: bas.propertyTypes.label }),
+      chips(bas.propertyTypes),
+      h('div', { style: 'font-size:12px;color:var(--mute);margin:12px 0 6px', text: bas.usageTypes.label }),
+      chips(bas.usageTypes));
 
-    // 住的人
-    if (d.people.length) {
-      parts.push(section('Household', '住的人', h('div', { class: 'grid' }, d.people.map(function (p) {
-        return h('div', { class: 'card' }, h('b', { text: p.name }), filled(p.role) ? h('span', { class: 'muted small', text: '　' + p.role }) : null, filled(p.note) ? h('p', { class: 'small muted', text: p.note }) : null);
-      }))));
-    }
+    var actIdx = d.schedule.findIndex(function (m) { return m.status === 'doing'; });
+    if (actIdx < 0) actIdx = d.schedule.findIndex(function (m) { return m.status === 'todo'; });
+    var card4 = h('article', { id: 'sec-schedule', class: 'card tint-stone' },
+      h('div', { class: 'sub-head' }, h('span', { class: 'sub-num', text: '4' }), h('h3', { text: '时间节点与当前阶段' })),
+      h('div', { class: 'step-pills' }, d.schedule.map(function (m, i) {
+        return h('span', { class: 'step-pill ' + (i === actIdx ? 'doing' : m.status === 'done' ? 'done' : ''), text: (m.status === 'done' ? '✓ ' : '') + m.label });
+      })),
+      h('ul', { class: 'pts' }, d.schedule.map(function (m) {
+        return h('li', null, h('b', { text: m.label }), filled(m.when) ? '（' + m.when + '）' : '', filled(m.note) ? '：' + m.note : '');
+      })));
 
-    // 预算与系统
-    var budgetCard = null;
+    var card5Body = [];
     if (d.budget) {
-      var b = d.budget;
-      var lines = Array.isArray(b.lines) && b.lines.length
-        ? h('table', { class: 'lines' }, h('tbody', null, b.lines.map(function (l) {
-          return h('tr', null, h('td', null, l.label, filled(l.note) ? h('div', { class: 'muted small', text: l.note }) : null), h('td', { text: typeof l.amount === 'number' ? l.amount.toLocaleString('zh-CN') + ' 元' : '待定' }));
-        })))
-        : null;
-      budgetCard = h('div', { class: 'card' },
-        h('div', { class: 'label', text: '预算' }),
-        h('div', { class: 'budget-big', text: b.target || '待定' }),
-        filled(b.ceiling) ? h('div', { class: 'muted small', text: b.ceiling }) : null,
-        filled(b.note) ? h('p', { class: 'small', text: b.note }) : null,
-        filled(b.privateNote) ? h('p', { class: 'small muted', text: b.privateNote }) : null,
-        lines);
+      card5Body.push(h('div', { style: 'font-size:18px;font-weight:600', text: d.budget.target || '待定' }));
+      if (filled(d.budget.ceiling)) card5Body.push(h('div', { style: 'font-size:12.5px;color:var(--walnut);margin-top:2px', text: d.budget.ceiling }));
+      if (filled(d.budget.note)) card5Body.push(h('p', { style: 'font-size:13px;color:var(--soft);margin:6px 0 10px', text: d.budget.note }));
     }
-    var sysCard = d.systems.length ? h('div', { class: 'card' },
-      h('div', { class: 'label', text: '全屋舒适系统' }),
-      h('div', null, d.systems.map(function (s) {
-        return h('div', { class: 'sys' }, h('span', { class: 'tick ' + (s.included ? 'on' : 'off'), text: s.included ? '✓' : '—' }),
-          h('div', null, h('b', { text: s.label }), s.included ? null : h('span', { class: 'muted small', text: '　暂不做' }), filled(s.note) ? h('div', { class: 'muted small', text: s.note }) : null));
-      }))) : null;
-    if (budgetCard || sysCard) parts.push(section('Budget & Systems', '预算与舒适系统', h('div', { class: 'two' }, budgetCard, sysCard)));
+    if (d.systems.length) {
+      card5Body.push(h('ul', { class: 'pts' }, d.systems.map(function (s) {
+        return h('li', null, h('b', { text: (s.included ? '✓ ' : '— ') + s.label }), filled(s.note) ? '：' + s.note : '');
+      })));
+    }
+    var card5 = h('article', { id: 'sec-budget', class: 'card tint-sage' },
+      h('div', { class: 'sub-head' }, h('span', { class: 'sub-num', text: '5' }), h('h3', { text: '总预算与机电硬口径' })),
+      card5Body);
 
-    // 风格
+    var card6 = h('article', { id: 'sec-rules', class: 'card tint-clay' },
+      h('div', { class: 'sub-head' }, h('span', { class: 'sub-num', text: '6' }), h('h3', { text: '改造底线与预算优先级' })),
+      h('div', { style: 'font-size:12px;color:var(--mute);margin-bottom:4px', text: '改造底线' }),
+      pts(bas.renovationRules),
+      h('div', { style: 'font-size:12px;color:var(--mute);margin:10px 0 4px', text: '投入优先级' }),
+      h('ol', { style: 'margin:0;padding-left:18px;font-size:13px;color:var(--soft)' }, (bas.budgetPriorities || []).map(function (p) { return h('li', { text: p }); })));
+
+    var budgetLinesTable = d.budget && Array.isArray(d.budget.lines) && d.budget.lines.length
+      ? h('div', { class: 'doc-table-wrap', style: 'margin-top:14px' },
+        h('table', { class: 'doc-table' },
+          h('thead', null, h('tr', null, h('th', { text: '分项' }), h('th', { text: '金额（万元）', style: 'text-align:right;width:120px' }), h('th', { text: '备注' }))),
+          h('tbody', null, d.budget.lines.map(function (l) {
+            return h('tr', null, h('td', { text: l.label }), h('td', { style: 'text-align:right', text: typeof l.amount === 'number' ? String(l.amount) : '待定' }), h('td', { text: l.note || '—' }));
+          }))))
+      : null;
+
+    parts.push(chapter('sec-basics', '二、', '装修基本情况', [h('div', { class: 'two' }, card3, card4, card5, card6), budgetLinesTable]));
+
+    // 三、居住人口与生活画像
+    var peopleGrid = h('div', { class: 'two' }, d.people.map(function (p, idx) {
+      return h('div', { class: 'card' + (idx % 2 === 0 ? ' tint-warm' : '') },
+        h('div', null, h('b', { style: 'font-size:15px', text: p.name }), filled(p.role) ? h('span', { class: 'room-tag', style: 'margin-left:8px', text: p.role }) : null),
+        filled(p.note) ? h('p', { style: 'margin:8px 0 0;font-size:13.5px;color:var(--soft)', text: p.note }) : null,
+        Array.isArray(p.traits) && p.traits.length ? h('ul', { class: 'pts', style: 'margin-top:8px' }, p.traits.map(function (t) { return h('li', { text: t.label + '：' + t.value }); })) : null);
+    }));
+    var occ = Array.isArray(d.occupancy) && d.occupancy.length ? d.occupancy : null;
+    var occTable = occ ? h('div', { class: 'doc-table-wrap' },
+      h('table', { class: 'doc-table' },
+        h('thead', null, h('tr', null, h('th', { text: '时间阶段' }), occ.map(function (o) { return h('th', { text: o.period }); }))),
+        h('tbody', null,
+          h('tr', null, h('td', { text: '用房考虑', style: 'font-weight:600' }), occ.map(function (o) { return h('td', { text: o.plan }); })),
+          h('tr', null, h('td', { text: '用床 / 留宿', style: 'font-weight:600' }), occ.map(function (o) { return h('td', { text: o.beds }); }))))) : null;
+    parts.push(chapter('sec-people', '三、', '居住人口与生活画像', [
+      sub('sec-members', '7', '常驻成员', peopleGrid),
+      occTable ? sub('sec-occupancy', '8', '未来用房动态考虑', occTable) : null,
+    ]));
+
+    // 四、全屋功能布局
+    var hab = Array.isArray(d.livingHabits) && d.livingHabits.length ? d.livingHabits : null;
+    var habTable = hab ? h('div', { class: 'doc-table-wrap' },
+      h('table', { class: 'doc-table' },
+        h('thead', null, h('tr', null, h('th', { text: '生活维度', style: 'width:150px' }), h('th', { text: '高频诉求与落地要点' }))),
+        h('tbody', null, hab.map(function (it) { return h('tr', null, h('td', { text: it.category, style: 'font-weight:600' }), h('td', null, pts(it.items))); })))) : null;
+
+    var zonesTable = h('div', { class: 'doc-table-wrap' },
+      h('table', { class: 'doc-table' },
+        h('thead', null, h('tr', null, h('th', { text: '空间', style: 'width:180px' }), h('th', { text: '位置与面积', style: 'width:200px' }), h('th', { text: '核心定位' }))),
+        h('tbody', null, d.rooms.map(function (r) {
+          return h('tr', null,
+            h('td', null, h('b', { text: r.name }), filled(r.area) ? h('span', { class: 'room-tag', style: 'margin-left:6px', text: r.area }) : null),
+            h('td', { text: r.where || '—' }),
+            h('td', { text: r.summary || '—' }));
+        }))));
+
+    var roomsTbl = h('div', { class: 'room-tbl' },
+      h('div', { class: 'room-head' }, h('div', { text: '空间位置（原朝向定位）' }), h('div', { text: '希望解决的具体问题' }), h('div', { text: '不希望发生的情况（避坑清单）' })),
+      d.rooms.map(function (r) {
+        return h('article', { class: 'room-row' },
+          h('div', { class: 'room-c1' },
+            h('div', { style: 'display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:8px' },
+              h('b', { style: 'font-size:14px', text: r.name }),
+              filled(r.area) ? h('span', { class: 'room-tag', text: r.area }) : null),
+            mapThumb(mapPlan, r.mapBoxes, r.name),
+            filled(r.where) ? h('div', { style: 'margin-top:6px;font-size:11.5px;color:var(--mute)', text: r.where }) : null),
+          h('div', { class: 'room-c2' },
+            filled(r.summary) ? h('div', { style: 'font-weight:500;margin-bottom:6px;color:var(--ink)', text: r.summary }) : null,
+            pts(r.points),
+            r.pending ? h('div', { class: 'pending-box', text: '待确认：' + (r.pendingNote || '待与设计师当面沟通 / 现场复尺后确认。') }) : null),
+          h('div', { class: 'room-c3' },
+            Array.isArray(r.avoid) && r.avoid.length
+              ? h('ul', { class: 'avoid-list' }, r.avoid.map(function (a) { return h('li', { text: a }); }))
+              : h('div', { style: 'font-size:12.5px;opacity:.75', text: r.pending ? '待与设计师当面沟通 / 现场复尺后补充确认。' : '暂无额外避坑项。' })));
+      }));
+
+    parts.push(chapter('sec-layout', '四、', '全屋功能布局', [
+      habTable ? sub('sec-habits', '9', '高频生活诉求', habTable) : null,
+      sub('sec-zones', '10', '各空间功能定位', zonesTable),
+      sub('sec-rooms', '11', '各空间功能与避坑对照表', roomsTbl),
+    ]));
+
+    // 五、风格、材质与软装诉求
     var st = d.style;
+    var styleParts = [];
+    if (Array.isArray(st.chipGroups) && st.chipGroups.length) {
+      styleParts.push(h('div', { class: 'card', style: 'padding:0;overflow:hidden;margin-bottom:14px' }, st.chipGroups.map(function (g, gi) {
+        return h('div', { style: 'padding:11px 16px;' + (gi ? 'border-top:1px solid var(--sand)' : '') },
+          h('div', { style: 'font-size:12px;font-weight:600;color:var(--mute);margin-bottom:6px', text: g.label }),
+          chips(g));
+      })));
+    }
     var swatches = st.palette.length ? h('div', { class: 'swatches' }, st.palette.map(function (s) {
       var chip = h('i');
       if (/^#[0-9a-f]{3,8}$/i.test(s.hex || '')) chip.style.backgroundColor = s.hex;
       return h('div', { class: 'swatch' }, chip, h('div', null, s.name, h('small', { text: s.hex })));
     })) : null;
-    var styleCard = (filled(st.summary) || swatches || st.materials.length || filled(st.lighting)) ? h('div', { class: 'card' },
-      h('div', { class: 'label', text: '风格与色板' }),
-      filled(st.summary) ? h('p', { text: st.summary }) : null,
-      swatches,
-      st.materials.length ? h('div', null, h('div', { class: 'label', text: '材质' }), dots(st.materials)) : null,
-      filled(st.lighting) ? h('p', { class: 'small' }, h('b', { text: '灯光　' }), st.lighting) : null) : null;
-    var houseworkCard = (st.housework.length || st.catFriendly.length) ? h('div', { class: 'card' },
-      st.housework.length ? h('div', null, h('div', { class: 'label', text: '家务动线' }), dots(st.housework)) : null,
-      st.catFriendly.length ? h('div', null, h('div', { class: 'label', text: '宠物友好' }), dots(st.catFriendly)) : null) : null;
-    if (styleCard || houseworkCard) parts.push(section('Style', '风格与家务动线', h('div', { class: 'two' }, styleCard, houseworkCard)));
+    styleParts.push(h('div', { class: 'two' },
+      h('div', { class: 'card' },
+        filled(st.summary) ? h('p', { style: 'margin:0;color:var(--ink)', text: st.summary }) : null,
+        swatches,
+        filled(st.lighting) ? h('p', { style: 'font-size:13px;color:var(--soft);margin:8px 0 0' }, h('b', { text: '灯光：' }), st.lighting) : null),
+      h('div', { class: 'card' },
+        st.materials.length ? h('div', null, h('div', { style: 'font-size:12px;font-weight:600;color:var(--mute);margin-bottom:4px', text: '材质落地要点' }), pts(st.materials)) : null,
+        st.housework.length ? h('div', { style: 'margin-top:10px' }, h('div', { style: 'font-size:12px;font-weight:600;color:var(--mute);margin-bottom:4px', text: '家务自动化' }), pts(st.housework)) : null,
+        st.catFriendly.length ? h('div', { style: 'margin-top:10px' }, h('div', { style: 'font-size:12px;font-weight:600;color:var(--mute);margin-bottom:4px', text: '宠物友好' }), pts(st.catFriendly)) : null)));
 
-    // 现场
-    var siteBody = [];
-    if (siteImgs.length) siteBody.push(gallery(siteImgs));
-    if (videos.length) siteBody.push(h('div', { class: 'gallery' }, videos.map(placeholder)));
-    if (d.siteNotes.length) {
-      siteBody.push(h('div', { class: 'card' }, h('div', { class: 'label', text: '实拍观察' }), h('div', null, d.siteNotes.map(function (n) {
-        var f = n.fileId ? byId[n.fileId] : null;
-        var mini = f && f.dataUrl ? h('button', { class: 'mini', type: 'button', 'aria-label': '放大', onclick: function () {
-          var list = siteList.indexOf(f) > -1 ? siteList : [f];
-          openLightbox(list, list.indexOf(f));
-        } }, safeImg(f.dataUrl, stripExt(f.name))) : null;
-        return h('div', { class: 'note' }, h('div', { class: 'time', text: n.time || '' }),
-          h('div', null, h('h4', null, n.title, n.attention ? h('span', { class: 'flag', text: '留意' }) : null), filled(n.body) ? h('p', { text: n.body }) : null),
-          mini);
-      }))));
-    }
-    if (siteBody.length) {
-      siteBody.forEach(function (el, i) { if (i) el.style.marginTop = '14px'; });
-      parts.push(section('On Site', '现场实拍', siteBody));
-    }
-    if (others.length) parts.push(section('References', '参考与方案图', gallery(others)));
+    var refList = Array.isArray(st.references) && st.references.length
+      ? h('div', { class: 'two' }, st.references.map(function (ref) {
+        return h('article', { class: 'card' },
+          h('div', { style: 'font-size:11.5px;color:var(--mute)', text: ref.source || '实景参考' }),
+          h('div', { style: 'font-weight:600;margin-top:3px', text: ref.title }),
+          filled(ref.note) ? h('p', { style: 'font-size:12.5px;color:var(--soft);margin:6px 0 0', text: ref.note }) : null);
+      }))
+      : null;
 
-    // 进度、待办、记录
-    var stepsCard = d.schedule.length ? h('div', { class: 'card' }, h('div', { class: 'label', text: '进度节点' }), h('ol', { class: 'steps' }, d.schedule.map(function (m) {
-      return h('li', { class: m.status === 'done' ? 'done' : m.status === 'doing' ? 'doing' : 'pending' }, h('span', { class: 'dot' }),
-        h('b', { text: m.label }), filled(m.when) ? h('span', { class: 'when', text: m.when }) : null, filled(m.note) ? h('p', { text: m.note }) : null);
-    }))) : null;
-    var todoCard = d.todos.length ? h('div', { class: 'card' }, h('div', { class: 'label', text: '待办' }), h('div', null, d.todos.map(function (t) {
-      return h('div', { class: 'todo' + (t.done ? ' done' : '') }, h('span', { class: 'box', text: t.done ? '✓' : '' }),
-        h('div', null, h('div', { class: 't', text: t.title }), filled(t.note) ? h('div', { class: 'muted small', text: t.note }) : null));
-    }))) : null;
-    if (stepsCard || todoCard) parts.push(section('Progress', '进度与待办', h('div', { class: 'two' }, stepsCard, todoCard)));
-    if (d.records.length) {
-      parts.push(section('Records', '记录', h('div', { class: 'card' }, d.records.map(function (r) {
-        return h('div', { class: 'rec' }, h('div', { class: 'meta', text: [r.date, r.kind].filter(filled).join(' · ') }), h('b', { text: r.title }), filled(r.body) ? h('p', { text: r.body }) : null);
-      }))));
-    }
+    parts.push(chapter('sec-style', '五、', '风格、材质与软装诉求', [
+      sub('sec-preferences', '12', '偏好勾选卡', styleParts),
+      refList ? sub('sec-references', '13', '落地实景参考', refList) : null,
+    ]));
 
-    var foot = h('footer', null,
-      '本页内容只在你的浏览器里解密，服务器上只有密文。离开前可点「锁定」，关闭标签页后需要重新输入口令。',
-      filled(d.generatedAt) ? h('div', { text: '生成于 ' + d.generatedAt.slice(0, 16).replace('T', ' ') + ' UTC' }) : null);
+    // 六、附录：进展待办与资料归档
+    var todoCard = h('div', { class: 'card' },
+      h('div', { style: 'font-weight:600;margin-bottom:6px', text: '筹备待办' }),
+      d.todos.length ? d.todos.map(function (t) {
+        return h('div', { class: 'todo' + (t.done ? ' done' : '') },
+          h('span', { class: 'box', text: t.done ? '✓' : '' }),
+          h('div', null, h('div', { class: 't', text: t.title }), filled(t.note) ? h('div', { style: 'font-size:12px;color:var(--mute)', text: t.note }) : null));
+      }) : h('div', { style: 'font-size:13px;color:var(--mute)', text: '暂无待办。' }));
 
-    appEl.replaceChildren(bar, h('main', null, parts), foot);
+    var recCard = h('div', { class: 'card' },
+      h('div', { style: 'font-weight:600;margin-bottom:6px', text: '验房与沟通记录' }),
+      d.records.length ? d.records.map(function (r) {
+        return h('div', { style: 'padding:8px 0;border-top:1px solid var(--sand)' },
+          h('div', { style: 'font-size:11.5px;color:var(--walnut)', text: [r.date, r.kind].filter(filled).join(' · ') }),
+          h('div', { style: 'font-weight:500', text: r.title }),
+          filled(r.body) ? h('div', { style: 'font-size:12.5px;color:var(--soft);margin-top:2px', text: r.body }) : null);
+      }) : h('div', { style: 'font-size:13px;color:var(--mute)', text: '暂无记录。' }));
+
+    parts.push(chapter('sec-appendix', '六、', '附录：进展待办与资料归档', [
+      sub('sec-todos', '14', '验房与筹备待办清单', h('div', { class: 'two' }, todoCard, recCard)),
+      files.length ? sub('sec-files', '15', '图纸与资料柜', gallery(files)) : null,
+    ]));
+
+    parts.push(h('footer', null,
+      '本页内容仅在浏览器本地解密，静态托管端仅保存密文。离开前可点击「锁定」。',
+      filled(d.generatedAt) ? h('div', { text: '生成于 ' + d.generatedAt.slice(0, 16).replace('T', ' ') + ' UTC' }) : null));
+
+    tocAside = h('aside', { class: 'toc' }, h('div', { class: 'toc-inner' }, buildTocBody(null)));
+    var shell = h('div', { class: 'shell' }, tocAside, h('main', null, parts));
+
+    appEl.replaceChildren(bar, shell);
     lockEl.classList.add('hidden');
     appEl.classList.remove('hidden');
     window.scrollTo(0, 0);
+
+    // ScrollSpy
+    var ids = Object.keys(tocButtons);
+    function updateSpy() {
+      var cur = ids[0];
+      for (var k = 0; k < ids.length; k++) {
+        var el = document.getElementById(ids[k]);
+        if (el && el.getBoundingClientRect().top <= 100) cur = ids[k];
+      }
+      ids.forEach(function (id) { tocButtons[id].classList.toggle('toc-active', id === cur); });
+    }
+    window.addEventListener('scroll', updateSpy, { passive: true });
+    updateSpy();
   }
 
   form.addEventListener('submit', function (e) {
@@ -660,7 +868,7 @@ footer{max-width:1080px;margin:0 auto;padding:24px 20px 48px;border-top:1px soli
   tryResume().then(function (ok) {
     if (!ok) { lockEl.classList.remove('hidden'); input.focus(); }
   });
-  loadEnvelope().catch(function () { /* 解锁时再提示 */ });
+  loadEnvelope().catch(function () {});
 })();
 </script>
 </body>
