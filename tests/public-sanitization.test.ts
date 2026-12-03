@@ -52,6 +52,7 @@ const SENSITIVE: string[] = [
 const FORBIDDEN_MEDIA = ['.jpg', '.jpeg', '.png', '.webp', '.mp4', '.mov', '.pdf', '.heic', '.gif'];
 /** 经审图脱敏且构图已核验的意式极简 AI 意向效果图（不含任何真实窗外小区或隐私信息） */
 const ALLOWED_CONCEPT_RENDERS = new Set([
+  'public/renders/01-wide-hall-behind-sofa.webp',
   'public/renders/03-study-guest-bedroom.webp',
   'public/renders/04-power-gym-room.webp',
 ]);

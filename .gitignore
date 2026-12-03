@@ -21,6 +21,7 @@ Caddyfile
 *.jpeg
 *.png
 *.webp
+!public/renders/01-wide-hall-behind-sofa.webp
 !public/renders/03-study-guest-bedroom.webp
 !public/renders/04-power-gym-room.webp
 *.heic

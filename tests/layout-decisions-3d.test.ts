@@ -199,10 +199,19 @@ describe('线上已有 hub-state.json 幂等平滑升级', () => {
   });
 });
 
-describe('交互式 3D 户型模型数据与意向效果图画廊（去错留真）', () => {
-  it('3D 视角与空间几何严格遵循上北下南左西右东，主卧提示不让猫进与待复尺深化', () => {
+describe('交互式 3D 户型模型数据与意向效果图画廊（1 全宽主图 + 2 独立房图）', () => {
+  it('3D 空间几何严格对齐西侧独立玄关、北侧厨房与公卫 B 紧邻、上北下南左西右东', () => {
     expect(FLOORPLAN_3D_VIEWS.map((v) => v.id)).toEqual(['overview', 'great-hall', 'esports', 'study', 'gym', 'master']);
     const byId = Object.fromEntries(FLOORPLAN_3D_ROOMS.map((r) => [r.id, r]));
+    // 独立玄关位于中左西墙（卧室 A 下方、卧室 D 上方）
+    expect(byId['entry'].cx).toBeLessThan(byId['kitchen'].cx);
+    expect(byId['entry'].cz).toBeGreaterThan(byId['bedroom-a'].cz);
+    expect(byId['entry'].cz).toBeLessThan(byId['bedroom-d'].cz);
+    expect(byId['entry'].note).toContain('西侧独立入户玄关');
+    // 厨房与公卫 B 直接紧邻排在正北墙
+    expect(byId['kitchen'].x1).toBeCloseTo(byId['bath'].x0, 2);
+    expect(byId['kitchen'].z0).toBeCloseTo(byId['bath'].z0, 2);
+    // 上北下南左西右东
     expect(byId['bedroom-a'].cx).toBeLessThan(byId['bedroom-b'].cx);
     expect(byId['bedroom-a'].cz).toBeLessThan(byId['bedroom-d'].cz);
     expect(byId['bedroom-b'].cz).toBeLessThan(byId['master'].cz);
@@ -213,16 +222,17 @@ describe('交互式 3D 户型模型数据与意向效果图画廊（去错留真
     expect(byId['master'].note).toContain('待现场复尺');
   });
 
-  it('意向效果图画廊仅保留 2 张构图已核验高清图 + 2 个最新口径补图占位卡', () => {
-    expect(CONCEPT_RENDERS).toHaveLength(4);
-    const ready = CONCEPT_RENDERS.filter((r) => !r.pending && r.url);
-    const pending = CONCEPT_RENDERS.filter((r) => r.pending && !r.url);
-    expect(ready.map((r) => r.file)).toEqual(['03-study-guest-bedroom.webp', '04-power-gym-room.webp']);
-    expect(pending).toHaveLength(2);
-    for (const p of pending) {
-      expect(p.pendingLabel).toContain('沙发背后深胡桃木长电竞桌');
-    }
-    expect(CONCEPT_RENDERS_FOOTNOTE).toContain('AI 生成，非施工图');
-    expect(CONCEPT_RENDERS_FOOTNOTE).toContain('主卧待更衣室/梳妆台布局与主卫方案明确后单独补充');
+  it('意向效果图画廊为顶部 1 张全宽主图 + 下方 2 张独立房图，无空白占位卡', () => {
+    expect(CONCEPT_RENDERS).toHaveLength(3);
+    expect(CONCEPT_RENDERS[0].featured).toBe(true);
+    expect(CONCEPT_RENDERS[1].featured).toBe(false);
+    expect(CONCEPT_RENDERS[2].featured).toBe(false);
+    expect(CONCEPT_RENDERS.map((r) => r.file)).toEqual([
+      '01-wide-hall-behind-sofa.webp',
+      '03-study-guest-bedroom.webp',
+      '04-power-gym-room.webp',
+    ]);
+    expect(CONCEPT_RENDERS_FOOTNOTE).toContain('AI 生成，非最终施工图');
+    expect(CONCEPT_RENDERS_FOOTNOTE).toContain('主卧待更衣室/梳妆台布局与 7.0㎡ 主卫方案明确后单独补充');
   });
 });

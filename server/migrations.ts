@@ -53,6 +53,13 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
     }
   }
 
+  // 若旧玄关标注了错误的“北侧入户区”，同步更正为“西侧独立入户玄关”
+  const entryIdx = draft.rooms.findIndex((r) => /玄关/.test(r.name));
+  if (entryIdx >= 0 && draft.rooms[entryIdx].where.includes('北侧入户区')) {
+    draft.rooms[entryIdx] = applyRoomTemplate(draft.rooms[entryIdx], 'r-entry');
+    changed = true;
+  }
+
   // ---------- 2. 客厅 + 封后南阳台（63.0㎡ 大横厅 + 靠窗跑步机 + 高透玻璃白纱帘 + 洗烘避坑） ----------
   const livingIdx = draft.rooms.findIndex((r) => /客厅|横厅|客餐厅/.test(r.name));
   if (livingIdx >= 0) {

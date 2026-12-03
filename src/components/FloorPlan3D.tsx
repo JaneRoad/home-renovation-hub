@@ -50,7 +50,11 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
     ? FLOORPLAN_3D_ROOMS.find((r) => r.id === selectedRoomId) ?? null
     : null;
 
-  const areaPrefix = houseArea && houseArea.trim() ? `${houseArea.trim()} 实测` : '套内实测';
+  const cleanArea = houseArea?.trim() ?? '';
+  const footText =
+    cleanArea && cleanArea !== '140㎡'
+      ? `按 ${cleanArea} 实测尺寸比例建模示意，非最终施工图`
+      : '按套内实测尺寸比例建模示意，非最终施工图';
 
   return (
     <div className="overflow-hidden rounded-xl border border-sand bg-white shadow-card" data-floorplan-3d>
@@ -175,7 +179,7 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
 
       {/* 底部注脚 */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sand/70 bg-white px-4 py-2 text-[11.5px] text-ink-mute">
-        <span>按 {areaPrefix}尺寸比例建模示意，非最终施工图</span>
+        <span>{footText}</span>
         <span>虚线轮廓表示更衣室/梳妆台与 7.0㎡ 主卫细节待现场复尺深化</span>
       </div>
     </div>

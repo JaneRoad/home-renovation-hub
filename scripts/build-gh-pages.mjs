@@ -213,23 +213,20 @@ export function buildPayload(state, dataDir, opts = {}) {
 
   const conceptRenders = [];
   for (const r of CONCEPT_RENDERS) {
+    const imgPath = path.join(REPO_ROOT, 'public', 'renders', r.file);
     let dataUrl = null;
-    if (r.file) {
-      const imgPath = path.join(REPO_ROOT, 'public', 'renders', r.file);
-      try {
-        const buf = fs.readFileSync(imgPath);
-        dataUrl = `data:image/webp;base64,${buf.toString('base64')}`;
-      } catch {
-        dataUrl = null;
-      }
+    try {
+      const buf = fs.readFileSync(imgPath);
+      dataUrl = `data:image/webp;base64,${buf.toString('base64')}`;
+    } catch {
+      dataUrl = null;
     }
     conceptRenders.push({
       id: r.id,
+      featured: !!r.featured,
       tag: r.tag,
       title: r.title,
       caption: r.caption,
-      pending: !!r.pending,
-      pendingLabel: r.pendingLabel ?? null,
       dataUrl,
     });
   }
@@ -518,13 +515,11 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
 .fp3d-info{padding:10px 14px;background:var(--tint-warm);border-top:1px solid var(--sand);font-size:12.5px;color:var(--soft)}
 .fp3d-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:8px 14px;background:#fff;border-top:1px solid var(--sand);font-size:11.5px;color:var(--mute)}
 .renders-grid{display:grid;gap:14px;grid-template-columns:1fr}
-@media(min-width:680px){.renders-grid{grid-template-columns:1fr 1fr}}
+@media(min-width:680px){.renders-grid{grid-template-columns:1fr 1fr}.render-card.featured{grid-column:1 / -1}}
 .render-card{border:1px solid var(--sand);border-radius:12px;background:#fff;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow)}
 .render-btn{position:relative;border:0;padding:0;background:var(--linen);aspect-ratio:16/9;width:100%;overflow:hidden;cursor:zoom-in}
 .render-btn img{width:100%;height:100%;object-fit:cover}
 .render-tag{position:absolute;left:10px;top:10px;padding:2px 8px;border-radius:6px;background:rgba(31,30,28,.76);color:var(--paper);font-size:11px;font-weight:500}
-.render-pending{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:18px;aspect-ratio:16/9;background:var(--tint-warm);border-bottom:1px solid var(--sand);text-align:center}
-.render-pending-tag{position:absolute;left:10px;top:10px;padding:2px 8px;border-radius:6px;border:1px solid rgba(110,83,62,.3);background:rgba(255,255,255,.92);color:var(--walnut-deep);font-size:11px;font-weight:500}
 .render-cap{padding:12px 14px}
 .render-cap h4{margin:0;font-size:14px;font-weight:600;color:var(--ink)}
 .render-cap p{margin:6px 0 0;font-size:12.5px;line-height:1.6;color:var(--soft)}
@@ -1134,7 +1129,10 @@ function clientApp() {
           viewBtns[v.id] = b;
           return b;
         }));
-      var areaPrefix = filled(hs.area) ? hs.area.trim() + ' 实测' : '套内实测';
+      var cleanArea = filled(hs.area) ? hs.area.trim() : '';
+      var footText = cleanArea && cleanArea !== '140㎡'
+        ? '按 ' + cleanArea + ' 实测尺寸比例建模示意，非最终施工图'
+        : '按套内实测尺寸比例建模示意，非最终施工图';
       model3dBlock = h('div', { class: 'fp3d' },
         h('div', { class: 'fp3d-bar' },
           h('div', { class: 'fp3d-seg' }, btnOpen, btnGlass),
@@ -1146,7 +1144,7 @@ function clientApp() {
         h('div', { class: 'fp3d-stage' }, canvas3d),
         infoBox,
         h('div', { class: 'fp3d-foot' },
-          h('span', { text: '按 ' + areaPrefix + '尺寸比例建模示意，非最终施工图' }),
+          h('span', { text: footText }),
           h('span', { text: '虚线轮廓表示更衣室/梳妆台与 7.0㎡ 主卫细节待现场复尺深化' })));
       mountModel3d = function () {
         fp3dCtrl = window.__mountFloorPlan3D(canvas3d, {
@@ -1227,25 +1225,18 @@ function clientApp() {
         st.housework.length ? h('div', { style: 'margin-top:10px' }, h('div', { style: 'font-size:12px;font-weight:600;color:var(--mute);margin-bottom:4px', text: '家务自动化' }), pts(st.housework)) : null,
         st.catFriendly.length ? h('div', { style: 'margin-top:10px' }, h('div', { style: 'font-size:12px;font-weight:600;color:var(--mute);margin-bottom:4px', text: '宠物友好' }), pts(st.catFriendly)) : null)));
 
-    var renders = Array.isArray(d.conceptRenders) ? d.conceptRenders.filter(Boolean) : [];
-    var readyRenders = renders.filter(function (r) { return !!r.dataUrl; });
-    var rendersLb = readyRenders.map(function (r) { return { dataUrl: r.dataUrl, name: r.title, note: r.caption }; });
+    var renders = Array.isArray(d.conceptRenders) ? d.conceptRenders.filter(function (r) { return r && r.dataUrl; }) : [];
+    var rendersLb = renders.map(function (r) { return { dataUrl: r.dataUrl, name: r.title, note: r.caption }; });
     var rendersBlock = renders.length
       ? h('div', null,
-        h('div', { class: 'renders-grid' }, renders.map(function (r) {
-          var mediaEl = r.dataUrl
-            ? h('button', {
+        h('div', { class: 'renders-grid' }, renders.map(function (r, idx) {
+          return h('figure', { class: 'render-card' + (r.featured ? ' featured' : ''), style: 'margin:0' },
+            h('button', {
               class: 'render-btn',
               type: 'button',
               'aria-label': '放大查看：' + r.title,
-              onclick: function () { openLightbox(rendersLb, readyRenders.indexOf(r)); },
-            }, safeImg(r.dataUrl, r.title), filled(r.tag) ? h('span', { class: 'render-tag', text: r.tag }) : null)
-            : h('div', { class: 'render-pending' },
-              filled(r.tag) ? h('span', { class: 'render-pending-tag', text: r.tag }) : null,
-              h('div', { style: 'font-size:12.5px;font-weight:600;color:var(--walnut-deep);max-width:290px', text: r.pendingLabel || '按最新口径补图中' }),
-              h('div', { style: 'font-size:11px;color:var(--mute)', text: '新图出炉验收后直接替换，不拿旧构图充数' }));
-          return h('figure', { class: 'render-card', style: 'margin:0' },
-            mediaEl,
+              onclick: function () { openLightbox(rendersLb, idx); },
+            }, safeImg(r.dataUrl, r.title), filled(r.tag) ? h('span', { class: 'render-tag', text: r.tag }) : null),
             h('figcaption', { class: 'render-cap' },
               h('h4', { text: r.title }),
               filled(r.caption) ? h('p', { text: r.caption }) : null));

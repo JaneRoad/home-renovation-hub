@@ -1,9 +1,8 @@
 export interface ConceptRenderItem {
   id: string;
-  file: string | null;
-  url: string | null;
-  pending: boolean;
-  pendingLabel: string | null;
+  file: string;
+  url: string;
+  featured: boolean;
   tag: string;
   title: string;
   caption: string;
