@@ -1,0 +1,256 @@
+import type { HubState, Room } from '../shared/types';
+import { LATEST_LIVING_HABITS, LATEST_ROOMS, LATEST_STYLE_BRIEF } from './seed';
+
+function roomText(r: Room): string {
+  return [r.id, r.name, r.area ?? '', r.where, r.summary, ...(r.points ?? []), ...(r.avoid ?? []), r.pendingNote ?? ''].join(' ');
+}
+
+function findTemplate(id: string): Room {
+  return structuredClone(LATEST_ROOMS.find((r) => r.id === id)!);
+}
+
+/** 用最新模板更新指定空间口径，同时保留原房间 id 与已校准的户型图红框坐标 mapBoxes */
+function applyRoomTemplate(room: Room, templateId: string): Room {
+  const tpl = findTemplate(templateId);
+  return {
+    ...tpl,
+    id: room.id,
+    mapBoxes: room.mapBoxes && room.mapBoxes.length > 0 ? room.mapBoxes : tpl.mapBoxes,
+  };
+}
+
+/**
+ * 线上已有 hub-state.json 升级加载时的安全幂等同步：
+ * 1. 仅对四房格局（房间数 >= 4 且含客厅与主卧）的老口径数据执行升级，绝不误改精简测试夹具或单房旧文件；
+ * 2. 完整保留用户已上传 files、todos、records、siteNotes、shares、drive、house、people、privateMemo、
+ *    schedule、已填预算分项金额、已填 catFriendly 及已校准的 mapBoxes；
+ * 3. 100% 幂等：重复加载不会再次改写，也不会覆盖已具备最新拍板口径的用户微调。
+ */
+export function applyLatestLayoutDecisions(input: HubState): { state: HubState; changed: boolean } {
+  const rooms = input.rooms ?? [];
+  if (rooms.length < 4) return { state: input, changed: false };
+
+  const hasLiving = rooms.some((r) => /客厅|横厅|客餐厅/.test(r.name + r.where));
+  const hasMaster = rooms.some((r) => /主卧/.test(r.name));
+  const looksLikeFourBed =
+    rooms.some((r) => /卧室\s*[ABD]|书房|健身|电竞|阳台|次卧/.test(r.name + r.where + r.summary)) ||
+    /40\s*万/.test(input.budget?.target ?? '');
+
+  if (!hasLiving || !hasMaster || !looksLikeFourBed) {
+    return { state: input, changed: false };
+  }
+
+  let changed = false;
+  const draft = structuredClone(input);
+
+  // ---------- 1. 主卧套房：必配梳妆台与更衣室，主卧不让猫进；内部细节待复尺深化 ----------
+  const masterIdx = draft.rooms.findIndex((r) => /主卧/.test(r.name));
+  if (masterIdx >= 0) {
+    const t = roomText(draft.rooms[masterIdx]);
+    if (!t.includes('梳妆台') || !t.includes('更衣室') || !t.includes('不让猫进')) {
+      draft.rooms[masterIdx] = applyRoomTemplate(draft.rooms[masterIdx], 'r-master');
+      changed = true;
+    }
+  }
+
+  // ---------- 2. 客厅 + 封后南阳台（63.0㎡ 大横厅 + 靠窗跑步机 + 高透玻璃白纱帘 + 洗烘避坑） ----------
+  const livingIdx = draft.rooms.findIndex((r) => /客厅|横厅|客餐厅/.test(r.name));
+  if (livingIdx >= 0) {
+    const t = roomText(draft.rooms[livingIdx]);
+    if (!t.includes('63.0㎡') || !t.includes('跑步机') || !t.includes('轻盈白纱帘') || !t.includes('全封闭暖白隔热防晒')) {
+      draft.rooms[livingIdx] = applyRoomTemplate(draft.rooms[livingIdx], 'r-living');
+      changed = true;
+    }
+  }
+
+  // 若旧数据里单独建了“南阳台 / 阳台”行，也同步为最新封窗 + 跑步机 + 洗烘避坑口径
+  const balconyIdx = draft.rooms.findIndex((r, idx) => idx !== livingIdx && /南阳台|阳台/.test(r.name));
+  if (balconyIdx >= 0) {
+    const b = draft.rooms[balconyIdx];
+    const t = roomText(b);
+    if (!t.includes('63.0㎡') || !t.includes('跑步机') || !t.includes('轻盈白纱帘') || !t.includes('全封闭暖白隔热防晒')) {
+      draft.rooms[balconyIdx] = {
+        ...b,
+        name: '封后南阳台（纳入 63.0㎡ 大横厅）',
+        area: '11.6㎡',
+        where: b.where && b.where.includes('6.68') ? b.where : '南向双开间 · 6.68m × 1.65m（与客厅贯通）',
+        summary: '确认封南阳台（11.6㎡）纳入客厅公区，与完全敞开的沙发背后卧室 D 组成 63.0㎡ 南向大横厅。',
+        points: [
+          '采用系统断桥铝高透全景大玻璃 + 轻盈白纱帘（避开强反光镜面膜或黑灰沉重膜），费用纳入 40 万全包预算；地暖与空调按 63.0㎡ 公区统筹核算。',
+          '中右侧靠窗摆哑光黑跑步机朝向右侧大电视，预留专用强电插座与减振静音垫。',
+          '洗烘不盲目敞口放阳台暴晒：优先评估公卫干区/厨房旁/过道家政柜上下水；若必须留南阳台左端立管处，必做全封闭暖白隔热防晒家政柜 + 白纱遮阳 + 大管径防返水地漏。',
+        ],
+        avoid: [
+          '贴强反光镜面膜或黑灰沉重膜导致采光沉闷、映对面楼反光',
+          '把洗衣机敞口摆在南阳台暴晒返水、破坏大横厅整洁感',
+          '跑步机位未预留专用插座或缺少减振静音垫',
+        ],
+      };
+      changed = true;
+    }
+  }
+
+  // ---------- 3. 三个核心功能区最终拍板落位：卧室 D（沙发背长电竞桌）、卧室 B（次卧+办公桌）、卧室 A（力量健身房） ----------
+  const findRoomIdx = (predicates: ((r: Room) => boolean)[], exclude: Set<number>): number => {
+    for (const fn of predicates) {
+      const idx = draft.rooms.findIndex((r, i) => !exclude.has(i) && fn(r));
+      if (idx >= 0) return idx;
+    }
+    return -1;
+  };
+
+  const used = new Set<number>([masterIdx, livingIdx, balconyIdx].filter((i) => i >= 0));
+
+  const idxD = findRoomIdx(
+    [
+      (r) => r.id === 'r-bedroom-d',
+      (r) => /卧室\s*D|左下|西南|12\.2|3\.99|南次卧/i.test(roomText(r)),
+      (r) => /电竞/.test(r.name),
+    ],
+    used,
+  );
+  if (idxD >= 0) used.add(idxD);
+
+  const idxB = findRoomIdx(
+    [
+      (r) => r.id === 'r-bedroom-b',
+      (r) => /卧室\s*B|右上|东北|10\.7|3\.13|3\.41|双面采光|东次卧/i.test(roomText(r)),
+      (r) => /次卧/.test(r.name) && /办公|书房/.test(roomText(r)),
+    ],
+    used,
+  );
+  if (idxB >= 0) used.add(idxB);
+
+  const idxA = findRoomIdx(
+    [
+      (r) => r.id === 'r-bedroom-a',
+      (r) => /卧室\s*A|左上|西北|10\.4|3\.00|3\.44|无跨中大梁|北向单面窗/i.test(roomText(r)),
+      (r) => /健身/.test(r.name),
+    ],
+    used,
+  );
+  if (idxA >= 0) used.add(idxA);
+
+  if (idxD >= 0) {
+    const t = roomText(draft.rooms[idxD]);
+    if (!t.includes('紧贴沙发靠背平行放置') || !t.includes('最左侧西墙') || t.includes('靠左实墙布置 2m+ 长电竞桌')) {
+      draft.rooms[idxD] = applyRoomTemplate(draft.rooms[idxD], 'r-bedroom-d');
+      changed = true;
+    }
+  }
+  if (idxB >= 0) {
+    const t = roomText(draft.rooms[idxB]);
+    if (!t.includes('次卧') || !t.includes('办公桌') || !t.includes('1.5m')) {
+      draft.rooms[idxB] = applyRoomTemplate(draft.rooms[idxB], 'r-bedroom-b');
+      changed = true;
+    }
+  }
+  if (idxA >= 0) {
+    const t = roomText(draft.rooms[idxA]);
+    const hasMisplacedTreadmill = t.includes('跑步机') && !t.includes('不再包含跑步机') && !t.includes('有氧器械放客厅');
+    if (!t.includes('力量健身房') || !t.includes('龙门架') || hasMisplacedTreadmill) {
+      draft.rooms[idxA] = applyRoomTemplate(draft.rooms[idxA], 'r-bedroom-a');
+      changed = true;
+    }
+  }
+
+  // 旧版 6 房示例数据（仅有 r-study，尚未拆分卧室 D/B/A）时平滑补齐三间功能房
+  if (idxD < 0 && idxB < 0 && idxA < 0) {
+    const studyIdx = draft.rooms.findIndex((r, i) => !used.has(i) && (r.id === 'r-study' || r.name === '书房'));
+    if (studyIdx >= 0) {
+      draft.rooms.splice(
+        studyIdx,
+        1,
+        findTemplate('r-bedroom-d'),
+        findTemplate('r-bedroom-b'),
+        findTemplate('r-bedroom-a'),
+      );
+      changed = true;
+    }
+  }
+
+  // ---------- 4. 舒适系统与封窗：确认封南阳台高透大玻璃+白纱帘、纳入 63.0㎡ 公区与 40 万全包预算 ----------
+  const sysAc = draft.systems.find((s) => s.id === 's-ac' || /中央空调/.test(s.label));
+  if (sysAc && !sysAc.note.includes('63.0㎡')) {
+    sysAc.included = true;
+    sysAc.note = '极窄黑边线性风口沿梁排布，冷量按封南阳台纳入后的 63.0㎡ 大横厅统筹核算，复尺后定内机位置。';
+    changed = true;
+  }
+  const sysFloor = draft.systems.find((s) => s.id === 's-floor' || /地暖/.test(s.label));
+  if (sysFloor && !sysFloor.note.includes('63.0㎡')) {
+    sysFloor.included = true;
+    sysFloor.note = '水地暖盘管按合并后 63.0㎡ 南向大横厅统筹铺设，配浅暖灰柔光大砖提升导热效率，热源与找平层高一起算。';
+    changed = true;
+  }
+  const sysWin = draft.systems.find((s) => s.id === 's-window' || /封窗|阳台/.test(s.label));
+  if (sysWin) {
+    if (!sysWin.included || !sysWin.note.includes('63.0㎡') || !sysWin.note.includes('40 万') || !sysWin.note.includes('轻盈白纱帘')) {
+      sysWin.included = true;
+      sysWin.note =
+        '确认封南阳台（11.6㎡，6.68m × 1.65m）纳入客厅组成 63.0㎡ 大横厅；选系统断桥铝高透大玻璃 + 轻盈白纱帘（拒强反光镜面膜/黑灰重膜）并纳入 40 万全包预算；洗烘优先核查室内上下水，若留南阳台左端必做封闭防晒柜 + 防返水地漏。';
+      changed = true;
+    }
+  } else {
+    draft.systems.push({
+      id: 's-window',
+      label: '阳台封窗',
+      included: true,
+      note: '确认封南阳台（11.6㎡，6.68m × 1.65m）纳入客厅组成 63.0㎡ 大横厅；选系统断桥铝高透大玻璃 + 轻盈白纱帘（拒强反光镜面膜/黑灰重膜）并纳入 40 万全包预算；洗烘优先核查室内上下水，若留南阳台左端必做封闭防晒柜 + 防返水地漏。',
+    });
+    changed = true;
+  }
+
+  // ---------- 5. 40 万全包预算：明确纳入双开间高透封窗 + 报价四原则 + 严守 ≤ 35 万 + 5 万机动金 ----------
+  if (/40\s*万/.test(draft.budget?.target ?? '')) {
+    if (!draft.budget.ceiling.includes('35 万') || !draft.budget.ceiling.includes('5 万')) {
+      draft.budget.ceiling = '签约/下单 ≤ 35 万 + 5 万不可提前动用机动金';
+      changed = true;
+    }
+    if (!draft.budget.publicNote.includes('封窗') || !draft.budget.publicNote.includes('合并综合单价')) {
+      draft.budget.publicNote =
+        '40 万全包口径统筹地暖、中央空调、新风、双开间南阳台高透断桥铝封窗、硬装与软装；报价按「合并综合单价、按实核量、明列不含项、书面锁定增项上浮上限」四原则核查，严守签约 ≤ 35 万 + 5 万不可提前动用机动金红线。';
+      changed = true;
+    }
+    const winLine = draft.budget.lines.find((l) => l.id === 'b-window' || /封窗/.test(l.label));
+    if (winLine) {
+      if (!winLine.label.includes('双开间南阳台封窗') || !winLine.note.includes('轻盈白纱帘')) {
+        winLine.label = '双开间南阳台封窗（系统断桥铝高透玻璃）';
+        winLine.note = '隔热抗风压高透窗 + 轻盈白纱帘，明确纳入 40 万全包预算';
+        changed = true;
+      }
+    } else {
+      const insertAt = Math.min(1, draft.budget.lines.length);
+      draft.budget.lines.splice(insertAt, 0, {
+        id: 'b-window',
+        label: '双开间南阳台封窗（系统断桥铝高透玻璃）',
+        amount: null,
+        note: '隔热抗风压高透窗 + 轻盈白纱帘，明确纳入 40 万全包预算',
+      });
+      changed = true;
+    }
+  }
+
+  // ---------- 6. 高频生活诉求与风格材质共识（保留原有 references 和 catFriendly） ----------
+  if (Array.isArray(draft.livingHabits) && draft.livingHabits.length > 0) {
+    const habitsText = JSON.stringify(draft.livingHabits);
+    if (!habitsText.includes('紧贴沙发靠背平行放置') || !habitsText.includes('跑步机') || !habitsText.includes('全封闭暖白隔热防晒')) {
+      draft.livingHabits = structuredClone(LATEST_LIVING_HABITS);
+      changed = true;
+    }
+  }
+
+  const styleText = [draft.style?.summary ?? '', draft.style?.lighting ?? '', ...(draft.style?.materials ?? [])].join(' ');
+  if (draft.style && (!styleText.includes('3500K') || !styleText.includes('滚涂不兑水'))) {
+    draft.style = {
+      ...structuredClone(LATEST_STYLE_BRIEF),
+      catFriendly: draft.style.catFriendly ?? [],
+      references:
+        draft.style.references && draft.style.references.length > 0
+          ? draft.style.references
+          : structuredClone(LATEST_STYLE_BRIEF.references),
+    };
+    changed = true;
+  }
+
+  return { state: changed ? draft : input, changed };
+}

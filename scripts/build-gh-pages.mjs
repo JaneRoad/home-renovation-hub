@@ -17,6 +17,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CONCEPT_RENDERS, CONCEPT_RENDERS_FOOTNOTE } from '../shared/concept-renders.mjs';
+import { FLOORPLAN_3D_ROOMS, FLOORPLAN_3D_VIEWS, mountFloorPlan3D } from '../shared/floorplan3d-engine.mjs';
 
 export const PBKDF2_ITERATIONS = 310_000;
 export const SALT_BYTES = 16;
@@ -209,6 +211,29 @@ export function buildPayload(state, dataDir, opts = {}) {
     }));
   }
 
+  const conceptRenders = [];
+  for (const r of CONCEPT_RENDERS) {
+    let dataUrl = null;
+    if (r.file) {
+      const imgPath = path.join(REPO_ROOT, 'public', 'renders', r.file);
+      try {
+        const buf = fs.readFileSync(imgPath);
+        dataUrl = `data:image/webp;base64,${buf.toString('base64')}`;
+      } catch {
+        dataUrl = null;
+      }
+    }
+    conceptRenders.push({
+      id: r.id,
+      tag: r.tag,
+      title: r.title,
+      caption: r.caption,
+      pending: !!r.pending,
+      pendingLabel: r.pendingLabel ?? null,
+      dataUrl,
+    });
+  }
+
   const payload = {
     format: 'renovation-pages',
     v: 1,
@@ -217,6 +242,12 @@ export function buildPayload(state, dataDir, opts = {}) {
     repo: opts.repo ?? null,
     includePrivate,
     house: houseOut,
+    model3d: {
+      views: FLOORPLAN_3D_VIEWS,
+      rooms: FLOORPLAN_3D_ROOMS,
+    },
+    conceptRenders,
+    conceptRendersFootnote: CONCEPT_RENDERS_FOOTNOTE,
     people: arr(state.people).map((p) => {
       const out = { id: str(p.id), name: str(p.name), role: str(p.role), note: str(p.note) };
       if (Array.isArray(p.traits)) out.traits = p.traits.map((t) => ({ label: str(t.label), value: str(t.value) }));
@@ -473,7 +504,31 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
 .lb-prev{left:12px;top:50%;margin-top:-21px}
 .lb-next{right:12px;top:50%;margin-top:-21px}
 .lb-count{position:absolute;top:18px;left:18px;color:#A59E95;font-size:12px}
-@media(max-width:960px){.toc{display:none}main{padding:18px 16px 56px}.btn .lg{display:none}.swatches{grid-template-columns:repeat(3,1fr)}}
+/* 3D 交互户型与 2×2 意向效果图 */
+.fp3d{border:1px solid var(--sand);border-radius:12px;background:#fff;overflow:hidden;box-shadow:var(--shadow)}
+.fp3d-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:var(--linen);border-bottom:1px solid var(--sand)}
+.fp3d-seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--sand);border-radius:8px;padding:2px;gap:2px}
+.fp3d-seg button{border:0;background:transparent;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:500;color:var(--mute)}
+.fp3d-seg button.on{background:var(--ink);color:var(--paper)}
+.fp3d-views{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 14px;background:var(--paper);border-bottom:1px solid var(--sand)}
+.fp3d-vbtn{border:1px solid var(--sand);background:#fff;border-radius:6px;padding:4px 10px;font-size:12px;color:var(--soft)}
+.fp3d-vbtn.on{border-color:var(--walnut);background:var(--walnut-wash);color:var(--walnut-deep);font-weight:600}
+.fp3d-stage{position:relative;height:440px;width:100%;background:var(--paper)}
+.fp3d-stage canvas{display:block;width:100%;height:100%}
+.fp3d-info{padding:10px 14px;background:var(--tint-warm);border-top:1px solid var(--sand);font-size:12.5px;color:var(--soft)}
+.fp3d-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:8px 14px;background:#fff;border-top:1px solid var(--sand);font-size:11.5px;color:var(--mute)}
+.renders-grid{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:680px){.renders-grid{grid-template-columns:1fr 1fr}}
+.render-card{border:1px solid var(--sand);border-radius:12px;background:#fff;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.render-btn{position:relative;border:0;padding:0;background:var(--linen);aspect-ratio:16/9;width:100%;overflow:hidden;cursor:zoom-in}
+.render-btn img{width:100%;height:100%;object-fit:cover}
+.render-tag{position:absolute;left:10px;top:10px;padding:2px 8px;border-radius:6px;background:rgba(31,30,28,.76);color:var(--paper);font-size:11px;font-weight:500}
+.render-pending{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:18px;aspect-ratio:16/9;background:var(--tint-warm);border-bottom:1px solid var(--sand);text-align:center}
+.render-pending-tag{position:absolute;left:10px;top:10px;padding:2px 8px;border-radius:6px;border:1px solid rgba(110,83,62,.3);background:rgba(255,255,255,.92);color:var(--walnut-deep);font-size:11px;font-weight:500}
+.render-cap{padding:12px 14px}
+.render-cap h4{margin:0;font-size:14px;font-weight:600;color:var(--ink)}
+.render-cap p{margin:6px 0 0;font-size:12.5px;line-height:1.6;color:var(--soft)}
+@media(max-width:960px){.toc{display:none}main{padding:18px 16px 56px}.btn .lg{display:none}.swatches{grid-template-columns:repeat(3,1fr)}.fp3d-stage{height:340px}}
 @media print{.bar,.toc,.toc-mask,.toc-drawer{display:none!important}body{background:#fff}main{max-width:none;padding:0}}
 `;
 
@@ -496,6 +551,7 @@ function clientApp() {
   var msg = document.getElementById('lock-msg');
   var envelopePromise = null;
   var data = null;
+  var fp3dCtrl = null;
 
   var HOUSE_FIELDS = [
     ['area', '面积'], ['layout', '格局'], ['floor', '楼层'], ['handover', '交付现状'], ['household', '常住成员'],
@@ -509,9 +565,9 @@ function clientApp() {
     { id: 'sec-house', label: '一、房屋介绍', children: [{ id: 'sec-plans', label: '1. 户型平面图与尺寸' }, { id: 'sec-site', label: '2. 毛坯实拍与验房要点' }] },
     { id: 'sec-basics', label: '二、装修基本情况', children: [{ id: 'sec-property', label: '3. 房屋属性与用途' }, { id: 'sec-schedule', label: '4. 时间节点与当前阶段' }, { id: 'sec-budget', label: '5. 总预算与机电硬口径' }, { id: 'sec-rules', label: '6. 改造底线与预算优先级' }] },
     { id: 'sec-people', label: '三、居住人口与生活画像', children: [{ id: 'sec-members', label: '7. 常驻成员' }, { id: 'sec-occupancy', label: '8. 未来用房动态考虑' }] },
-    { id: 'sec-layout', label: '四、全屋功能布局', children: [{ id: 'sec-habits', label: '9. 高频生活诉求' }, { id: 'sec-zones', label: '10. 各空间功能定位' }, { id: 'sec-rooms', label: '11. 各空间功能与避坑对照表' }] },
-    { id: 'sec-style', label: '五、风格、材质与软装诉求', children: [{ id: 'sec-preferences', label: '12. 偏好勾选卡' }, { id: 'sec-references', label: '13. 落地实景参考' }] },
-    { id: 'sec-appendix', label: '六、附录：进展与资料', children: [{ id: 'sec-todos', label: '14. 验房与筹备待办清单' }, { id: 'sec-files', label: '15. 图纸与资料柜' }] },
+    { id: 'sec-layout', label: '四、全屋功能布局', children: [{ id: 'sec-model-3d', label: '9. 交互式 3D 户型示意模型' }, { id: 'sec-habits', label: '10. 高频生活诉求' }, { id: 'sec-zones', label: '11. 各空间功能定位' }, { id: 'sec-rooms', label: '12. 各空间功能与避坑对照表' }] },
+    { id: 'sec-style', label: '五、风格、材质与软装诉求', children: [{ id: 'sec-preferences', label: '13. 偏好勾选卡' }, { id: 'sec-renders', label: '14. 空间意向效果图' }, { id: 'sec-references', label: '15. 落地实景参考' }] },
+    { id: 'sec-appendix', label: '六、附录：进展与资料', children: [{ id: 'sec-todos', label: '16. 验房与筹备待办清单' }, { id: 'sec-files', label: '17. 图纸与资料柜' }] },
   ];
 
   function b64ToBytes(s) {
@@ -613,6 +669,7 @@ function clientApp() {
   function lock() {
     store('del');
     data = null;
+    if (fp3dCtrl) { fp3dCtrl.destroy(); fp3dCtrl = null; }
     closeLightbox();
     document.querySelectorAll('.sheet,.toast,.toc-mask,.toc-drawer').forEach(function (el) { el.remove(); });
     appEl.replaceChildren();
@@ -1031,6 +1088,77 @@ function clientApp() {
     ]));
 
     // 四、全屋功能布局
+    if (fp3dCtrl) { fp3dCtrl.destroy(); fp3dCtrl = null; }
+    var model3dBlock = null;
+    var mountModel3d = null;
+    if (d.model3d && Array.isArray(d.model3d.views) && Array.isArray(d.model3d.rooms) && typeof window.__mountFloorPlan3D === 'function') {
+      var mViews = d.model3d.views;
+      var mRooms = d.model3d.rooms;
+      var canvas3d = h('canvas', { 'aria-label': '交互式 3D 户型示意模型（上北下南左西右东）' });
+      var infoBox = h('div', { class: 'fp3d-info' });
+      var btnOpen = h('button', { type: 'button', class: 'on', text: '完全敞开大横厅（沙发背长电竞桌）' });
+      var btnGlass = h('button', { type: 'button', text: '可选预留：极窄黑框隐藏轨道移门（默认敞开）' });
+      var viewBtns = {};
+      function renderInfo(roomId) {
+        var rm = roomId ? mRooms.find(function (x) { return x.id === roomId; }) : null;
+        if (!rm) {
+          infoBox.replaceChildren(document.createTextNode('拖拽 360° 旋转 · 滚轮或按钮缩放 · 点击房间标签查看配置说明（原朝向：上北下南左西右东）'));
+          return;
+        }
+        infoBox.replaceChildren(
+          h('div', null, h('b', { text: rm.label }), h('span', { class: 'room-tag', style: 'margin-left:8px', text: rm.area })),
+          h('div', { style: 'margin-top:4px', text: rm.note }),
+        );
+      }
+      function markView(vid) {
+        Object.keys(viewBtns).forEach(function (k) { viewBtns[k].classList.toggle('on', k === vid); });
+      }
+      renderInfo(null);
+      btnOpen.addEventListener('click', function () {
+        btnOpen.classList.add('on'); btnGlass.classList.remove('on');
+        if (fp3dCtrl) fp3dCtrl.setGlassDoor(false);
+      });
+      btnGlass.addEventListener('click', function () {
+        btnGlass.classList.add('on'); btnOpen.classList.remove('on');
+        if (fp3dCtrl) fp3dCtrl.setGlassDoor(true);
+      });
+      var viewsRow = h('div', { class: 'fp3d-views' },
+        h('span', { style: 'font-size:11.5px;color:var(--mute)', text: '快捷视角：' }),
+        mViews.map(function (v, vi) {
+          var b = h('button', {
+            type: 'button',
+            class: 'fp3d-vbtn' + (vi === 0 ? ' on' : ''),
+            text: v.label,
+            onclick: function () { if (fp3dCtrl) fp3dCtrl.setView(v.id); },
+          });
+          viewBtns[v.id] = b;
+          return b;
+        }));
+      var areaPrefix = filled(hs.area) ? hs.area.trim() + ' 实测' : '套内实测';
+      model3dBlock = h('div', { class: 'fp3d' },
+        h('div', { class: 'fp3d-bar' },
+          h('div', { class: 'fp3d-seg' }, btnOpen, btnGlass),
+          h('div', { style: 'display:flex;gap:6px' },
+            h('button', { class: 'btn', type: 'button', text: '放大 +', onclick: function () { if (fp3dCtrl) fp3dCtrl.zoomBy(0.86); } }),
+            h('button', { class: 'btn', type: 'button', text: '缩小 −', onclick: function () { if (fp3dCtrl) fp3dCtrl.zoomBy(1.16); } }),
+            h('button', { class: 'btn', type: 'button', text: '重置视角', onclick: function () { if (fp3dCtrl) fp3dCtrl.reset(); } }))),
+        viewsRow,
+        h('div', { class: 'fp3d-stage' }, canvas3d),
+        infoBox,
+        h('div', { class: 'fp3d-foot' },
+          h('span', { text: '按 ' + areaPrefix + '尺寸比例建模示意，非最终施工图' }),
+          h('span', { text: '虚线轮廓表示更衣室/梳妆台与 7.0㎡ 主卫细节待现场复尺深化' })));
+      mountModel3d = function () {
+        fp3dCtrl = window.__mountFloorPlan3D(canvas3d, {
+          views: mViews,
+          rooms: mRooms,
+          initialGlassDoor: false,
+          onSelectRoom: renderInfo,
+          onViewChange: markView,
+        });
+      };
+    }
+
     var hab = Array.isArray(d.livingHabits) && d.livingHabits.length ? d.livingHabits : null;
     var habTable = hab ? h('div', { class: 'doc-table-wrap' },
       h('table', { class: 'doc-table' },
@@ -1068,9 +1196,10 @@ function clientApp() {
       }));
 
     parts.push(chapter('sec-layout', '四、', '全屋功能布局', [
-      habTable ? sub('sec-habits', '9', '高频生活诉求', habTable) : null,
-      sub('sec-zones', '10', '各空间功能定位', zonesTable),
-      sub('sec-rooms', '11', '各空间功能与避坑对照表', roomsTbl),
+      model3dBlock ? sub('sec-model-3d', '9', '交互式 3D 户型示意模型', model3dBlock) : null,
+      habTable ? sub('sec-habits', '10', '高频生活诉求', habTable) : null,
+      sub('sec-zones', '11', '各空间功能定位', zonesTable),
+      sub('sec-rooms', '12', '各空间功能与避坑对照表', roomsTbl),
     ]));
 
     // 五、风格、材质与软装诉求
@@ -1098,6 +1227,32 @@ function clientApp() {
         st.housework.length ? h('div', { style: 'margin-top:10px' }, h('div', { style: 'font-size:12px;font-weight:600;color:var(--mute);margin-bottom:4px', text: '家务自动化' }), pts(st.housework)) : null,
         st.catFriendly.length ? h('div', { style: 'margin-top:10px' }, h('div', { style: 'font-size:12px;font-weight:600;color:var(--mute);margin-bottom:4px', text: '宠物友好' }), pts(st.catFriendly)) : null)));
 
+    var renders = Array.isArray(d.conceptRenders) ? d.conceptRenders.filter(Boolean) : [];
+    var readyRenders = renders.filter(function (r) { return !!r.dataUrl; });
+    var rendersLb = readyRenders.map(function (r) { return { dataUrl: r.dataUrl, name: r.title, note: r.caption }; });
+    var rendersBlock = renders.length
+      ? h('div', null,
+        h('div', { class: 'renders-grid' }, renders.map(function (r) {
+          var mediaEl = r.dataUrl
+            ? h('button', {
+              class: 'render-btn',
+              type: 'button',
+              'aria-label': '放大查看：' + r.title,
+              onclick: function () { openLightbox(rendersLb, readyRenders.indexOf(r)); },
+            }, safeImg(r.dataUrl, r.title), filled(r.tag) ? h('span', { class: 'render-tag', text: r.tag }) : null)
+            : h('div', { class: 'render-pending' },
+              filled(r.tag) ? h('span', { class: 'render-pending-tag', text: r.tag }) : null,
+              h('div', { style: 'font-size:12.5px;font-weight:600;color:var(--walnut-deep);max-width:290px', text: r.pendingLabel || '按最新口径补图中' }),
+              h('div', { style: 'font-size:11px;color:var(--mute)', text: '新图出炉验收后直接替换，不拿旧构图充数' }));
+          return h('figure', { class: 'render-card', style: 'margin:0' },
+            mediaEl,
+            h('figcaption', { class: 'render-cap' },
+              h('h4', { text: r.title }),
+              filled(r.caption) ? h('p', { text: r.caption }) : null));
+        })),
+        filled(d.conceptRendersFootnote) ? h('p', { style: 'margin:10px 0 0;font-size:12px;color:var(--mute)', text: d.conceptRendersFootnote }) : null)
+      : null;
+
     var refList = Array.isArray(st.references) && st.references.length
       ? h('div', { class: 'two' }, st.references.map(function (ref) {
         return h('article', { class: 'card' },
@@ -1108,8 +1263,9 @@ function clientApp() {
       : null;
 
     parts.push(chapter('sec-style', '五、', '风格、材质与软装诉求', [
-      sub('sec-preferences', '12', '偏好勾选卡', styleParts),
-      refList ? sub('sec-references', '13', '落地实景参考', refList) : null,
+      sub('sec-preferences', '13', '偏好勾选卡', styleParts),
+      rendersBlock ? sub('sec-renders', '14', '空间意向效果图', rendersBlock) : null,
+      refList ? sub('sec-references', '15', '落地实景参考', refList) : null,
     ]));
 
     // 六、附录：进展待办与资料归档
@@ -1131,8 +1287,8 @@ function clientApp() {
       }) : h('div', { style: 'font-size:13px;color:var(--mute)', text: '暂无记录。' }));
 
     parts.push(chapter('sec-appendix', '六、', '附录：进展待办与资料归档', [
-      sub('sec-todos', '14', '验房与筹备待办清单', h('div', { class: 'two' }, todoCard, recCard)),
-      files.length ? sub('sec-files', '15', '图纸与资料柜', gallery(files)) : null,
+      sub('sec-todos', '16', '验房与筹备待办清单', h('div', { class: 'two' }, todoCard, recCard)),
+      files.length ? sub('sec-files', '17', '图纸与资料柜', gallery(files)) : null,
     ]));
 
     parts.push(h('footer', null,
@@ -1146,6 +1302,7 @@ function clientApp() {
     lockEl.classList.add('hidden');
     appEl.classList.remove('hidden');
     window.scrollTo(0, 0);
+    if (mountModel3d) requestAnimationFrame(mountModel3d);
 
     // ScrollSpy
     var ids = Object.keys(tocButtons);
@@ -1176,7 +1333,7 @@ function clientApp() {
 /* eslint-enable */
 
 export function renderIndexHtml() {
-  const script = `\n(${clientApp.toString()})();\n`;
+  const script = `\nwindow.__mountFloorPlan3D = ${mountFloorPlan3D.toString()};\n(${clientApp.toString()})();\n`;
   const hash = crypto.createHash('sha256').update(script, 'utf8').digest('base64');
   const csp = [
     "default-src 'none'",

@@ -253,6 +253,16 @@ describe('GitHub Pages 加密只读版：模拟浏览器解密', () => {
     expect(decrypted.budget).toEqual({ target: SECRET.budget, ceiling: state.budget.ceiling, note: state.budget.publicNote });
     expect(decrypted.todos.map((t: { title: string }) => t.title)).toContain(SECRET.todo);
     expect(decrypted.records.map((r: { title: string }) => r.title)).toContain(SECRET.record);
+    expect(decrypted.model3d.views).toHaveLength(6);
+    expect(decrypted.model3d.rooms).toHaveLength(8);
+    expect(decrypted.conceptRenders).toHaveLength(4);
+    const readyRenders = decrypted.conceptRenders.filter((r: { dataUrl: string | null }) => r.dataUrl);
+    const pendingRenders = decrypted.conceptRenders.filter((r: { pending: boolean }) => r.pending);
+    expect(readyRenders).toHaveLength(2);
+    expect(pendingRenders).toHaveLength(2);
+    for (const r of readyRenders) {
+      expect(r.dataUrl).toMatch(/^data:image\/webp;base64,/);
+    }
   });
 
   it('户型图和现场截帧以 data URL 完整打包，视频、超大图和网盘文件只列名字', () => {

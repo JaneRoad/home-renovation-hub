@@ -16,11 +16,13 @@ data/
 .session-secret
 Caddyfile
 
-# 私人媒体文件不进公开仓库（示例图只用 SVG）
+# 私人媒体文件不进公开仓库（示例图只用 SVG；仅放行经审图脱敏且构图准确的 AI 意向效果图）
 *.jpg
 *.jpeg
 *.png
 *.webp
+!public/renders/03-study-guest-bedroom.webp
+!public/renders/04-power-gym-room.webp
 *.heic
 *.gif
 *.mp4

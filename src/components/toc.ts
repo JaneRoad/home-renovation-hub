@@ -35,25 +35,27 @@ export const TOC_CHAPTERS: TocItem[] = [
     id: 'sec-layout',
     label: '四、全屋功能布局',
     children: [
-      { id: 'sec-habits', num: '9', label: '高频生活诉求' },
-      { id: 'sec-zones', num: '10', label: '各空间功能定位' },
-      { id: 'sec-rooms', num: '11', label: '各空间功能与避坑对照表' },
+      { id: 'sec-model-3d', num: '9', label: '交互式 3D 户型示意模型' },
+      { id: 'sec-habits', num: '10', label: '高频生活诉求' },
+      { id: 'sec-zones', num: '11', label: '各空间功能定位' },
+      { id: 'sec-rooms', num: '12', label: '各空间功能与避坑对照表' },
     ],
   },
   {
     id: 'sec-style',
     label: '五、风格、材质与软装诉求',
     children: [
-      { id: 'sec-preferences', num: '12', label: '偏好勾选卡' },
-      { id: 'sec-references', num: '13', label: '落地实景参考' },
+      { id: 'sec-preferences', num: '13', label: '偏好勾选卡' },
+      { id: 'sec-renders', num: '14', label: '空间意向效果图' },
+      { id: 'sec-references', num: '15', label: '落地实景参考' },
     ],
   },
   {
     id: 'sec-appendix',
     label: '六、附录：进展与资料',
     children: [
-      { id: 'sec-todos', num: '14', label: '验房与筹备待办清单' },
-      { id: 'sec-files', num: '15', label: '图纸与资料柜' },
+      { id: 'sec-todos', num: '16', label: '验房与筹备待办清单' },
+      { id: 'sec-files', num: '17', label: '图纸与资料柜' },
     ],
   },
 ];

@@ -1,0 +1,228 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { HubState } from '../shared/types';
+import { STATE_FILENAME } from '../shared/constants';
+import { CONCEPT_RENDERS, CONCEPT_RENDERS_FOOTNOTE } from '../shared/concept-renders.mjs';
+import { FLOORPLAN_3D_ROOMS, FLOORPLAN_3D_VIEWS } from '../shared/floorplan3d-engine.mjs';
+import { buildBriefText, buildContextMarkdown } from '../server/markdown';
+import { applyLatestLayoutDecisions } from '../server/migrations';
+import { createSeedState } from '../server/seed';
+import { toBriefView } from '../server/views';
+import { makeHub, type TestCtx } from './helpers';
+
+const dirs: string[] = [];
+let ctx: TestCtx | null = null;
+
+afterEach(async () => {
+  await ctx?.hub.idle();
+  ctx = null;
+  for (const d of dirs) fs.rmSync(d, { recursive: true, force: true });
+  dirs.length = 0;
+});
+
+describe('最新拍板口径、小红书收藏共识与攻略避坑一致性', () => {
+  const seed = createSeedState();
+
+  it('覆盖沙发背后平行长电竞桌、西墙通顶柜、封阳台高透玻璃+白纱帘、洗烘避坑与报价核查四原则', () => {
+    const master = seed.rooms.find((r) => r.id === 'r-master')!;
+    expect(master.summary).toContain('梳妆台');
+    expect(master.summary).toContain('更衣室');
+    expect(master.summary).toContain('不让猫进');
+    expect(master.pending).toBe(true);
+    expect(master.pendingNote).toContain('待现场复尺与设计师深化');
+
+    const roomD = seed.rooms.find((r) => r.id === 'r-bedroom-d')!;
+    expect(roomD.area).toBe('12.2㎡');
+    expect(roomD.summary).toContain('紧贴沙发靠背平行放置');
+    expect(roomD.summary).toContain('最左西墙');
+    expect(roomD.points.join(' ')).toContain('2.2m–2.6m');
+    expect(roomD.points.join(' ')).toContain('默认完全敞开');
+
+    const roomB = seed.rooms.find((r) => r.id === 'r-bedroom-b')!;
+    expect(roomB.area).toBe('10.7㎡');
+    expect(roomB.summary).toContain('次卧 + 办公桌');
+    expect(roomB.summary).toContain('1.5m');
+
+    const roomA = seed.rooms.find((r) => r.id === 'r-bedroom-a')!;
+    expect(roomA.area).toBe('10.4㎡');
+    expect(roomA.summary).toContain('力量健身房');
+    expect(roomA.summary).toContain('龙门架/深蹲架');
+    expect(roomA.summary).toContain('不再包含跑步机');
+
+    const living = seed.rooms.find((r) => r.id === 'r-living')!;
+    expect(living.summary).toContain('63.0㎡');
+    expect(living.points.join(' ')).toContain('跑步机');
+    expect(living.points.join(' ')).toContain('轻盈白纱帘');
+    expect(living.points.join(' ')).toContain('全封闭暖白隔热防晒');
+    expect(living.avoid!.join(' ')).toContain('强反光镜面膜');
+
+    const winSys = seed.systems.find((s) => s.id === 's-window')!;
+    expect(winSys.included).toBe(true);
+    expect(winSys.note).toContain('40 万');
+    expect(seed.budget.publicNote).toContain('合并综合单价');
+    expect(seed.budget.publicNote).toContain('书面锁定增项上浮上限');
+    expect(seed.budget.ceiling).toContain('35 万');
+    expect(seed.budget.ceiling).toContain('5 万');
+
+    // 第五章风格共识
+    expect(seed.style.summary).toContain('滚涂不兑水');
+    expect(seed.style.summary).toContain('深胡桃木');
+    expect(seed.style.lighting).toContain('3500K');
+    expect(seed.style.lighting).toContain('回字形灯带');
+  });
+
+  it('导出 Markdown 和设计师纯文本同步包含新拍板口径与避坑要点', () => {
+    const md = buildContextMarkdown(seed, { publicBaseUrl: 'https://house.example.com', storageMode: 'local' });
+    const brief = buildBriefText(toBriefView(seed, () => true));
+    for (const must of [
+      '梳妆台',
+      '更衣室',
+      '不让猫进',
+      '紧贴沙发靠背平行放置',
+      '次卧 + 办公桌',
+      '力量健身房',
+      '跑步机',
+      '63.0㎡',
+      '轻盈白纱帘',
+      '合并综合单价',
+      '3500K',
+    ]) {
+      expect(md, `md: ${must}`).toContain(must);
+    }
+    for (const must of ['梳妆台', '更衣室', '不让猫进', '紧贴沙发靠背平行放置', '次卧 + 办公桌', '力量健身房', '跑步机', '63.0㎡']) {
+      expect(brief, `brief: ${must}`).toContain(must);
+    }
+  });
+});
+
+describe('线上已有 hub-state.json 幂等平滑升级', () => {
+  function makeOldOnlineState(): HubState {
+    const s = createSeedState();
+    s.house.name = '实测装修协同';
+    s.budget.ceiling = '不超过 40 万';
+    s.budget.publicNote = '40 万全包，地暖空调新风一起算。';
+    s.budget.lines = [
+      { id: 'b-hvac', label: '中央空调 + 水地暖 + 新风', amount: 8.8, note: '已收初稿报价' },
+      { id: 'b-window', label: '阳台封窗', amount: 2.6, note: '旧备注' },
+      { id: 'b-reserve', label: '机动金', amount: 5, note: '' },
+    ];
+    s.systems = [
+      { id: 's-ac', label: '中央空调', included: true, note: '沿梁排布' },
+      { id: 's-floor', label: '水地暖', included: true, note: '找平一起算' },
+      { id: 's-window', label: '阳台封窗', included: false, note: '先看预算再定' },
+    ];
+    s.rooms = [
+      { id: 'r-entry', name: '玄关', where: '入户', summary: '自定义玄关说明', points: ['换鞋凳'], mapBoxes: [{ x: 51, y: 9, w: 12, h: 15 }] },
+      { id: 'r-living', name: '客厅', where: '南面', summary: '旧版客厅描述', points: ['留电视插座'], mapBoxes: [{ x: 31, y: 39, w: 35, h: 48 }] },
+      { id: 'r-d', name: '左下角卧室 D', area: '12.2㎡', where: '左下角', summary: '靠左实墙布置 2m+ 长电竞桌', points: ['靠左实墙摆电竞桌'], mapBoxes: [{ x: 8, y: 51, w: 20, h: 38 }] },
+      { id: 'r-b', name: '右上角卧室 B', area: '10.7㎡', where: '右上角 双面采光', summary: '待定健身房或客卧', points: ['双面窗'], mapBoxes: [{ x: 71, y: 10, w: 21, h: 30 }] },
+      { id: 'r-a', name: '左上角卧室 A', area: '10.4㎡', where: '左上角', summary: '健身房（含跑步机与哑铃）', points: ['摆跑步机和哑铃'], mapBoxes: [{ x: 7, y: 10, w: 20, h: 30 }] },
+      { id: 'r-master', name: '主卧', area: '19.2㎡', where: '右下角', summary: '带主卫主卧', points: ['待沟通'], mapBoxes: [{ x: 71, y: 47, w: 22, h: 41 }] },
+    ];
+    s.style.summary = '旧版风格概述';
+    s.style.lighting = '旧版灯光';
+    s.todos = [
+      { id: 't-custom', title: '用户自定义待办：联系物业确认封窗颜色', note: '保留不能丢', done: false, visibility: 'public', createdAt: s.updatedAt, updatedAt: s.updatedAt },
+    ];
+    s.records = [
+      { id: 'rec-custom', date: '2026-05-01', kind: '验房', title: '用户自定义验房记录', body: '已拍照留底', visibility: 'public', createdAt: s.updatedAt, updatedAt: s.updatedAt },
+    ];
+    s.files = [
+      {
+        id: 'up-real-plan',
+        category: '02-户型与复尺',
+        name: '实测图纸.svg',
+        note: '用户已上传',
+        mime: 'image/svg+xml',
+        size: 1200,
+        visibility: 'public',
+        storage: 'local',
+        key: '02-户型与复尺/实测图纸.svg',
+        source: 'upload',
+        createdAt: s.updatedAt,
+        updatedAt: s.updatedAt,
+      },
+    ];
+    return s;
+  }
+
+  it('首次加载安全同步纠偏后的最新口径，保留用户文件/待办/记录/金额/红框坐标，二次加载完全幂等', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-upgrade-'));
+    dirs.push(dir);
+    const old = makeOldOnlineState();
+    fs.writeFileSync(path.join(dir, STATE_FILENAME), JSON.stringify(old, null, 2));
+
+    ctx = await makeHub({}, {}, dir);
+    const upgraded = ctx.hub.store.get();
+
+    // 用户资产原样保留
+    expect(upgraded.house.name).toBe('实测装修协同');
+    expect(upgraded.files.map((f) => f.id)).toEqual(['up-real-plan']);
+    expect(upgraded.todos.map((t) => t.id)).toEqual(['t-custom']);
+    expect(upgraded.records.map((r) => r.id)).toEqual(['rec-custom']);
+    expect(upgraded.budget.lines.find((l) => l.id === 'b-window')!.amount).toBe(2.6);
+    expect(upgraded.budget.lines.find((l) => l.id === 'b-hvac')!.amount).toBe(8.8);
+
+    // 纠偏后的房间口径同步，红框坐标与原房间 id 保留
+    const roomD = upgraded.rooms.find((r) => r.id === 'r-d')!;
+    expect(roomD.mapBoxes).toEqual([{ x: 8, y: 51, w: 20, h: 38 }]);
+    expect(roomD.summary).toContain('紧贴沙发靠背平行放置');
+    expect(roomD.summary).toContain('最左西墙');
+
+    const master = upgraded.rooms.find((r) => r.id === 'r-master')!;
+    expect(master.mapBoxes).toEqual([{ x: 71, y: 47, w: 22, h: 41 }]);
+    expect(master.summary).toContain('梳妆台');
+    expect(master.summary).toContain('更衣室');
+    expect(master.summary).toContain('不让猫进');
+    expect(master.pending).toBe(true);
+
+    const roomA = upgraded.rooms.find((r) => r.id === 'r-a')!;
+    expect(roomA.summary).toContain('龙门架/深蹲架');
+    expect(roomA.summary).toContain('不再包含跑步机');
+
+    const living = upgraded.rooms.find((r) => r.id === 'r-living')!;
+    expect(living.summary).toContain('63.0㎡');
+    expect(living.points.join(' ')).toContain('轻盈白纱帘');
+
+    expect(upgraded.style.lighting).toContain('3500K');
+    expect(upgraded.systems.find((s) => s.id === 's-window')!.included).toBe(true);
+
+    // 幂等性校验
+    const second = applyLatestLayoutDecisions(upgraded);
+    expect(second.changed).toBe(false);
+    const onDisk1 = fs.readFileSync(path.join(dir, STATE_FILENAME), 'utf8');
+    const again = await makeHub({}, {}, dir);
+    await again.hub.idle();
+    expect(fs.readFileSync(path.join(dir, STATE_FILENAME), 'utf8')).toBe(onDisk1);
+  });
+});
+
+describe('交互式 3D 户型模型数据与意向效果图画廊（去错留真）', () => {
+  it('3D 视角与空间几何严格遵循上北下南左西右东，主卧提示不让猫进与待复尺深化', () => {
+    expect(FLOORPLAN_3D_VIEWS.map((v) => v.id)).toEqual(['overview', 'great-hall', 'esports', 'study', 'gym', 'master']);
+    const byId = Object.fromEntries(FLOORPLAN_3D_ROOMS.map((r) => [r.id, r]));
+    expect(byId['bedroom-a'].cx).toBeLessThan(byId['bedroom-b'].cx);
+    expect(byId['bedroom-a'].cz).toBeLessThan(byId['bedroom-d'].cz);
+    expect(byId['bedroom-b'].cz).toBeLessThan(byId['master'].cz);
+    expect(byId['bedroom-d'].cx).toBeLessThan(byId['master'].cx);
+    expect(byId['bedroom-d'].note).toContain('紧贴沙发靠背平行放置');
+    expect(byId['master'].note).toContain('主卧不让猫进');
+    expect(byId['master'].note).toContain('更衣室/梳妆台已确定');
+    expect(byId['master'].note).toContain('待现场复尺');
+  });
+
+  it('意向效果图画廊仅保留 2 张构图已核验高清图 + 2 个最新口径补图占位卡', () => {
+    expect(CONCEPT_RENDERS).toHaveLength(4);
+    const ready = CONCEPT_RENDERS.filter((r) => !r.pending && r.url);
+    const pending = CONCEPT_RENDERS.filter((r) => r.pending && !r.url);
+    expect(ready.map((r) => r.file)).toEqual(['03-study-guest-bedroom.webp', '04-power-gym-room.webp']);
+    expect(pending).toHaveLength(2);
+    for (const p of pending) {
+      expect(p.pendingLabel).toContain('沙发背后深胡桃木长电竞桌');
+    }
+    expect(CONCEPT_RENDERS_FOOTNOTE).toContain('AI 生成，非施工图');
+    expect(CONCEPT_RENDERS_FOOTNOTE).toContain('主卧待更衣室/梳妆台布局与主卫方案明确后单独补充');
+  });
+});

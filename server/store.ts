@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import type { HubState } from '../shared/types';
 import { STATE_FILENAME } from '../shared/constants';
+import { applyLatestLayoutDecisions } from './migrations';
 
 /** 原子写入：先写临时文件，再 rename 覆盖 */
 export async function writeFileAtomic(file: string, data: string | Buffer): Promise<void> {
@@ -52,7 +53,12 @@ export class Store {
     await fsp.mkdir(this.dataDir, { recursive: true });
     if (fs.existsSync(this.file)) {
       const raw = await fsp.readFile(this.file, 'utf8');
-      this.state = this.migrate(JSON.parse(raw) as Partial<HubState>);
+      const migrated = this.migrate(JSON.parse(raw) as Partial<HubState>);
+      const { state, changed } = applyLatestLayoutDecisions(migrated);
+      this.state = state;
+      if (changed) {
+        await writeFileAtomic(this.file, JSON.stringify(this.state, null, 2));
+      }
       return { created: false };
     }
     this.state = this.seed();

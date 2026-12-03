@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { CheckboxGroup, Milestone, PublicFileView, ReferenceCase, SiteNote, StyleBrief } from '../../shared/types';
+import { CONCEPT_RENDERS, CONCEPT_RENDERS_FOOTNOTE } from '../../shared/concept-renders.mjs';
 import { referenceImages, stripExt } from '../../shared/media';
 import { useLightbox } from '../components/Lightbox';
 import { fileThumbUrl } from '../components/Media';
@@ -179,7 +180,74 @@ export function StyleBlock({ style, edit, onChange }: { style: StyleBrief; edit?
   );
 }
 
-/** 13. 落地实景参考卡片墙 */
+/** 14. 意式极简空间意向效果图（2×2 画廊：已核验高清图支持灯箱放大，按新口径待重绘项预留规范占位卡） */
+export function ConceptRendersGallery() {
+  const { open } = useLightbox();
+  const readyRenders = CONCEPT_RENDERS.filter((r): r is typeof r & { url: string } => typeof r.url === 'string' && r.url.length > 0);
+  const lightboxItems = readyRenders.map((r) => ({
+    kind: 'image' as const,
+    src: r.url,
+    caption: `${r.title} · ${r.caption}`,
+  }));
+
+  return (
+    <div className="space-y-3" data-concept-renders>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {CONCEPT_RENDERS.map((r) => {
+          const readyIdx = r.url ? readyRenders.findIndex((x) => x.id === r.id) : -1;
+          return (
+            <figure
+              key={r.id}
+              className="group flex flex-col overflow-hidden rounded-xl border border-sand bg-white shadow-card transition hover:border-walnut-light"
+            >
+              {r.url && readyIdx >= 0 ? (
+                <button
+                  type="button"
+                  onClick={() => open(lightboxItems, readyIdx)}
+                  className="relative block aspect-video w-full overflow-hidden border-b border-sand bg-linen text-left"
+                  aria-label={`放大查看：${r.title}`}
+                >
+                  <img
+                    src={r.url}
+                    alt={r.title}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.025]"
+                  />
+                  <span className="absolute left-2.5 top-2.5 rounded-md border border-white/25 bg-ink/75 px-2 py-0.5 text-[11px] font-medium text-paper backdrop-blur-sm">
+                    {r.tag}
+                  </span>
+                  <span className="absolute bottom-2.5 right-2.5 rounded-md bg-ink/70 px-2 py-0.5 text-[11px] text-paper opacity-0 transition group-hover:opacity-100">
+                    点击高清放大
+                  </span>
+                </button>
+              ) : (
+                <div className="relative flex aspect-video w-full flex-col items-center justify-center border-b border-sand bg-tint-warm px-5 text-center">
+                  <span className="absolute left-2.5 top-2.5 rounded-md border border-walnut/30 bg-white/90 px-2 py-0.5 text-[11px] font-medium text-walnut-deep">
+                    {r.tag}
+                  </span>
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full border border-dashed border-walnut/40 bg-white/80 text-walnut">
+                    <Icon name="camera" className="h-4 w-4" />
+                  </div>
+                  <div className="mt-2.5 max-w-[300px] text-[12.5px] font-medium leading-relaxed text-walnut-deep">
+                    {r.pendingLabel || '按最新口径补图中'}
+                  </div>
+                  <div className="mt-1 text-[11px] text-ink-mute">新图出炉验收后直接替换，不拿旧构图充数</div>
+                </div>
+              )}
+              <figcaption className="flex flex-1 flex-col p-3.5">
+                <h4 className="text-[14px] font-semibold leading-snug text-ink">{r.title}</h4>
+                <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-soft">{r.caption}</p>
+              </figcaption>
+            </figure>
+          );
+        })}
+      </div>
+      <p className="text-[12px] leading-relaxed text-ink-mute">{CONCEPT_RENDERS_FOOTNOTE}</p>
+    </div>
+  );
+}
+
+/** 15. 落地实景参考卡片墙 */
 export function ReferenceCasesSection({
   style,
   files,

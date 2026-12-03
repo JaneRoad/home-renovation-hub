@@ -50,6 +50,11 @@ const SENSITIVE: string[] = [
 ].map((w) => w.toLowerCase());
 
 const FORBIDDEN_MEDIA = ['.jpg', '.jpeg', '.png', '.webp', '.mp4', '.mov', '.pdf', '.heic', '.gif'];
+/** 经审图脱敏且构图已核验的意式极简 AI 意向效果图（不含任何真实窗外小区或隐私信息） */
+const ALLOWED_CONCEPT_RENDERS = new Set([
+  'public/renders/03-study-guest-bedroom.webp',
+  'public/renders/04-power-gym-room.webp',
+]);
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'dist-pages', 'data', '.git']);
 
 function listRepoFiles(dir: string): string[] {
@@ -100,9 +105,17 @@ describe('公开仓库脱敏', () => {
     expect(hits).toEqual([]);
   });
 
-  it('没有任何私人照片、视频或 PDF 文件，示例图只允许 SVG', () => {
-    const media = files.map(rel).filter((n) => FORBIDDEN_MEDIA.some((ext) => n.toLowerCase().endsWith(ext)));
+  it('没有任何私人照片、视频或 PDF 文件，示例图只允许 SVG（仅放行 4 张经审图脱敏的 AI 意向图）', () => {
+    const media = files
+      .map(rel)
+      .filter((n) => FORBIDDEN_MEDIA.some((ext) => n.toLowerCase().endsWith(ext)))
+      .filter((n) => !ALLOWED_CONCEPT_RENDERS.has(n));
     expect(media).toEqual([]);
+    for (const renderRel of ALLOWED_CONCEPT_RENDERS) {
+      const full = path.join(ROOT, renderRel);
+      expect(fs.existsSync(full), renderRel).toBe(true);
+      expect(fs.statSync(full).size, `${renderRel} 应合理压缩`).toBeLessThan(200 * 1024);
+    }
     const seedAssets = fs.readdirSync(path.join(ROOT, 'seed-assets'));
     expect(seedAssets.length).toBeGreaterThan(0);
     expect(seedAssets.every((n) => n.endsWith('.svg'))).toBe(true);

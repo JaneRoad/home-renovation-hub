@@ -1,10 +1,11 @@
 import type { BriefView } from '../../shared/types';
 import type { FamilyState } from '../hub';
 import { Chapter, SubSection } from '../components/ui';
+import { FloorPlan3D } from '../components/FloorPlan3D';
 import { DocHeader, HousePlanComparison, OccupancyTable, PeopleList, SiteMediaSection } from '../sections/House';
 import { BasicsGrid } from '../sections/Systems';
 import { LivingHabitsTable, RoomList, RoomPositioningSummary } from '../sections/Rooms';
-import { ReferenceCasesSection, StyleBlock } from '../sections/Style';
+import { ConceptRendersGallery, ReferenceCasesSection, StyleBlock } from '../sections/Style';
 import { AppendixFilesSection, AppendixTodosSection, PrivateMemoCard } from '../sections/Appendix';
 
 export interface DocumentPageProps {
@@ -81,15 +82,23 @@ export function DocumentPage({ mode, edit = false, familyState, briefView, onPat
 
       {/* 四、全屋功能布局 */}
       <Chapter id="sec-layout" num="四、" title="全屋功能布局">
-        <SubSection id="sec-habits" num="9" title="高频生活诉求">
+        <SubSection
+          id="sec-model-3d"
+          num="9"
+          title="交互式 3D 户型示意模型"
+          aside={<span className="text-xs text-ink-mute">默认完全敞开大横厅（沙发背深胡桃木长电竞桌），支持 360° 旋转与视角切换</span>}
+        >
+          <FloorPlan3D houseArea={doc.house.area} />
+        </SubSection>
+        <SubSection id="sec-habits" num="10" title="高频生活诉求">
           <LivingHabitsTable habits={doc.livingHabits} edit={isFamily && edit} onChange={isFamily ? set('livingHabits') : undefined} />
         </SubSection>
-        <SubSection id="sec-zones" num="10" title="各空间功能定位">
+        <SubSection id="sec-zones" num="11" title="各空间功能定位">
           <RoomPositioningSummary rooms={doc.rooms} />
         </SubSection>
         <SubSection
           id="sec-rooms"
-          num="11"
+          num="12"
           title="各空间功能与避坑对照表"
           aside={<span className="text-xs text-ink-mute">左栏红框定位基于原朝向图纸，点击可放大</span>}
         >
@@ -99,10 +108,18 @@ export function DocumentPage({ mode, edit = false, familyState, briefView, onPat
 
       {/* 五、风格、材质与软装诉求 */}
       <Chapter id="sec-style" num="五、" title="风格、材质与软装诉求">
-        <SubSection id="sec-preferences" num="12" title="偏好勾选卡">
+        <SubSection id="sec-preferences" num="13" title="偏好勾选卡">
           <StyleBlock style={doc.style} edit={isFamily && edit} onChange={isFamily ? set('style') : undefined} />
         </SubSection>
-        <SubSection id="sec-references" num="13" title="落地实景参考">
+        <SubSection
+          id="sec-renders"
+          num="14"
+          title="空间意向效果图"
+          aside={<span className="text-xs text-ink-mute">意式极简暖白细线风 · 点击高清灯箱放大</span>}
+        >
+          <ConceptRendersGallery />
+        </SubSection>
+        <SubSection id="sec-references" num="15" title="落地实景参考">
           <ReferenceCasesSection style={doc.style} files={doc.files} edit={isFamily && edit} onChange={isFamily ? set('style') : undefined} />
         </SubSection>
       </Chapter>

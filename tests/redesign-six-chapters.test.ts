@@ -25,30 +25,49 @@ describe('一页六章连续文档结构', () => {
   };
   const briefView = toBriefView({ ...seed, files }, () => true);
 
-  it('左侧目录覆盖六章与全部 15 个编号子节', () => {
+  it('左侧目录覆盖六章与全部 17 个编号子节（含 3D 户型模型与空间意向效果图）', () => {
     expect(TOC_CHAPTERS).toHaveLength(6);
     const subs = TOC_CHAPTERS.flatMap((c) => c.children ?? []);
-    expect(subs).toHaveLength(15);
+    expect(subs).toHaveLength(17);
+    expect(subs.map((s) => s.id)).toContain('sec-model-3d');
+    expect(subs.map((s) => s.id)).toContain('sec-renders');
     const out = html(createElement(SidebarToc, { title: '示例新家', desktopOpen: true, mobileOpen: false, onCloseMobile: () => undefined }));
-    for (const label of ['一、房屋介绍', '二、装修基本情况', '三、居住人口与生活画像', '四、全屋功能布局', '五、风格、材质与软装诉求', '六、附录：进展与资料']) {
+    for (const label of [
+      '一、房屋介绍',
+      '二、装修基本情况',
+      '三、居住人口与生活画像',
+      '四、全屋功能布局',
+      '交互式 3D 户型示意模型',
+      '五、风格、材质与软装诉求',
+      '空间意向效果图',
+      '六、附录：进展与资料',
+    ]) {
       expect(out).toContain(label);
     }
   });
 
-  it('家人阅读模式渲染全部六章、三栏空间对照表（含 SVG 红框与避坑列）及分项预算表', () => {
+  it('家人阅读模式渲染全部六章、交互式 3D 模型、三栏空间对照表、4 张意向效果图及分项预算表', () => {
     const out = html(createElement(DocumentPage, { mode: 'family', edit: false, familyState }));
     for (const must of [
       'id="sec-house"',
       'id="sec-basics"',
       'id="sec-people"',
       'id="sec-layout"',
+      'id="sec-model-3d"',
       'id="sec-style"',
+      'id="sec-renders"',
       'id="sec-appendix"',
       '户型平面图与尺寸',
       '总预算与机电硬口径',
+      '交互式 3D 户型示意模型',
+      '完全敞开大横厅（沙发背长电竞桌）',
+      '可选预留：极窄黑框隐藏轨道移门（默认敞开）',
       '各空间功能与避坑对照表',
       '不希望发生的情况（避坑清单）',
       '偏好勾选卡',
+      '按最新口径（沙发背后深胡桃木长电竞桌 + 暖白深胡桃木大横厅）补图中',
+      '/renders/03-study-guest-bedroom.webp',
+      '/renders/04-power-gym-room.webp',
       '图纸与资料柜',
       '分项预算表',
       '<svg viewBox="0 0 100 100"',
