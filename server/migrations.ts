@@ -94,11 +94,21 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
     }
   }
 
-  // 若旧玄关标注了错误的“北侧入户区”，同步更正为“西侧独立入户玄关”
-  const entryIdx = draft.rooms.findIndex((r) => /玄关/.test(r.name));
-  if (entryIdx >= 0 && draft.rooms[entryIdx].where.includes('北侧入户区')) {
-    draft.rooms[entryIdx] = applyRoomTemplate(draft.rooms[entryIdx], 'r-entry');
-    changed = true;
+  // 独立入户玄关：正对实体墙隐私缓冲/感应照明/窄框全身镜/90°转弯核查 + 室内透气通顶鞋柜（留空15–18cm/百叶透气/柜内除臭电源/35–45cm台面）
+  const entryIdx = draft.rooms.findIndex((r) => r.id === 'r-entry' || /玄关/.test(r.name));
+  if (entryIdx >= 0) {
+    const t = roomText(draft.rooms[entryIdx]);
+    if (
+      draft.rooms[entryIdx].where.includes('北侧入户区') ||
+      !t.includes('15–18cm') ||
+      !t.includes('90°') ||
+      !t.includes('公共消防走廊') ||
+      !t.includes('35–45cm') ||
+      !t.includes('除臭杀菌')
+    ) {
+      draft.rooms[entryIdx] = applyRoomTemplate(draft.rooms[entryIdx], 'r-entry');
+      changed = true;
+    }
   }
 
   // ---------- 2. 客厅 + 封后南阳台（63.0㎡ 大横厅 + 偏西正面看电视跑步机 + 高透玻璃白纱帘 + 洗烘避坑） ----------
@@ -166,7 +176,9 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
     return -1;
   };
 
-  const used = new Set<number>([masterIdx, livingIdx, balconyIdx].filter((i) => i >= 0));
+  const used = new Set<number>(
+    [masterIdx, masterBathIdx, publicBathIdx, entryIdx, livingIdx, balconyIdx].filter((i) => i >= 0),
+  );
 
   const idxD = findRoomIdx(
     [
@@ -314,7 +326,9 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
       !habitsText.includes('步入式更衣室') ||
       !habitsText.includes('双台盆') ||
       !habitsText.includes('干湿二分离') ||
-      !habitsText.includes('全封闭暖白隔热防晒')
+      !habitsText.includes('全封闭暖白隔热防晒') ||
+      !habitsText.includes('15–18cm') ||
+      !habitsText.includes('感应筒灯')
     ) {
       draft.livingHabits = structuredClone(LATEST_LIVING_HABITS);
       changed = true;

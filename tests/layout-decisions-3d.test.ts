@@ -60,6 +60,24 @@ describe('最新拍板口径、小红书收藏共识与攻略避坑一致性', (
     expect(living.points.join(' ')).toContain('全封闭暖白隔热防晒');
     expect(living.avoid!.join(' ')).toContain('强反光镜面膜');
 
+    const entry = seed.rooms.find((r) => r.id === 'r-entry')!;
+    const entryAll = [entry.where, entry.summary, ...entry.points, ...(entry.avoid ?? [])].join(' ');
+    for (const must of [
+      '实体墙',
+      '感应筒灯',
+      '窄边框全身镜',
+      '90°',
+      '公共消防走廊',
+      '15–18cm',
+      '百叶门',
+      '除臭杀菌',
+      '35–45cm',
+      '可调节活动层板',
+      '硅藻泥除湿块',
+    ]) {
+      expect(entryAll, `entry: ${must}`).toContain(must);
+    }
+
     const winSys = seed.systems.find((s) => s.id === 's-window')!;
     expect(winSys.included).toBe(true);
     expect(winSys.note).toContain('40 万');
@@ -188,6 +206,13 @@ describe('线上已有 hub-state.json 幂等平滑升级', () => {
     expect(living.summary).toContain('63.0㎡');
     expect(living.points.join(' ')).toContain('轻盈白纱帘');
 
+    const entry = upgraded.rooms.find((r) => r.id === 'r-entry')!;
+    expect(entry.mapBoxes).toEqual([{ x: 51, y: 9, w: 12, h: 15 }]);
+    expect(entry.points.join(' ')).toContain('15–18cm');
+    expect(entry.points.join(' ')).toContain('90°');
+    expect(entry.points.join(' ')).toContain('除臭杀菌');
+    expect(entry.avoid!.join(' ')).toContain('公共消防走廊');
+
     expect(upgraded.style.lighting).toContain('3500K');
     expect(upgraded.systems.find((s) => s.id === 's-window')!.included).toBe(true);
 
@@ -253,6 +278,9 @@ describe('交互式 3D 户型模型数据与 2×2 意向效果图画廊', () => 
     expect(byId['entry'].cz).toBeGreaterThan(byId['bedroom-a'].cz);
     expect(byId['entry'].cz).toBeLessThan(byId['bedroom-d'].cz);
     expect(byId['entry'].note).toContain('西侧独立入户玄关');
+    expect(byId['entry'].note).toContain('15–18cm');
+    expect(byId['entry'].note).toContain('90°');
+    expect(byId['entry'].note).toContain('公共消防走廊');
     // 厨房与公卫 B 直接紧邻排在正北墙
     expect(byId['kitchen'].x1).toBeCloseTo(byId['bath'].x0, 2);
     expect(byId['kitchen'].z0).toBeCloseTo(byId['bath'].z0, 2);
