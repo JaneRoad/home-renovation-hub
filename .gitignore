@@ -24,6 +24,7 @@ Caddyfile
 !public/renders/01-wide-hall-behind-sofa.webp
 !public/renders/03-study-guest-bedroom.webp
 !public/renders/04-power-gym-room.webp
+!public/renders/05-master-suite-dressing-vanity.webp
 *.heic
 *.gif
 *.mp4

@@ -26,7 +26,7 @@ export const DEFAULT_HABITS: LivingHabit[] = [
     category: '健身运动（力量与有氧分区）',
     items: [
       '左上角卧室 A 明确为独立力量健身房，专注紧凑型龙门架/深蹲架、杠铃片、哑铃架、卧推凳、配件洞洞板与整墙镜，铺专业橡胶减振地垫并提前核价排尺',
-      '跑步机等有氧器械明确摆在客厅 / 封后南阳台区域，正对东墙大电视边跑边看并预留专用强电插座与减振静音垫',
+      '哑光黑跑步机摆在封后南阳台偏西开阔窗前，正面朝东（微偏东北约 15°）直对东墙 85 寸大电视，视距约 3.8m–4.2m 爬坡慢跑绝不扭脖子，西中段预留专用强电插座与减振静音垫',
     ],
   },
   {
@@ -39,9 +39,10 @@ export const DEFAULT_HABITS: LivingHabit[] = [
   },
   {
     id: 'hab-sleep',
-    category: '主卧与次卧睡眠',
+    category: '主卧套房、双台盆主卫与公卫二分离',
     items: [
-      '主卧必配梳妆台与更衣室（适我化动线，不硬挤床边笨重衣柜），且主卧不让猫进；更衣室具体柜型与 7.0㎡ 主卫配置待复尺深化',
+      '主卧（19.2㎡）北段做半开放步入式更衣室 + 1.25m 深胡桃木半墙集成 1.4m–1.6m 悬空梳妆台，南段纯粹睡眠区享 L 型大飘窗，且主卧不让猫进',
+      '主卫（7.0㎡）明确配置 1.6m–1.8m 双台盆供两人同时使用；公卫 B（4.7㎡）参考 139 户型做干湿二分离（洗手台外置面向过道）',
       '右上角卧室 B 兼顾 1.5m 床留宿与远期居住弹性',
     ],
   },
@@ -201,7 +202,7 @@ export function RoomList({
               <LinesField label="希望解决的具体问题" rows={4} value={r.points} onChange={(points) => set(i, { points })} />
               <div className="rounded-lg border border-avoid-border bg-avoid-bg/70 p-3">
                 <LinesField
-                  label="不希望发生的情况（避坑清单）"
+                  label="重点规避（装修避坑项）"
                   rows={4}
                   value={r.avoid ?? []}
                   onChange={(avoid) => set(i, { avoid })}
@@ -298,7 +299,7 @@ export function RoomList({
       <div className="hidden border-b border-sand bg-linen/70 text-[12.5px] font-semibold text-ink-soft md:grid md:grid-cols-[224px_minmax(0,1.25fr)_minmax(0,0.9fr)]">
         <div className="border-r border-sand px-3.5 py-2.5">空间位置（原朝向定位）</div>
         <div className="border-r border-sand px-4 py-2.5">希望解决的具体问题</div>
-        <div className="bg-avoid-bg/85 px-4 py-2.5 text-avoid-ink">不希望发生的情况（避坑清单）</div>
+        <div className="bg-avoid-bg/85 px-4 py-2.5 text-avoid-ink">重点规避（装修避坑清单）</div>
       </div>
 
       <div className="divide-y divide-sand">
@@ -344,14 +345,22 @@ export function RoomList({
               )}
             </div>
 
-            {/* 右栏：极浅陶土红底避坑清单 */}
-            <div className="bg-avoid-bg/85 p-4">
-              <div className="mb-1.5 text-[11.5px] font-semibold text-avoid-ink md:hidden">不希望发生的情况（避坑清单）</div>
+            {/* 右栏：极浅陶土红底避坑清单（桌面端与移动端均固定展示语义小标题头与“避坑”徽章，彻底消除歧义） */}
+            <div className="bg-avoid-bg/85 p-4" data-room-avoid>
+              <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-avoid-border/75 pb-1.5">
+                <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-avoid-ink">
+                  <span className="h-1.5 w-1.5 rounded-full bg-avoid-ink/80" />
+                  重点规避（装修避坑项）
+                </span>
+                <span className="text-[10.5px] text-avoid-ink/70">切勿踩坑</span>
+              </div>
               {r.avoid && r.avoid.length > 0 ? (
-                <ul className="space-y-1.5">
+                <ul className="space-y-2">
                   {r.avoid.map((a, k) => (
-                    <li key={k} className="flex gap-2 text-[13px] leading-relaxed text-avoid-ink">
-                      <span className="mt-[2px] shrink-0 text-[11px] font-bold">✕</span>
+                    <li key={k} className="flex items-start gap-2 text-[13px] leading-relaxed text-avoid-ink">
+                      <span className="mt-[2px] shrink-0 rounded border border-avoid-border bg-white/95 px-1.5 py-[1px] text-[10.5px] font-semibold leading-tight text-avoid-ink">
+                        避坑
+                      </span>
                       <span>{a}</span>
                     </li>
                   ))}

@@ -29,9 +29,11 @@ describe('最新拍板口径、小红书收藏共识与攻略避坑一致性', (
     const master = seed.rooms.find((r) => r.id === 'r-master')!;
     expect(master.summary).toContain('梳妆台');
     expect(master.summary).toContain('更衣室');
+    expect(master.summary).toContain('步入式更衣室');
+    expect(master.summary).toContain('双台盆');
     expect(master.summary).toContain('不让猫进');
     expect(master.pending).toBe(true);
-    expect(master.pendingNote).toContain('待现场复尺与设计师深化');
+    expect(master.pendingNote).toContain('现场激光复尺');
 
     const roomD = seed.rooms.find((r) => r.id === 'r-bedroom-d')!;
     expect(roomD.area).toBe('12.2㎡');
@@ -217,21 +219,33 @@ describe('线上已有 hub-state.json 幂等平滑升级', () => {
       { id: 'r-corner', name: '北边最亮双面采光房（卧室 + 书房）', area: '10.7㎡', where: '东北', summary: '旧版', points: [], avoid: [] },
       { id: 'r-gym', name: '健身房', area: '10.4㎡', where: '西北', summary: '旧版', points: [], avoid: [] },
       { id: 'r-master', name: '主卧', area: '19.2㎡', where: '东南', summary: '旧版', points: [], avoid: [] },
+      { id: 'r-master-bath', name: '主卫', area: '7.0㎡', where: '东南', summary: '旧版主卫', points: [], avoid: [] },
+      { id: 'r-bath', name: '公卫', area: '4.7㎡', where: '正北', summary: '旧版公卫', points: [], avoid: [] },
     ];
     const first = applyLatestLayoutDecisions(legacy);
     expect(first.changed).toBe(true);
     const living = first.state.rooms.find((r) => r.id === 'r-hall')!;
     const bedD = first.state.rooms.find((r) => r.id === 'r-bedroom-d')!;
+    const master = first.state.rooms.find((r) => r.id === 'r-master')!;
+    const masterBath = first.state.rooms.find((r) => r.id === 'r-master-bath')!;
+    const pubBath = first.state.rooms.find((r) => r.id === 'r-bath')!;
     expect(living.mapBoxes).toEqual([{ x: 36.2, y: 31.2, w: 18.2, h: 48.5 }]);
+    expect(living.points.join(' ')).toContain('偏西开阔窗前');
+    expect(living.points.join(' ')).toContain('3.8m–4.2m');
     expect(bedD).toBeTruthy();
     expect(bedD.summary).toContain('紧贴沙发靠背平行放置');
     expect(bedD.mapBoxes).toEqual([{ x: 23, y: 55.2, w: 13.5, h: 24.5 }]);
+    expect(master.summary).toContain('步入式更衣室');
+    expect(master.summary).toContain('双台盆');
+    expect(masterBath.summary).toContain('双台盆');
+    expect(pubBath.summary).toContain('干湿二分离');
+    expect(pubBath.points.join(' ')).toContain('外置独立悬空洗手台');
     expect(applyLatestLayoutDecisions(first.state).changed).toBe(false);
   });
 });
 
-describe('交互式 3D 户型模型数据与意向效果图画廊（1 全宽主图 + 2 独立房图）', () => {
-  it('3D 空间几何严格对齐西侧独立玄关、北侧厨房与公卫 B 紧邻、上北下南左西右东', () => {
+describe('交互式 3D 户型模型数据与 2×2 意向效果图画廊', () => {
+  it('3D 空间几何严格对齐西侧独立玄关、公卫干湿二分离、双台盆主卫、主卧步入式更衣室与偏西正对电视跑步机', () => {
     expect(FLOORPLAN_3D_VIEWS.map((v) => v.id)).toEqual(['overview', 'great-hall', 'esports', 'study', 'gym', 'master']);
     const byId = Object.fromEntries(FLOORPLAN_3D_ROOMS.map((r) => [r.id, r]));
     // 独立玄关位于中左西墙（卧室 A 下方、卧室 D 上方）
@@ -242,28 +256,31 @@ describe('交互式 3D 户型模型数据与意向效果图画廊（1 全宽主�
     // 厨房与公卫 B 直接紧邻排在正北墙
     expect(byId['kitchen'].x1).toBeCloseTo(byId['bath'].x0, 2);
     expect(byId['kitchen'].z0).toBeCloseTo(byId['bath'].z0, 2);
+    expect(byId['bath'].note).toContain('干湿二分离');
+    expect(byId['bath'].note).toContain('外置独立悬空洗手台');
     // 上北下南左西右东
     expect(byId['bedroom-a'].cx).toBeLessThan(byId['bedroom-b'].cx);
     expect(byId['bedroom-a'].cz).toBeLessThan(byId['bedroom-d'].cz);
     expect(byId['bedroom-b'].cz).toBeLessThan(byId['master'].cz);
     expect(byId['bedroom-d'].cx).toBeLessThan(byId['master'].cx);
     expect(byId['bedroom-d'].note).toContain('紧贴沙发靠背平行放置');
+    expect(byId['living'].note).toContain('偏西开阔窗前');
+    expect(byId['living'].note).toContain('3.8m–4.2m');
     expect(byId['master'].note).toContain('主卧不让猫进');
-    expect(byId['master'].note).toContain('更衣室/梳妆台已确定');
-    expect(byId['master'].note).toContain('待现场复尺');
+    expect(byId['master'].note).toContain('悬空梳妆台');
+    expect(byId['master'].note).toContain('双台盆');
   });
 
-  it('意向效果图画廊为顶部 1 张全宽主图 + 下方 2 张独立房图，无空白占位卡', () => {
-    expect(CONCEPT_RENDERS).toHaveLength(3);
-    expect(CONCEPT_RENDERS[0].featured).toBe(true);
-    expect(CONCEPT_RENDERS[1].featured).toBe(false);
-    expect(CONCEPT_RENDERS[2].featured).toBe(false);
+  it('意向效果图画廊为 2×2 四大核心空间均衡呈现，无空白占位卡', () => {
+    expect(CONCEPT_RENDERS).toHaveLength(4);
+    expect(CONCEPT_RENDERS.every((r) => r.featured === false)).toBe(true);
     expect(CONCEPT_RENDERS.map((r) => r.file)).toEqual([
       '01-wide-hall-behind-sofa.webp',
+      '05-master-suite-dressing-vanity.webp',
       '03-study-guest-bedroom.webp',
       '04-power-gym-room.webp',
     ]);
     expect(CONCEPT_RENDERS_FOOTNOTE).toContain('AI 生成，非最终施工图');
-    expect(CONCEPT_RENDERS_FOOTNOTE).toContain('主卧待更衣室/梳妆台布局与 7.0㎡ 主卫方案明确后单独补充');
+    expect(CONCEPT_RENDERS_FOOTNOTE).toContain('现场激光复尺');
   });
 });

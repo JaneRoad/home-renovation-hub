@@ -140,7 +140,7 @@ export function buildContextMarkdown(state: HubState, opts: ContextOptions): str
     for (const p of r.points) out.push(`- ${line(p)}`);
     if (r.avoid?.length) {
       out.push('');
-      out.push('不希望发生的情况：');
+      out.push('重点规避（装修避坑项）：');
       for (const a of r.avoid) out.push(`- [避坑] ${line(a)}`);
     }
     out.push('');

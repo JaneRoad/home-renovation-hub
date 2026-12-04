@@ -459,9 +459,11 @@ ul.pts li::before{content:"";position:absolute;left:2px;top:.68em;width:4px;heig
 .room-map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .room-tag{display:inline-block;padding:1px 6px;border-radius:5px;border:1px solid var(--sand);background:#fff;font-size:11px;color:var(--walnut);font-weight:500}
 .pending-box{margin-top:10px;padding:8px 10px;border:1px dashed var(--stone);border-radius:8px;background:var(--paper);font-size:12px;color:var(--mute)}
+.avoid-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px;margin-bottom:9px;border-bottom:1px solid var(--avoid-border);font-size:12px;font-weight:600;color:var(--avoid-ink)}
+.avoid-head small{font-size:10.5px;font-weight:400;opacity:.72}
 .avoid-list{margin:0;padding:0;list-style:none}
-.avoid-list li{position:relative;padding-left:16px;margin:5px 0;font-size:13px;line-height:1.6;color:var(--avoid-ink)}
-.avoid-list li::before{content:"✕";position:absolute;left:0;top:1px;font-size:10.5px;font-weight:700}
+.avoid-list li{display:flex;align-items:flex-start;gap:7px;margin:6px 0;font-size:13px;line-height:1.6;color:var(--avoid-ink)}
+.avoid-badge{flex:0 0 auto;margin-top:2px;padding:1px 5px;border-radius:4px;border:1px solid var(--avoid-border);background:#fff;font-size:10.5px;font-weight:600;line-height:1.25;color:var(--avoid-ink)}
 .gallery{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
 .thumb{position:relative;border:1px solid var(--sand);border-radius:10px;overflow:hidden;background:var(--linen);aspect-ratio:4/3;padding:0;cursor:zoom-in}
 .thumb img{width:100%;height:100%;object-fit:cover}
@@ -1145,7 +1147,7 @@ function clientApp() {
         infoBox,
         h('div', { class: 'fp3d-foot' },
           h('span', { text: footText }),
-          h('span', { text: '虚线轮廓表示更衣室/梳妆台与 7.0㎡ 主卫细节待现场复尺深化' })));
+          h('span', { text: '含主卧步入式更衣室、双台盆主卫与公卫干湿二分离示意，具体柜深与管位以复尺为准' })));
       mountModel3d = function () {
         fp3dCtrl = window.__mountFloorPlan3D(canvas3d, {
           views: mViews,
@@ -1174,7 +1176,7 @@ function clientApp() {
         }))));
 
     var roomsTbl = h('div', { class: 'room-tbl' },
-      h('div', { class: 'room-head' }, h('div', { text: '空间位置（原朝向定位）' }), h('div', { text: '希望解决的具体问题' }), h('div', { text: '不希望发生的情况（避坑清单）' })),
+      h('div', { class: 'room-head' }, h('div', { text: '空间位置（原朝向定位）' }), h('div', { text: '希望解决的具体问题' }), h('div', { text: '重点规避（装修避坑清单）' })),
       d.rooms.map(function (r) {
         return h('article', { class: 'room-row' },
           h('div', { class: 'room-c1' },
@@ -1188,8 +1190,9 @@ function clientApp() {
             pts(r.points),
             r.pending ? h('div', { class: 'pending-box', text: '待确认：' + (r.pendingNote || '待与设计师当面沟通 / 现场复尺后确认。') }) : null),
           h('div', { class: 'room-c3' },
+            h('div', { class: 'avoid-head' }, h('span', { text: '重点规避（装修避坑项）' }), h('small', { text: '切勿踩坑' })),
             Array.isArray(r.avoid) && r.avoid.length
-              ? h('ul', { class: 'avoid-list' }, r.avoid.map(function (a) { return h('li', { text: a }); }))
+              ? h('ul', { class: 'avoid-list' }, r.avoid.map(function (a) { return h('li', null, h('span', { class: 'avoid-badge', text: '避坑' }), h('span', { text: a })); }))
               : h('div', { style: 'font-size:12.5px;opacity:.75', text: r.pending ? '待与设计师当面沟通 / 现场复尺后补充确认。' : '暂无额外避坑项。' })));
       }));
 

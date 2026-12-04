@@ -43,12 +43,53 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
   let changed = false;
   const draft = structuredClone(input);
 
-  // ---------- 1. 主卧套房：必配梳妆台与更衣室，主卧不让猫进；内部细节待复尺深化 ----------
+  // ---------- 1. 主卧套房：步入式更衣室 + 1.25m 半墙悬空梳妆台 + 7.0㎡ 双台盆主卫，主卧不让猫进 ----------
   const masterIdx = draft.rooms.findIndex((r) => /主卧/.test(r.name));
   if (masterIdx >= 0) {
     const t = roomText(draft.rooms[masterIdx]);
-    if (!t.includes('梳妆台') || !t.includes('更衣室') || !t.includes('不让猫进')) {
+    if (!t.includes('步入式更衣室') || !t.includes('1.25m') || !t.includes('双台盆') || !t.includes('不让猫进')) {
       draft.rooms[masterIdx] = applyRoomTemplate(draft.rooms[masterIdx], 'r-master');
+      changed = true;
+    }
+  }
+
+  // 若旧数据里有独立“主卫”行，同步升级为 7.0㎡ 双台盆配置
+  const masterBathIdx = draft.rooms.findIndex((r, idx) => idx !== masterIdx && (r.id === 'r-master-bath' || /^主卫/.test(r.name)));
+  if (masterBathIdx >= 0) {
+    const mb = draft.rooms[masterBathIdx];
+    const t = roomText(mb);
+    if (!t.includes('双台盆') || !t.includes('双抽拉龙头')) {
+      draft.rooms[masterBathIdx] = {
+        ...mb,
+        name: '主卫（7.0㎡ 大明卫 · 双台盆）',
+        area: '7.0㎡',
+        where: mb.where && mb.where.includes('3.75') ? mb.where : '东南套房内 · 3.75m × 1.85m（东向明窗，含排水立管）',
+        summary: '充分利用 3.75m 宽大明卫优势，明确配置 1.6m–1.8m 双台盆供两人同时洗漱，同步规划独立马桶区与独立淋浴区。',
+        points: [
+          '1.6m–1.8m 双台盆长台面 + 双抽拉龙头 + 通长除雾正面补光镜柜，镜柜内藏电动牙刷/剃须刀/吹风机充电位，早晚两人同时洗漱互不打扰。',
+          '独立马桶区配感应起夜灯与侧柜收纳；独立淋浴区配大水量恒温花洒与防毛发大流量防臭地漏。',
+          '具体洁具与台盆落位结合现场实拍两根排水立管位置激光复尺核定。',
+        ],
+        avoid: [
+          '7.0㎡ 大主卫只做单台盆导致早晚两人洗漱冲突、台面杂乱',
+          '镜柜内未预留充电插座导致牙刷/吹风机明线外挂',
+          '排水立管未按实测核位或防臭地漏排量不足导致返臭积水',
+        ],
+        pending: true,
+        pendingNote: '1.6m–1.8m 双台盆 + 独立马桶 + 淋浴方案已定型，具体落位以实测排水立管复尺为准。',
+      };
+      changed = true;
+    }
+  }
+
+  // 公卫 B：参考 139 户型做干湿二分离（洗手台外置面向过道，中间磨砂/长虹玻璃隔断门，北端独立马桶+淋浴）
+  const publicBathIdx = draft.rooms.findIndex(
+    (r, idx) => idx !== masterIdx && idx !== masterBathIdx && (r.id === 'r-bath' || /公卫/.test(r.name)),
+  );
+  if (publicBathIdx >= 0) {
+    const t = roomText(draft.rooms[publicBathIdx]);
+    if (!t.includes('干湿二分离') || !t.includes('外置独立悬空洗手台')) {
+      draft.rooms[publicBathIdx] = applyRoomTemplate(draft.rooms[publicBathIdx], 'r-bath');
       changed = true;
     }
   }
@@ -60,14 +101,20 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
     changed = true;
   }
 
-  // ---------- 2. 客厅 + 封后南阳台（63.0㎡ 大横厅 + 靠窗跑步机 + 高透玻璃白纱帘 + 洗烘避坑） ----------
+  // ---------- 2. 客厅 + 封后南阳台（63.0㎡ 大横厅 + 偏西正面看电视跑步机 + 高透玻璃白纱帘 + 洗烘避坑） ----------
   const livingIdx = draft.rooms.findIndex((r) => /客厅|横厅|客餐厅/.test(r.name));
   const origLivingMapBoxes = livingIdx >= 0 ? draft.rooms[livingIdx].mapBoxes : undefined;
   const origLivingMergedEsports =
     livingIdx >= 0 && /电竞|南次卧|51\.4/.test(roomText(draft.rooms[livingIdx]));
   if (livingIdx >= 0) {
     const t = roomText(draft.rooms[livingIdx]);
-    if (!t.includes('63.0㎡') || !t.includes('跑步机') || !t.includes('轻盈白纱帘') || !t.includes('全封闭暖白隔热防晒')) {
+    if (
+      !t.includes('63.0㎡') ||
+      !t.includes('偏西开阔窗前') ||
+      !t.includes('3.8m–4.2m') ||
+      !t.includes('轻盈白纱帘') ||
+      !t.includes('全封闭暖白隔热防晒')
+    ) {
       draft.rooms[livingIdx] = applyRoomTemplate(draft.rooms[livingIdx], 'r-living');
       if (origLivingMergedEsports && origLivingMapBoxes && origLivingMapBoxes.length >= 2) {
         draft.rooms[livingIdx].mapBoxes = [origLivingMapBoxes[0]];
@@ -76,24 +123,31 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
     }
   }
 
-  // 若旧数据里单独建了“南阳台 / 阳台”行，也同步为最新封窗 + 跑步机 + 洗烘避坑口径
+  // 若旧数据里单独建了“南阳台 / 阳台”行，也同步为最新封窗 + 偏西正面看电视跑步机 + 洗烘避坑口径
   const balconyIdx = draft.rooms.findIndex((r, idx) => idx !== livingIdx && /南阳台|阳台/.test(r.name));
   if (balconyIdx >= 0) {
     const b = draft.rooms[balconyIdx];
     const t = roomText(b);
-    if (!t.includes('63.0㎡') || !t.includes('跑步机') || !t.includes('轻盈白纱帘') || !t.includes('全封闭暖白隔热防晒')) {
+    if (
+      !t.includes('63.0㎡') ||
+      !t.includes('偏西开阔窗前') ||
+      !t.includes('3.8m–4.2m') ||
+      !t.includes('轻盈白纱帘') ||
+      !t.includes('全封闭暖白隔热防晒')
+    ) {
       draft.rooms[balconyIdx] = {
         ...b,
         name: '封后南阳台（纳入 63.0㎡ 大横厅）',
         area: '11.6㎡',
         where: b.where && b.where.includes('6.68') ? b.where : '南向双开间 · 6.68m × 1.65m（与客厅贯通）',
-        summary: '确认封南阳台（11.6㎡）纳入客厅公区，与完全敞开的沙发背后卧室 D 组成 63.0㎡ 南向大横厅。',
+        summary: '确认封南阳台（11.6㎡）纳入客厅公区，与完全敞开的沙发背后卧室 D 组成 63.0㎡ 南向大横厅，偏西开阔窗前摆跑步机正面朝东看电视。',
         points: [
           '采用系统断桥铝高透全景大玻璃 + 轻盈白纱帘（避开强反光镜面膜或黑灰沉重膜），费用纳入 40 万全包预算；地暖与空调按 63.0㎡ 公区统筹核算。',
-          '中右侧靠窗摆哑光黑跑步机朝向右侧大电视，预留专用强电插座与减振静音垫。',
+          '哑光黑跑步机移至南阳台偏西开阔窗前（避开东侧柱子与电视墙脚），机身正面朝东（微偏东北约 15°）直对东墙 85 寸大电视，视距约 3.8m–4.2m 爬坡抬头直视不扭脖子；西中段预留专用强电插座与减振静音垫。',
           '洗烘不盲目敞口放阳台暴晒：优先评估公卫干区/厨房旁/过道家政柜上下水；若必须留南阳台左端立管处，必做全封闭暖白隔热防晒家政柜 + 白纱遮阳 + 大管径防返水地漏。',
         ],
         avoid: [
+          '把跑步机塞在东侧电视墙角下导致看电视角度过偏、爬坡慢跑易扭脖子',
           '贴强反光镜面膜或黑灰沉重膜导致采光沉闷、映对面楼反光',
           '把洗衣机敞口摆在南阳台暴晒返水、破坏大横厅整洁感',
           '跑步机位未预留专用插座或缺少减振静音垫',
@@ -254,7 +308,14 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
   // ---------- 6. 高频生活诉求与风格材质共识（保留原有 references 和 catFriendly） ----------
   if (Array.isArray(draft.livingHabits) && draft.livingHabits.length > 0) {
     const habitsText = JSON.stringify(draft.livingHabits);
-    if (!habitsText.includes('紧贴沙发靠背平行放置') || !habitsText.includes('跑步机') || !habitsText.includes('全封闭暖白隔热防晒')) {
+    if (
+      !habitsText.includes('紧贴沙发靠背平行放置') ||
+      !habitsText.includes('3.8m–4.2m') ||
+      !habitsText.includes('步入式更衣室') ||
+      !habitsText.includes('双台盆') ||
+      !habitsText.includes('干湿二分离') ||
+      !habitsText.includes('全封闭暖白隔热防晒')
+    ) {
       draft.livingHabits = structuredClone(LATEST_LIVING_HABITS);
       changed = true;
     }

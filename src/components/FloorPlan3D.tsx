@@ -180,7 +180,7 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
       {/* 底部注脚 */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sand/70 bg-white px-4 py-2 text-[11.5px] text-ink-mute">
         <span>{footText}</span>
-        <span>虚线轮廓表示更衣室/梳妆台与 7.0㎡ 主卫细节待现场复尺深化</span>
+        <span>含主卧步入式更衣室、双台盆主卫与公卫干湿二分离示意，具体柜深与管位以复尺为准</span>
       </div>
     </div>
   );
