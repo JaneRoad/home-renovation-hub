@@ -62,10 +62,16 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
 
   // ---------- 2. 客厅 + 封后南阳台（63.0㎡ 大横厅 + 靠窗跑步机 + 高透玻璃白纱帘 + 洗烘避坑） ----------
   const livingIdx = draft.rooms.findIndex((r) => /客厅|横厅|客餐厅/.test(r.name));
+  const origLivingMapBoxes = livingIdx >= 0 ? draft.rooms[livingIdx].mapBoxes : undefined;
+  const origLivingMergedEsports =
+    livingIdx >= 0 && /电竞|南次卧|51\.4/.test(roomText(draft.rooms[livingIdx]));
   if (livingIdx >= 0) {
     const t = roomText(draft.rooms[livingIdx]);
     if (!t.includes('63.0㎡') || !t.includes('跑步机') || !t.includes('轻盈白纱帘') || !t.includes('全封闭暖白隔热防晒')) {
       draft.rooms[livingIdx] = applyRoomTemplate(draft.rooms[livingIdx], 'r-living');
+      if (origLivingMergedEsports && origLivingMapBoxes && origLivingMapBoxes.length >= 2) {
+        draft.rooms[livingIdx].mapBoxes = [origLivingMapBoxes[0]];
+      }
       changed = true;
     }
   }
@@ -161,7 +167,8 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
     }
   }
 
-  // 旧版 6 房示例数据（仅有 r-study，尚未拆分卧室 D/B/A）时平滑补齐三间功能房
+  // 旧版 6 房示例数据（仅有 r-study，尚未拆分卧室 D/B/A）时平滑补齐三间功能房；
+  // 或旧版将客厅与电竞区合并在 r-hall 一行（缺独立卧室 D 行）时，在客厅后补入独立卧室 D 行
   if (idxD < 0 && idxB < 0 && idxA < 0) {
     const studyIdx = draft.rooms.findIndex((r, i) => !used.has(i) && (r.id === 'r-study' || r.name === '书房'));
     if (studyIdx >= 0) {
@@ -174,6 +181,13 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
       );
       changed = true;
     }
+  } else if (idxD < 0 && livingIdx >= 0 && origLivingMergedEsports) {
+    const bedD = findTemplate('r-bedroom-d');
+    if (origLivingMapBoxes && origLivingMapBoxes.length >= 2) {
+      bedD.mapBoxes = [origLivingMapBoxes[1]];
+    }
+    draft.rooms.splice(livingIdx + 1, 0, bedD);
+    changed = true;
   }
 
   // ---------- 4. 舒适系统与封窗：确认封南阳台高透大玻璃+白纱帘、纳入 63.0㎡ 公区与 40 万全包预算 ----------

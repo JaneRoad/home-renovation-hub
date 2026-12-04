@@ -197,6 +197,37 @@ describe('线上已有 hub-state.json 幂等平滑升级', () => {
     await again.hub.idle();
     expect(fs.readFileSync(path.join(dir, STATE_FILENAME), 'utf8')).toBe(onDisk1);
   });
+
+  it('旧版大横厅合并行（r-hall 51.4㎡ 含双红框）升级时自动补入独立卧室 D 行并保留双红框坐标', () => {
+    const legacy = createSeedState();
+    legacy.rooms = [
+      {
+        id: 'r-hall',
+        name: '大横厅（客厅影音 + 后方电竞区）',
+        area: '51.4㎡',
+        where: '南面中左 · 面宽 6.68m（客厅 39.2㎡ + 原南次卧 12.2㎡）',
+        summary: '旧版合并横厅',
+        points: [],
+        avoid: [],
+        mapBoxes: [
+          { x: 36.2, y: 31.2, w: 18.2, h: 48.5 },
+          { x: 23, y: 55.2, w: 13.5, h: 24.5 },
+        ],
+      },
+      { id: 'r-corner', name: '北边最亮双面采光房（卧室 + 书房）', area: '10.7㎡', where: '东北', summary: '旧版', points: [], avoid: [] },
+      { id: 'r-gym', name: '健身房', area: '10.4㎡', where: '西北', summary: '旧版', points: [], avoid: [] },
+      { id: 'r-master', name: '主卧', area: '19.2㎡', where: '东南', summary: '旧版', points: [], avoid: [] },
+    ];
+    const first = applyLatestLayoutDecisions(legacy);
+    expect(first.changed).toBe(true);
+    const living = first.state.rooms.find((r) => r.id === 'r-hall')!;
+    const bedD = first.state.rooms.find((r) => r.id === 'r-bedroom-d')!;
+    expect(living.mapBoxes).toEqual([{ x: 36.2, y: 31.2, w: 18.2, h: 48.5 }]);
+    expect(bedD).toBeTruthy();
+    expect(bedD.summary).toContain('紧贴沙发靠背平行放置');
+    expect(bedD.mapBoxes).toEqual([{ x: 23, y: 55.2, w: 13.5, h: 24.5 }]);
+    expect(applyLatestLayoutDecisions(first.state).changed).toBe(false);
+  });
 });
 
 describe('交互式 3D 户型模型数据与意向效果图画廊（1 全宽主图 + 2 独立房图）', () => {
