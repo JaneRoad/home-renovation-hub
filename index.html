@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-E8bT9PA36/tIhGGAU6vRhy6HAdpSHjCIuupvrnZMUDw='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lw9JsjhU7+UeJe3/u9Gix4aBUu6Z1MOEnKm2FY3o9XU='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#FAF8F5">
@@ -159,7 +159,29 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
 .lb-prev{left:12px;top:50%;margin-top:-21px}
 .lb-next{right:12px;top:50%;margin-top:-21px}
 .lb-count{position:absolute;top:18px;left:18px;color:#A59E95;font-size:12px}
-@media(max-width:960px){.toc{display:none}main{padding:18px 16px 56px}.btn .lg{display:none}.swatches{grid-template-columns:repeat(3,1fr)}}
+/* 3D 交互户型与 2×2 意向效果图 */
+.fp3d{border:1px solid var(--sand);border-radius:12px;background:#fff;overflow:hidden;box-shadow:var(--shadow)}
+.fp3d-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:var(--linen);border-bottom:1px solid var(--sand)}
+.fp3d-seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--sand);border-radius:8px;padding:2px;gap:2px}
+.fp3d-seg button{border:0;background:transparent;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:500;color:var(--mute)}
+.fp3d-seg button.on{background:var(--ink);color:var(--paper)}
+.fp3d-views{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 14px;background:var(--paper);border-bottom:1px solid var(--sand)}
+.fp3d-vbtn{border:1px solid var(--sand);background:#fff;border-radius:6px;padding:4px 10px;font-size:12px;color:var(--soft)}
+.fp3d-vbtn.on{border-color:var(--walnut);background:var(--walnut-wash);color:var(--walnut-deep);font-weight:600}
+.fp3d-stage{position:relative;height:440px;width:100%;background:var(--paper)}
+.fp3d-stage canvas{display:block;width:100%;height:100%}
+.fp3d-info{padding:10px 14px;background:var(--tint-warm);border-top:1px solid var(--sand);font-size:12.5px;color:var(--soft)}
+.fp3d-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:8px 14px;background:#fff;border-top:1px solid var(--sand);font-size:11.5px;color:var(--mute)}
+.renders-grid{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:680px){.renders-grid{grid-template-columns:1fr 1fr}.render-card.featured{grid-column:1 / -1}}
+.render-card{border:1px solid var(--sand);border-radius:12px;background:#fff;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.render-btn{position:relative;border:0;padding:0;background:var(--linen);aspect-ratio:16/9;width:100%;overflow:hidden;cursor:zoom-in}
+.render-btn img{width:100%;height:100%;object-fit:cover}
+.render-tag{position:absolute;left:10px;top:10px;padding:2px 8px;border-radius:6px;background:rgba(31,30,28,.76);color:var(--paper);font-size:11px;font-weight:500}
+.render-cap{padding:12px 14px}
+.render-cap h4{margin:0;font-size:14px;font-weight:600;color:var(--ink)}
+.render-cap p{margin:6px 0 0;font-size:12.5px;line-height:1.6;color:var(--soft)}
+@media(max-width:960px){.toc{display:none}main{padding:18px 16px 56px}.btn .lg{display:none}.swatches{grid-template-columns:repeat(3,1fr)}.fp3d-stage{height:340px}}
 @media print{.bar,.toc,.toc-mask,.toc-drawer{display:none!important}body{background:#fff}main{max-width:none;padding:0}}
 </style>
 </head>
@@ -180,6 +202,1058 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
 <div id="app" class="hidden"></div>
 <noscript><p style="text-align:center;padding:40px;color:#706A62">需要开启 JavaScript 才能查看。</p></noscript>
 <script>
+window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
+  var views = options.views;
+  var rooms = options.rooms;
+  var onSelectRoom = options.onSelectRoom || function () {};
+  var onViewChange = options.onViewChange || function () {};
+
+  var ctx = canvas.getContext('2d');
+  if (!ctx) {
+    return {
+      setView: function () {},
+      setGlassDoor: function () {},
+      zoomBy: function () {},
+      reset: function () {},
+      selectRoom: function () {},
+      destroy: function () {},
+    };
+  }
+
+  var initial = views[0];
+  var state = {
+    yaw: initial.yaw,
+    pitch: initial.pitch,
+    dist: initial.dist,
+    tx: initial.tx,
+    tz: initial.tz,
+    targetYaw: initial.yaw,
+    targetPitch: initial.pitch,
+    targetDist: initial.dist,
+    targetTx: initial.tx,
+    targetTz: initial.tz,
+    glassDoor: !!options.initialGlassDoor,
+    doorProgress: options.initialGlassDoor ? 1 : 0,
+    hoveredRoom: null,
+    selectedRoom: null,
+    activeView: initial.id,
+  };
+
+  var dragging = false;
+  var pointerMoved = false;
+  var lastX = 0;
+  var lastY = 0;
+  var pinchDist = 0;
+  var rafId = 0;
+  var destroyed = false;
+  var labelHitBoxes = [];
+  var floorHitPolys = [];
+
+  function parseHex(hex) {
+    var h = hex.replace('#', '');
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  function shadeHex(hex, factor, alpha) {
+    var rgb = parseHex(hex);
+    var r = Math.max(0, Math.min(255, Math.round(rgb[0] * factor)));
+    var g = Math.max(0, Math.min(255, Math.round(rgb[1] * factor)));
+    var b = Math.max(0, Math.min(255, Math.round(rgb[2] * factor)));
+    return alpha === undefined || alpha >= 1 ? 'rgb(' + r + ',' + g + ',' + b + ')' : 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+  }
+
+  function rrect(c, x, y, w, h, r) {
+    if (typeof c.roundRect === 'function') {
+      c.roundRect(x, y, w, h, r);
+      return;
+    }
+    var rr = Math.min(r, w * 0.5, h * 0.5);
+    c.moveTo(x + rr, y);
+    c.arcTo(x + w, y, x + w, y + h, rr);
+    c.arcTo(x + w, y + h, x, y + h, rr);
+    c.arcTo(x, y + h, x, y, rr);
+    c.arcTo(x, y, x + w, y, rr);
+    c.closePath();
+  }
+
+  var sunLen = Math.hypot(-0.42, 0.82, 0.39);
+  var SUN = [-0.42 / sunLen, 0.82 / sunLen, 0.39 / sunLen];
+
+  function buildCamera(w, h) {
+    var cosP = Math.cos(state.pitch);
+    var sinP = Math.sin(state.pitch);
+    var sinY = Math.sin(state.yaw);
+    var cosY = Math.cos(state.yaw);
+    var cx = state.tx + state.dist * cosP * sinY;
+    var cy = 0.4 + state.dist * sinP;
+    var cz = state.tz + state.dist * cosP * cosY;
+
+    var fx = state.tx - cx;
+    var fy = 0.35 - cy;
+    var fz = state.tz - cz;
+    var fl = Math.hypot(fx, fy, fz) || 1;
+    fx /= fl; fy /= fl; fz /= fl;
+
+    var rx = -fz;
+    var ry = 0;
+    var rz = fx;
+    var rl = Math.hypot(rx, rz) || 1;
+    rx /= rl; rz /= rl;
+
+    var ux = ry * fz - rz * fy;
+    var uy = rz * fx - rx * fz;
+    var uz = rx * fy - ry * fx;
+
+    var focal = Math.min(w, h) * 1.18;
+    return {
+      cx: cx, cy: cy, cz: cz,
+      fx: fx, fy: fy, fz: fz,
+      rx: rx, ry: ry, rz: rz,
+      ux: ux, uy: uy, uz: uz,
+      focal: focal,
+      hw: w * 0.5,
+      hh: h * 0.52,
+    };
+  }
+
+  function project(cam, x, y, z) {
+    var dx = x - cam.cx;
+    var dy = y - cam.cy;
+    var dz = z - cam.cz;
+    var vz = dx * cam.fx + dy * cam.fy + dz * cam.fz;
+    if (vz < 0.35) return null;
+    var vx = dx * cam.rx + dy * cam.ry + dz * cam.rz;
+    var vy = dx * cam.ux + dy * cam.uy + dz * cam.uz;
+    var s = cam.focal / vz;
+    return { x: cam.hw + vx * s, y: cam.hh - vy * s, depth: vz };
+  }
+
+  function pushSegmentedWall(boxes, x0, z0, x1, z1, y0, y1, color, stroke) {
+    var dx = x1 - x0;
+    var dz = z1 - z0;
+    var len = Math.max(Math.abs(dx), Math.abs(dz));
+    var steps = Math.max(1, Math.ceil(len / 2.2));
+    for (var i = 0; i < steps; i++) {
+      var t0 = i / steps;
+      var t1 = (i + 1) / steps;
+      var bx0 = Math.abs(dx) >= Math.abs(dz) ? x0 + dx * t0 : x0;
+      var bx1 = Math.abs(dx) >= Math.abs(dz) ? x0 + dx * t1 : x1;
+      var bz0 = Math.abs(dz) > Math.abs(dx) ? z0 + dz * t0 : z0;
+      var bz1 = Math.abs(dz) > Math.abs(dx) ? z0 + dz * t1 : z1;
+      boxes.push({
+        x0: Math.min(bx0, bx1),
+        y0: y0,
+        z0: Math.min(bz0, bz1),
+        x1: Math.max(bx0, bx1),
+        y1: y1,
+        z1: Math.max(bz0, bz1),
+        color: color,
+        topColor: '#FFFFFF',
+        stroke: stroke || 'rgba(62,59,55,0.22)',
+        alpha: 1,
+      });
+    }
+  }
+
+  function pushBox(boxes, x0, y0, z0, x1, y1, z1, color, opts) {
+    var o = opts || {};
+    boxes.push({
+      x0: x0, y0: y0, z0: z0,
+      x1: x1, y1: y1, z1: z1,
+      color: color,
+      topColor: o.topColor || null,
+      stroke: o.stroke !== undefined ? o.stroke : 'rgba(46,43,39,0.24)',
+      alpha: o.alpha !== undefined ? o.alpha : 1,
+      glass: !!o.glass,
+      dashed: !!o.dashed,
+      bias: o.bias || 0,
+    });
+  }
+
+  function buildScene() {
+    var WALL_H = 1.46;
+    var EXT_T = 0.16;
+    var WALL_C = '#F5F1EB';
+    var GLASS_C = '#C6DCE6';
+    var SHEER_C = '#FFFDF9';
+    var FRAME_C = '#242220';
+    var WALNUT = '#5D4433';
+    var WALNUT_L = '#7A5D49';
+    var CREAM = '#FAF8F4';
+    var STONE = '#D8D1C7';
+
+    // 1. 房间地面区块（严格还原真实轮廓：中左西墙独立玄关，厨房与公卫 B 紧邻正北墙，6.68m 宽南阳台贯通卧室 D + 客厅）
+    var floors = [
+      // 卧室 A（左上角，10.4㎡）
+      { roomId: 'bedroom-a', x0: 1.13, z0: 0, x1: 4.13, z1: 3.44, color: '#4B4845', grid: 0.6, gridColor: 'rgba(255,255,255,0.07)' },
+      // 厨房（正北墙，6.8㎡）
+      { roomId: 'kitchen', x0: 4.13, z0: 0.72, x1: 6.68, z1: 3.44, color: '#E8E4DC', grid: 0.75, gridColor: 'rgba(62,59,55,0.08)' },
+      // 公卫 B（紧邻厨房右侧，正北墙，4.7㎡）
+      { roomId: 'bath', x0: 6.68, z0: 0.72, x1: 8.43, z1: 3.44, color: '#E5E2DC', grid: 0.6, gridColor: 'rgba(62,59,55,0.09)' },
+      // 卧室 B（右上角东北边套，10.7㎡）
+      { roomId: 'bedroom-b', x0: 8.43, z0: 1.72, x1: 11.56, z1: 5.13, color: '#DFCCB6', grid: 0.55, gridColor: 'rgba(110,83,62,0.12)', plank: true },
+      // 独立玄关（中左西墙，卧室 A 下方、卧室 D 上方，宽约 1.49m）
+      { roomId: 'entry', x0: 1.13, z0: 5.55, x1: 2.85, z1: 7.04, color: '#EBE6DD', grid: 0.75, gridColor: 'rgba(110,83,62,0.09)' },
+      // 客餐厅主区（浅暖灰柔光大砖通铺）
+      { roomId: 'living', x0: 2.85, z0: 3.44, x1: 6.68, z1: 11.57, color: '#EFECE6', grid: 1.2, gridColor: 'rgba(110,83,62,0.07)' },
+      // 东侧北过道（衔接公卫 B 与卧室 B）
+      { roomId: 'living', x0: 6.68, z0: 3.44, x1: 8.43, z1: 5.13, color: '#EFECE6', grid: 1.0, gridColor: 'rgba(110,83,62,0.07)' },
+      // 左下角卧室 D · 沙发背电竞区（12.2㎡，与客厅无缝通铺）
+      { roomId: 'bedroom-d', x0: 0, z0: 7.58, x1: 2.95, z1: 11.57, color: '#EFECE6', grid: 1.2, gridColor: 'rgba(110,83,62,0.07)' },
+      // 封后南阳台（11.6㎡，6.68m × 1.65m，完整贯通卧室 D + 客厅）
+      { roomId: 'living', x0: 0, z0: 11.57, x1: 6.68, z1: 13.22, color: '#EDEAE3', grid: 1.2, gridColor: 'rgba(110,83,62,0.07)' },
+      // 主卫 A（7.0㎡，待复尺深化轮廓）
+      { roomId: 'master', x0: 6.68, z0: 5.13, x1: 10.43, z1: 6.98, color: '#EAE6DF', grid: 0.7, gridColor: 'rgba(110,83,62,0.09)', dashedBorder: true },
+      // 主卧套房 C（19.2㎡，东南转角）
+      { roomId: 'master', x0: 6.68, z0: 6.98, x1: 10.43, z1: 12.10, color: '#E2D0BB', grid: 0.55, gridColor: 'rgba(110,83,62,0.11)', plank: true },
+    ];
+
+    var boxes = [];
+
+    // 紧贴真实轮廓的建筑薄底座（分块贴合凹凸外廓，避免把电梯厅画进室内）
+    pushBox(boxes, 0.96, -0.22, -0.18, 4.28, 0, 3.60, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
+    pushBox(boxes, 4.05, -0.22, 0.54, 8.60, 0, 5.25, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
+    pushBox(boxes, 8.35, -0.22, 1.54, 11.74, 0, 5.30, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
+    pushBox(boxes, 2.70, -0.22, 3.30, 6.84, 0, 7.75, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
+    pushBox(boxes, 0.96, -0.22, 5.38, 3.00, 0, 7.22, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
+    pushBox(boxes, -0.18, -0.22, 7.42, 6.84, 0, 13.40, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
+    pushBox(boxes, 6.54, -0.22, 4.98, 10.60, 0, 12.28, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
+
+    // ---------- 外墙与门窗（严格对齐链家实测尺寸图） ----------
+    // 1) 卧室 A 北外墙（z = 0）& 西外墙（x = 1.13）
+    pushSegmentedWall(boxes, 1.13, 0, 1.90, EXT_T, 0, WALL_H, WALL_C);
+    pushBox(boxes, 1.90, 0, 0, 3.38, 0.42, EXT_T, WALL_C);
+    pushBox(boxes, 1.90, 0.42, 0.04, 3.38, WALL_H - 0.06, 0.12, GLASS_C, { alpha: 0.36, glass: true, stroke: FRAME_C });
+    pushBox(boxes, 2.62, 0.42, 0.03, 2.66, WALL_H - 0.04, 0.13, FRAME_C);
+    pushSegmentedWall(boxes, 3.38, 0, 4.13, EXT_T, 0, WALL_H, WALL_C);
+    pushSegmentedWall(boxes, 1.13, 0, 1.13 + EXT_T, 3.44, 0, WALL_H, WALL_C);
+    pushSegmentedWall(boxes, 4.00, 0, 4.16, 0.84, 0, WALL_H, WALL_C);
+
+    // 2) 厨房与公卫 B 正北外墙（z = 0.72，两者直接紧邻，无入户门）
+    pushSegmentedWall(boxes, 4.13, 0.72, 4.60, 0.72 + EXT_T, 0, WALL_H, WALL_C);
+    pushBox(boxes, 4.60, 0, 0.72, 6.18, 0.55, 0.72 + EXT_T, WALL_C);
+    pushBox(boxes, 4.60, 0.55, 0.76, 6.18, WALL_H - 0.06, 0.84, GLASS_C, { alpha: 0.36, glass: true, stroke: FRAME_C });
+    pushSegmentedWall(boxes, 6.18, 0.72, 7.08, 0.72 + EXT_T, 0, WALL_H, WALL_C);
+    pushBox(boxes, 7.08, 0, 0.72, 7.98, 0.60, 0.72 + EXT_T, WALL_C);
+    pushBox(boxes, 7.08, 0.60, 0.76, 7.98, WALL_H - 0.06, 0.84, GLASS_C, { alpha: 0.44, glass: true, stroke: FRAME_C });
+    pushSegmentedWall(boxes, 7.98, 0.72, 8.43, 0.72 + EXT_T, 0, WALL_H, WALL_C);
+    pushSegmentedWall(boxes, 8.27, 0.72, 8.43, 1.84, 0, WALL_H, WALL_C);
+
+    // 3) 卧室 B 北窗 + 东侧山墙窗（双面采光）
+    pushSegmentedWall(boxes, 8.43, 1.72, 9.20, 1.72 + EXT_T, 0, WALL_H, WALL_C);
+    pushBox(boxes, 9.20, 0, 1.72, 10.76, 0.42, 1.72 + EXT_T, WALL_C);
+    pushBox(boxes, 9.20, 0.42, 1.76, 10.76, WALL_H - 0.06, 1.84, GLASS_C, { alpha: 0.36, glass: true, stroke: FRAME_C });
+    pushBox(boxes, 9.96, 0.42, 1.75, 10.00, WALL_H - 0.04, 1.85, FRAME_C);
+    pushSegmentedWall(boxes, 10.76, 1.72, 11.56, 1.72 + EXT_T, 0, WALL_H, WALL_C);
+    pushSegmentedWall(boxes, 11.40, 1.72, 11.56, 2.52, 0, WALL_H, WALL_C);
+    pushBox(boxes, 11.40, 0, 2.52, 11.56, 0.42, 4.18, WALL_C);
+    pushBox(boxes, 11.44, 0.42, 2.52, 11.52, WALL_H - 0.06, 4.18, GLASS_C, { alpha: 0.36, glass: true, stroke: FRAME_C });
+    pushSegmentedWall(boxes, 11.40, 4.18, 11.56, 5.13, 0, WALL_H, WALL_C);
+    pushSegmentedWall(boxes, 10.43, 4.97, 11.56, 5.13, 0, WALL_H, WALL_C);
+
+    // 4) 主卫 A + 主卧 C 东外墙与南向 L 型转角大飘窗（x = 10.43, z = 12.10）
+    pushSegmentedWall(boxes, 10.27, 5.13, 10.43, 5.62, 0, WALL_H, WALL_C);
+    pushBox(boxes, 10.27, 0, 5.62, 10.43, 0.56, 6.56, WALL_C);
+    pushBox(boxes, 10.31, 0.56, 5.62, 10.39, WALL_H - 0.06, 6.56, GLASS_C, { alpha: 0.44, glass: true, stroke: FRAME_C });
+    pushSegmentedWall(boxes, 10.27, 6.56, 10.43, 10.25, 0, WALL_H, WALL_C);
+    // 主卧南向 L 型转角大飘窗（东段 + 南段 + 飘窗台）
+    pushBox(boxes, 9.90, 0, 10.25, 10.43, 0.46, 12.10, '#EFEAE2', { topColor: '#FAF8F5' });
+    pushBox(boxes, 7.50, 0, 11.55, 10.43, 0.46, 12.10, '#EFEAE2', { topColor: '#FAF8F5' });
+    pushBox(boxes, 10.33, 0.46, 10.25, 10.41, WALL_H - 0.05, 12.06, GLASS_C, { alpha: 0.34, glass: true, stroke: FRAME_C });
+    pushBox(boxes, 7.50, 0.46, 12.00, 10.41, WALL_H - 0.05, 12.08, GLASS_C, { alpha: 0.34, glass: true, stroke: FRAME_C });
+    pushBox(boxes, 10.31, 0.46, 11.98, 10.42, WALL_H - 0.04, 12.09, FRAME_C);
+    pushSegmentedWall(boxes, 6.68, 11.94, 7.50, 12.10, 0, WALL_H, WALL_C);
+
+    // 5) 中左侧西墙：餐厅凹口西墙 + 独立玄关入户门（宽约 1.49m）+ 卧室 D 西实墙
+    pushSegmentedWall(boxes, 1.13, 3.28, 2.95, 3.44, 0, WALL_H, WALL_C);
+    pushSegmentedWall(boxes, 2.80, 3.44, 2.96, 5.65, 0, WALL_H, WALL_C);
+    // 独立玄关北墙、西侧入户防盗门（深胡桃木色）、南墙
+    pushSegmentedWall(boxes, 1.13, 5.45, 2.96, 5.61, 0, WALL_H, WALL_C);
+    pushSegmentedWall(boxes, 1.13, 5.55, 1.29, 5.76, 0, WALL_H, WALL_C);
+    pushBox(boxes, 1.15, 0, 5.76, 1.27, WALL_H - 0.08, 6.82, WALNUT, { topColor: WALNUT_L }); // 西侧入户门
+    pushSegmentedWall(boxes, 1.13, 6.82, 1.29, 7.08, 0, WALL_H, WALL_C);
+    pushSegmentedWall(boxes, 1.13, 6.96, 2.85, 7.10, 0, WALL_H, WALL_C);
+    // 卧室 D 西北转角与整面西实墙（x = 0，z: 7.58 -> 13.22）
+    pushSegmentedWall(boxes, 0, 7.46, 1.29, 7.62, 0, WALL_H, WALL_C);
+    pushSegmentedWall(boxes, 1.13, 7.04, 1.29, 7.62, 0, WALL_H, WALL_C);
+    pushSegmentedWall(boxes, 0, 7.58, EXT_T, 13.22, 0, WALL_H, WALL_C);
+
+    // 6) 封后南阳台（6.68m × 1.65m，x: 0..6.68, z = 13.22）：高透全景大玻璃 + 轻盈白纱帘
+    pushBox(boxes, 0.16, 0, 13.06, 6.68, 0.34, 13.22, '#EFECE6');
+    var winSpan = [0.16, 1.55, 3.40, 5.20, 6.68];
+    for (var wi = 0; wi < winSpan.length - 1; wi++) {
+      pushBox(boxes, winSpan[wi] + 0.03, 0.34, 13.10, winSpan[wi + 1] - 0.03, WALL_H - 0.05, 13.18, GLASS_C, { alpha: 0.25, glass: true, stroke: FRAME_C });
+      pushBox(boxes, winSpan[wi], 0.34, 13.08, winSpan[wi] + 0.045, WALL_H - 0.04, 13.20, FRAME_C);
+    }
+    pushBox(boxes, 6.635, 0.34, 13.08, 6.68, WALL_H - 0.04, 13.20, FRAME_C);
+    pushBox(boxes, 0.16, WALL_H - 0.065, 13.08, 6.68, WALL_H - 0.02, 13.20, FRAME_C);
+    pushSegmentedWall(boxes, 6.56, 11.57, 6.72, 13.22, 0, WALL_H, WALL_C);
+    // 轻盈白纱帘（左右两端柔和垂挂）
+    pushBox(boxes, 0.22, 0.04, 12.90, 0.96, WALL_H - 0.08, 13.02, SHEER_C, { alpha: 0.62, stroke: 'rgba(180,173,164,0.35)' });
+    pushBox(boxes, 5.92, 0.04, 12.90, 6.54, WALL_H - 0.08, 13.02, SHEER_C, { alpha: 0.62, stroke: 'rgba(180,173,164,0.35)' });
+
+    // ---------- 内隔墙 ----------
+    // 卧室 A 与厨房隔墙
+    pushSegmentedWall(boxes, 4.07, 0.16, 4.19, 3.44, 0, WALL_H, WALL_C);
+    // 厨房与公卫 B 隔墙（紧邻正北墙）
+    pushSegmentedWall(boxes, 6.62, 0.84, 6.74, 3.44, 0, WALL_H, WALL_C);
+    // 厨房南侧短墙（留大口朝餐厅）
+    pushSegmentedWall(boxes, 5.95, 3.36, 6.68, 3.48, 0, WALL_H, WALL_C);
+    // 公卫 B 南墙（留西侧门洞）与东墙
+    pushSegmentedWall(boxes, 7.62, 3.36, 8.43, 3.48, 0, WALL_H, WALL_C);
+    pushSegmentedWall(boxes, 8.37, 0.84, 8.49, 3.44, 0, WALL_H, WALL_C);
+    // 主卫 A 北墙（兼卧室 B 南墙）与主卫/主卧隔墙
+    pushSegmentedWall(boxes, 6.68, 5.07, 10.43, 5.19, 0, WALL_H, WALL_C);
+    pushSegmentedWall(boxes, 6.68, 6.92, 7.75, 7.04, 0, WALL_H, WALL_C);
+    pushSegmentedWall(boxes, 8.55, 6.92, 10.27, 7.04, 0, WALL_H, WALL_C);
+    // 主卫/主卧西总隔墙（也是客厅东侧电视墙背墙，留主卧闭合实心门洞）
+    pushSegmentedWall(boxes, 6.62, 5.13, 6.74, 7.12, 0, WALL_H, WALL_C);
+    pushBox(boxes, 6.64, 0, 7.12, 6.72, WALL_H - 0.12, 7.88, '#9A826E', { topColor: '#B39C88' }); // 主卧实心门（不让猫进）
+    pushSegmentedWall(boxes, 6.62, 7.88, 6.74, 11.96, 0, WALL_H, WALL_C);
+
+    // ---------- 可选预留：极窄黑框隐藏轨道移门（默认完全敞开不挡大横厅） ----------
+    var p = state.doorProgress;
+    if (p > 0.02) {
+      pushBox(boxes, 2.94, WALL_H - 0.07, 7.58, 3.01, WALL_H - 0.02, 11.55, FRAME_C);
+      var openZ0 = 7.62;
+      var openZ1 = 11.52;
+      var span = openZ1 - openZ0;
+      var panelW = span / 3 + 0.03;
+      for (var pi = 0; pi < 3; pi++) {
+        var closedStart = openZ0 + pi * (span / 3);
+        var openStart = openZ0 + pi * 0.03;
+        var pz0 = openStart + (closedStart - openStart) * p;
+        var pz1 = pz0 + (0.28 + (panelW - 0.28) * Math.min(1, p * 1.15));
+        var px = 2.91 + pi * 0.032;
+        pushBox(boxes, px, 0.04, pz0, px + 0.026, WALL_H - 0.08, pz1, GLASS_C, { alpha: 0.32 * p + 0.08, glass: true, stroke: FRAME_C });
+        pushBox(boxes, px - 0.005, 0.02, pz0, px + 0.032, WALL_H - 0.07, pz0 + 0.032, FRAME_C);
+        pushBox(boxes, px - 0.005, 0.02, pz1 - 0.032, px + 0.032, WALL_H - 0.07, pz1, FRAME_C);
+        pushBox(boxes, px - 0.005, WALL_H - 0.1, pz0, px + 0.032, WALL_H - 0.07, pz1, FRAME_C);
+        pushBox(boxes, px - 0.005, 0.01, pz0, px + 0.032, 0.04, pz1, FRAME_C);
+      }
+    }
+
+    // ---------- 63.0㎡ 南向大横厅家具（东墙大电视 + 沙发 + 紧贴沙发背后平行长电竞桌 + 西墙通顶收纳柜） ----------
+    // 1) 东墙（x = 6.62 靠主卧侧）：暖白/深胡桃木背景墙 + 嵌入式哑光黑框大电视 + 悬浮深灰/黑色低地台（配 3500K 底灯带）
+    pushBox(boxes, 6.50, 0.02, 8.05, 6.62, WALL_H - 0.04, 11.15, CREAM, { topColor: '#FFFFFF' });
+    pushBox(boxes, 6.47, 0.02, 8.10, 6.54, WALL_H - 0.06, 8.85, WALNUT, { topColor: WALNUT_L });
+    pushBox(boxes, 6.47, 0.02, 10.45, 6.54, WALL_H - 0.06, 11.10, WALNUT, { topColor: WALNUT_L });
+    pushBox(boxes, 6.10, 0.14, 8.15, 6.50, 0.36, 11.05, '#2E2D2B', { topColor: '#3E3C39' });
+    pushBox(boxes, 6.14, 0.11, 8.20, 6.48, 0.14, 11.00, '#F0D9B1', { stroke: 'rgba(240,217,177,0.4)' });
+    pushBox(boxes, 6.44, 0.56, 8.72, 6.51, 1.38, 10.52, '#1B1A18', { topColor: '#2C2A27', stroke: '#141311' });
+
+    // 2) 客厅中轴：低矮宽大意式极简模块大沙发（面向东墙电视）+ 低矮石材茶几 + 地毯
+    pushBox(boxes, 3.25, 0.01, 8.00, 5.85, 0.03, 11.05, '#E4DED5', { stroke: 'rgba(110,83,62,0.12)' });
+    pushBox(boxes, 3.04, 0.04, 8.18, 4.06, 0.42, 10.82, '#C7BEB2', { topColor: '#D5CDC2' });
+    pushBox(boxes, 3.02, 0.04, 8.18, 3.32, 0.80, 10.82, '#B9AFA2', { topColor: '#C7BEB2' });
+    pushBox(boxes, 3.04, 0.42, 8.18, 4.02, 0.62, 8.42, '#BCB2A5');
+    pushBox(boxes, 3.04, 0.42, 10.58, 4.02, 0.62, 10.82, '#BCB2A5');
+    pushBox(boxes, 4.66, 0.04, 8.90, 5.48, 0.32, 10.10, '#66625D', { topColor: '#7B7670' });
+
+    // 3) 紧贴沙发靠背平行放置的 2.5m 超长深胡桃木电竞桌 + 双显示器 + 两把黑色人体工学椅（面朝东）
+    pushBox(boxes, 2.16, 0.68, 8.24, 3.00, 0.76, 10.76, WALNUT, { topColor: WALNUT_L });
+    pushBox(boxes, 2.22, 0.02, 8.30, 2.94, 0.68, 8.40, '#3C2D22');
+    pushBox(boxes, 2.22, 0.02, 10.60, 2.94, 0.68, 10.70, '#3C2D22');
+    pushBox(boxes, 2.82, 0.44, 8.40, 2.96, 0.68, 10.60, '#4A3628');
+    pushBox(boxes, 2.76, 0.86, 8.58, 2.82, 1.24, 9.22, '#1D1C1A');
+    pushBox(boxes, 2.76, 0.86, 9.72, 2.82, 1.24, 10.36, '#1D1C1A');
+    pushBox(boxes, 2.74, 0.76, 8.86, 2.84, 0.86, 8.94, FRAME_C);
+    pushBox(boxes, 2.74, 0.76, 10.00, 2.84, 0.86, 10.08, FRAME_C);
+    pushBox(boxes, 1.46, 0.04, 8.66, 1.98, 0.46, 9.16, '#32302E');
+    pushBox(boxes, 1.42, 0.46, 8.68, 1.56, 1.04, 9.14, '#262422');
+    pushBox(boxes, 1.46, 0.04, 9.78, 1.98, 0.46, 10.28, '#32302E');
+    pushBox(boxes, 1.42, 0.46, 9.80, 1.56, 1.04, 10.26, '#262422');
+
+    // 4) 最左侧西墙（x = 0.16..0.70）：整面暖白 + 深胡桃木通顶收纳展示柜（带 3500K 暖光开放格）
+    pushBox(boxes, 0.18, 0.02, 7.72, 0.70, WALL_H - 0.06, 8.88, CREAM, { topColor: '#FFFFFF' });
+    pushBox(boxes, 0.18, 0.02, 8.88, 0.70, 0.62, 10.22, WALNUT, { topColor: WALNUT_L });
+    pushBox(boxes, 0.18, 0.62, 8.88, 0.34, WALL_H - 0.16, 10.22, '#E8CFA6', { stroke: 'rgba(110,83,62,0.35)' });
+    pushBox(boxes, 0.18, 0.96, 8.88, 0.66, 1.01, 10.22, WALNUT, { topColor: WALNUT_L });
+    pushBox(boxes, 0.18, WALL_H - 0.18, 8.88, 0.70, WALL_H - 0.06, 10.22, WALNUT, { topColor: WALNUT_L });
+    pushBox(boxes, 0.18, 0.02, 10.22, 0.70, WALL_H - 0.06, 11.40, CREAM, { topColor: '#FFFFFF' });
+
+    // 5) 餐厅 6 人位岩板胡桃木餐桌 + 餐椅（紧邻北侧厨房与西侧入户玄关）
+    pushBox(boxes, 3.85, 0.7, 4.55, 5.85, 0.78, 5.55, '#F6F3EE', { topColor: '#FFFFFF' });
+    pushBox(boxes, 4.05, 0.02, 4.72, 4.25, 0.7, 5.38, WALNUT);
+    pushBox(boxes, 5.45, 0.02, 4.72, 5.65, 0.7, 5.38, WALNUT);
+    for (var ci = 0; ci < 3; ci++) {
+      var cxChair = 4.02 + ci * 0.64;
+      pushBox(boxes, cxChair, 0.02, 4.15, cxChair + 0.40, 0.46, 4.49, STONE);
+      pushBox(boxes, cxChair, 0.02, 5.61, cxChair + 0.40, 0.46, 5.95, STONE);
+    }
+
+    // 6) 封后南阳台（6.68m 宽）：中右侧哑光黑跑步机朝向东墙大电视 + 左端封闭暖白防晒柜备选（无敞口洗衣机）
+    pushBox(boxes, 0.18, 0.02, 11.70, 0.88, WALL_H - 0.08, 12.82, CREAM, { topColor: '#FFFFFF', stroke: 'rgba(110,83,62,0.28)' });
+    pushBox(boxes, 4.15, 0.01, 11.86, 6.18, 0.04, 12.90, '#3D3B38');
+    pushBox(boxes, 4.32, 0.04, 12.02, 5.96, 0.22, 12.74, '#242321', { topColor: '#353431' });
+    pushBox(boxes, 5.72, 0.22, 12.06, 5.84, 1.15, 12.16, FRAME_C);
+    pushBox(boxes, 5.72, 0.22, 12.62, 5.84, 1.15, 12.72, FRAME_C);
+    pushBox(boxes, 5.64, 1.05, 12.04, 5.96, 1.24, 12.74, '#1C1B19', { topColor: '#383633' });
+
+    // ---------- 独立玄关家具（中左西墙） ----------
+    pushBox(boxes, 1.48, 0.02, 5.62, 2.74, WALL_H - 0.10, 6.04, CREAM, { topColor: '#FFFFFF' }); // 玄关通顶鞋柜
+    pushBox(boxes, 1.56, 0.02, 6.62, 2.52, 0.45, 6.94, WALNUT, { topColor: WALNUT_L }); // 换鞋凳
+
+    // ---------- 右上角卧室 B · 次卧 + 办公桌 ----------
+    pushBox(boxes, 8.60, 0.04, 2.55, 10.52, 0.44, 4.05, '#D4CBC0', { topColor: '#F5F1EB' });
+    pushBox(boxes, 10.34, 0.44, 2.55, 10.52, 0.98, 4.05, '#B8AEA2');
+    pushBox(boxes, 9.88, 0.44, 2.68, 10.28, 0.56, 3.24, '#FFFFFF');
+    pushBox(boxes, 9.88, 0.44, 3.36, 10.28, 0.56, 3.92, '#FFFFFF');
+    pushBox(boxes, 9.85, 0.68, 1.92, 11.20, 0.75, 2.45, WALNUT, { topColor: WALNUT_L }); // 靠北/东双面采光窗办公桌
+    pushBox(boxes, 10.30, 0.75, 1.98, 10.82, 1.14, 2.04, '#1F1E1C');
+    pushBox(boxes, 8.58, 0.02, 4.46, 10.45, WALL_H - 0.08, 4.98, CREAM, { topColor: '#FFFFFF' }); // 通顶无拉手衣柜
+
+    // ---------- 左上角卧室 A · 独立力量健身房（无跑步机） ----------
+    var rx0 = 1.42, rx1 = 2.52, rz0 = 0.42, rz1 = 1.46;
+    pushBox(boxes, rx0, 0.02, rz0, rx0 + 0.09, 1.38, rz0 + 0.09, FRAME_C);
+    pushBox(boxes, rx1 - 0.09, 0.02, rz0, rx1, 1.38, rz0 + 0.09, FRAME_C);
+    pushBox(boxes, rx0, 0.02, rz1 - 0.09, rx0 + 0.09, 1.38, rz1, FRAME_C);
+    pushBox(boxes, rx1 - 0.09, 0.02, rz1 - 0.09, rx1, 1.38, rz1, FRAME_C);
+    pushBox(boxes, rx0, 1.3, rz0, rx1, 1.38, rz0 + 0.09, FRAME_C);
+    pushBox(boxes, rx0, 1.3, rz1 - 0.09, rx1, 1.38, rz1, FRAME_C);
+    pushBox(boxes, rx0, 1.3, rz0, rx0 + 0.09, 1.38, rz1, FRAME_C);
+    pushBox(boxes, rx1 - 0.09, 1.3, rz0, rx1, 1.38, rz1, FRAME_C);
+    pushBox(boxes, rx0 - 0.16, 0.88, rz1 - 0.07, rx1 + 0.16, 0.93, rz1 - 0.02, '#4A4845');
+    pushBox(boxes, 2.75, 0.04, 1.25, 3.65, 0.42, 1.68, '#2B2927', { topColor: '#3C3A37' });
+    pushBox(boxes, 1.34, 0.04, 2.02, 1.78, 0.68, 3.12, '#2F2D2B', { topColor: '#45423F' });
+    pushBox(boxes, 3.98, 0.08, 0.65, 4.05, 1.36, 2.65, '#C8D6DF', { alpha: 0.72, glass: true, stroke: '#EED6AA' });
+
+    // ---------- 右下角主卧套房 19.2㎡ + 主卫 7.0㎡（严守红线，仅轮廓示意） ----------
+    pushBox(boxes, 8.32, 0.04, 8.55, 10.14, 0.46, 10.65, '#D7CFC5', { topColor: '#F7F4EE' });
+    pushBox(boxes, 9.96, 0.46, 8.55, 10.16, 1.02, 10.65, '#B8AEA2');
+    pushBox(boxes, 9.48, 0.46, 8.75, 9.90, 0.58, 9.45, '#FFFFFF');
+    pushBox(boxes, 9.48, 0.46, 9.75, 9.90, 0.58, 10.45, '#FFFFFF');
+    pushBox(boxes, 6.82, 0.02, 7.95, 8.05, 1.08, 9.35, '#EFE8DF', {
+      topColor: '#FAF8F5',
+      alpha: 0.74,
+      stroke: WALNUT,
+      dashed: true,
+    });
+
+    // ---------- 厨房 6.8㎡、公卫 B 4.7㎡（紧邻正北墙） ----------
+    pushBox(boxes, 4.24, 0.02, 0.92, 6.54, 0.84, 1.52, CREAM, { topColor: '#FFFFFF' });
+    pushBox(boxes, 4.24, 0.02, 1.52, 4.86, 0.84, 3.28, CREAM, { topColor: '#FFFFFF' });
+    pushBox(boxes, 5.92, 0.02, 2.38, 6.56, WALL_H - 0.10, 3.16, '#D7D2CA', { topColor: '#EAE6DF' });
+    pushBox(boxes, 6.80, 0.02, 0.94, 7.62, 0.82, 1.46, CREAM, { topColor: '#FFFFFF' });
+    pushBox(boxes, 7.72, 0.02, 0.94, 7.78, WALL_H - 0.14, 2.25, GLASS_C, { alpha: 0.36, glass: true, stroke: FRAME_C });
+
+    return { floors: floors, boxes: boxes };
+  }
+
+  function pointInPoly(px, py, pts) {
+    var inside = false;
+    for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      var xi = pts[i].x, yi = pts[i].y;
+      var xj = pts[j].x, yj = pts[j].y;
+      var intersect = yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi;
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function draw() {
+    var rect = canvas.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var pw = Math.round(rect.width * dpr);
+    var ph = Math.round(rect.height * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var w = rect.width;
+    var h = rect.height;
+
+    var bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#FBF9F6');
+    bg.addColorStop(1, '#F3EEE7');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    var cam = buildCamera(w, h);
+    var scene = buildScene();
+
+    var baseFaces = [];
+    var solidFaces = [];
+    var FACE_DEFS = [
+      { idx: [0, 1, 2, 3], n: [0, 0, -1] },
+      { idx: [4, 5, 6, 7], n: [0, 0, 1] },
+      { idx: [0, 4, 7, 3], n: [-1, 0, 0] },
+      { idx: [1, 2, 6, 5], n: [1, 0, 0] },
+      { idx: [3, 2, 6, 7], n: [0, 1, 0] },
+    ];
+
+    for (var bi = 0; bi < scene.boxes.length; bi++) {
+      var b = scene.boxes[bi];
+      var corners = [
+        [b.x0, b.y0, b.z0], [b.x1, b.y0, b.z0], [b.x1, b.y1, b.z0], [b.x0, b.y1, b.z0],
+        [b.x0, b.y0, b.z1], [b.x1, b.y0, b.z1], [b.x1, b.y1, b.z1], [b.x0, b.y1, b.z1],
+      ];
+      var proj = [];
+      var ok = true;
+      for (var ci = 0; ci < 8; ci++) {
+        var pr = project(cam, corners[ci][0], corners[ci][1], corners[ci][2]);
+        if (!pr) { ok = false; break; }
+        proj.push(pr);
+      }
+      if (!ok) continue;
+
+      for (var fi = 0; fi < FACE_DEFS.length; fi++) {
+        var fd = FACE_DEFS[fi];
+        var fpts = [proj[fd.idx[0]], proj[fd.idx[1]], proj[fd.idx[2]], proj[fd.idx[3]]];
+        var mx = 0, my = 0, mz = 0;
+        for (var k = 0; k < 4; k++) {
+          mx += corners[fd.idx[k]][0];
+          my += corners[fd.idx[k]][1];
+          mz += corners[fd.idx[k]][2];
+        }
+        mx *= 0.25; my *= 0.25; mz *= 0.25;
+        var facing = (cam.cx - mx) * fd.n[0] + (cam.cy - my) * fd.n[1] + (cam.cz - mz) * fd.n[2];
+        if (!b.glass && facing <= 0) continue;
+
+        var diff = Math.max(0, fd.n[0] * SUN[0] + fd.n[1] * SUN[1] + fd.n[2] * SUN[2]);
+        var shade = 0.80 + 0.20 * diff;
+        var baseColor = fd.n[1] === 1 && b.topColor ? b.topColor : b.color;
+        var fill = fd.n[1] === 1 && b.topColor ? shadeHex(baseColor, 0.99, b.alpha) : shadeHex(baseColor, shade, b.alpha);
+        var depth = (fpts[0].depth + fpts[1].depth + fpts[2].depth + fpts[3].depth) * 0.25;
+
+        var faceObj = { pts: fpts, depth: depth, fill: fill, stroke: b.stroke, glass: b.glass, dashed: b.dashed };
+        if (b.bias < 0) baseFaces.push(faceObj);
+        else solidFaces.push(faceObj);
+      }
+    }
+
+    function drawFace(f) {
+      ctx.beginPath();
+      ctx.moveTo(f.pts[0].x, f.pts[0].y);
+      ctx.lineTo(f.pts[1].x, f.pts[1].y);
+      ctx.lineTo(f.pts[2].x, f.pts[2].y);
+      ctx.lineTo(f.pts[3].x, f.pts[3].y);
+      ctx.closePath();
+      ctx.fillStyle = f.fill;
+      ctx.fill();
+      if (f.glass) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(f.pts[0].x * 0.7 + f.pts[1].x * 0.3, f.pts[0].y * 0.7 + f.pts[1].y * 0.3);
+        ctx.lineTo(f.pts[3].x * 0.3 + f.pts[2].x * 0.7, f.pts[3].y * 0.3 + f.pts[2].y * 0.7);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (f.stroke) {
+        ctx.save();
+        if (f.dashed) ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = f.stroke;
+        ctx.lineWidth = f.glass ? 1.1 : 0.75;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    baseFaces.sort(function (a, b) { return b.depth - a.depth; });
+    for (var i = 0; i < baseFaces.length; i++) drawFace(baseFaces[i]);
+
+    floorHitPolys = [];
+    for (var fli = 0; fli < scene.floors.length; fli++) {
+      var fl = scene.floors[fli];
+      var p0 = project(cam, fl.x0, 0.005, fl.z0);
+      var p1 = project(cam, fl.x1, 0.005, fl.z0);
+      var p2 = project(cam, fl.x1, 0.005, fl.z1);
+      var p3 = project(cam, fl.x0, 0.005, fl.z1);
+      if (!p0 || !p1 || !p2 || !p3) continue;
+      var poly = [p0, p1, p2, p3];
+      floorHitPolys.push({ roomId: fl.roomId, pts: poly });
+
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
+      ctx.closePath();
+      ctx.fillStyle = fl.color;
+      ctx.fill();
+
+      var isActive = state.selectedRoom === fl.roomId || state.hoveredRoom === fl.roomId;
+      if (isActive) {
+        ctx.fillStyle = state.selectedRoom === fl.roomId ? 'rgba(110,83,62,0.14)' : 'rgba(110,83,62,0.08)';
+        ctx.fill();
+      }
+
+      if (fl.grid) {
+        ctx.save();
+        ctx.strokeStyle = fl.gridColor;
+        ctx.lineWidth = 0.65;
+        for (var gx = fl.x0 + fl.grid; gx < fl.x1 - 0.05; gx += fl.grid) {
+          var ga = project(cam, gx, 0.008, fl.z0);
+          var gb = project(cam, gx, 0.008, fl.z1);
+          if (ga && gb) { ctx.beginPath(); ctx.moveTo(ga.x, ga.y); ctx.lineTo(gb.x, gb.y); ctx.stroke(); }
+        }
+        if (!fl.plank) {
+          for (var gz = fl.z0 + fl.grid; gz < fl.z1 - 0.05; gz += fl.grid) {
+            var gc = project(cam, fl.x0, 0.008, gz);
+            var gd = project(cam, fl.x1, 0.008, gz);
+            if (gc && gd) { ctx.beginPath(); ctx.moveTo(gc.x, gc.y); ctx.lineTo(gd.x, gd.y); ctx.stroke(); }
+          }
+        }
+        ctx.restore();
+      }
+
+      if (fl.dashedBorder) {
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = 'rgba(110,83,62,0.55)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    solidFaces.sort(function (a, b) { return b.depth - a.depth; });
+    for (var sfi = 0; sfi < solidFaces.length; sfi++) drawFace(solidFaces[sfi]);
+
+    // Step D: 带防重叠避让的中文空间标注与关键细节微标
+    labelHitBoxes = [];
+    ctx.textBaseline = 'middle';
+    var placed = [];
+    function resolveCollision(box) {
+      var bw = box.x1 - box.x0;
+      var bh = box.y1 - box.y0;
+      var minX = 10, maxX = Math.max(10, w - 68 - bw);
+      var minY = 46, maxY = Math.max(46, h - 14 - bh);
+
+      function clampBox(x0, y0) {
+        var cx0 = Math.max(minX, Math.min(maxX, x0));
+        var cy0 = Math.max(minY, Math.min(maxY, y0));
+        return { x0: cx0, y0: cy0, x1: cx0 + bw, y1: cy0 + bh };
+      }
+
+      function overlapsAny(cand) {
+        for (var pi = 0; pi < placed.length; pi++) {
+          var o = placed[pi];
+          var ox = Math.min(cand.x1, o.x1) - Math.max(cand.x0, o.x0);
+          var oy = Math.min(cand.y1, o.y1) - Math.max(cand.y0, o.y0);
+          if (ox > -6 && oy > -5) return true;
+        }
+        return false;
+      }
+
+      var base = clampBox(box.x0, box.y0);
+      if (!overlapsAny(base)) {
+        placed.push(base);
+        return base;
+      }
+
+      var best = null;
+      var bestScore = Infinity;
+      var dySteps = [0, -24, 24, -48, 48, -72, 72, -96, 96];
+      var dxSteps = [0, -34, 34, -68, 68, -104, 104, -140, 140];
+      for (var di = 0; di < dySteps.length; di++) {
+        for (var xi = 0; xi < dxSteps.length; xi++) {
+          var cand = clampBox(base.x0 + dxSteps[xi], base.y0 + dySteps[di]);
+          if (!overlapsAny(cand)) {
+            var distSq = (cand.x0 - base.x0) * (cand.x0 - base.x0) + (cand.y0 - base.y0) * (cand.y0 - base.y0) * 1.15;
+            if (distSq < bestScore) {
+              bestScore = distSq;
+              best = cand;
+            }
+          }
+        }
+      }
+
+      var chosen = best || base;
+      placed.push(chosen);
+      return chosen;
+    }
+
+    var roomCards = [];
+    for (var ri = 0; ri < rooms.length; ri++) {
+      var rm = rooms[ri];
+      var rp = project(cam, rm.cx, 1.52, rm.cz);
+      if (!rp) continue;
+      ctx.font = '600 11px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
+      var titleW = ctx.measureText(rm.label).width;
+      ctx.font = '500 9.5px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
+      var areaW = ctx.measureText(rm.area).width;
+      var padX = 7;
+      var pillW = titleW + areaW + padX * 2 + 6;
+      var pillH = 21;
+      var box = resolveCollision({
+        x0: rp.x - pillW * 0.5,
+        y0: rp.y - pillH * 0.5,
+        x1: rp.x + pillW * 0.5,
+        y1: rp.y + pillH * 0.5,
+      });
+      roomCards.push({ rm: rm, anchor: rp, box: box, titleW: titleW, padX: padX });
+    }
+
+    var microTags = [
+      { text: '沙发背长电竞桌', x: 2.58, y: 1.04, z: 8.05, accent: true },
+      { text: '西墙通顶收纳柜', x: 0.44, y: 1.48, z: 9.65, accent: false },
+      { text: '东墙嵌入大电视', x: 6.45, y: 1.42, z: 7.75, accent: false },
+      { text: '靠窗跑步机', x: 5.15, y: 1.28, z: 12.38, accent: false },
+      { text: '更衣室+梳妆台', x: 7.45, y: 1.12, z: 8.65, accent: true },
+      { text: '主卫 7.0㎡（待复尺）', x: 8.55, y: 0.35, z: 6.05, accent: true },
+    ];
+    var microCards = [];
+    for (var mi = 0; mi < microTags.length; mi++) {
+      var mt = microTags[mi];
+      var mp = project(cam, mt.x, mt.y, mt.z);
+      if (!mp) continue;
+      ctx.font = '500 10px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
+      var tw = ctx.measureText(mt.text).width + 10;
+      var th = 17;
+      var mbox = resolveCollision({
+        x0: mp.x - tw * 0.5,
+        y0: mp.y - th * 0.5,
+        x1: mp.x + tw * 0.5,
+        y1: mp.y + th * 0.5,
+      });
+      microCards.push({ mt: mt, anchor: mp, box: mbox });
+    }
+
+    for (var mci = 0; mci < microCards.length; mci++) {
+      var mc = microCards[mci];
+      var mb = mc.box;
+      var mcx = (mb.x0 + mb.x1) * 0.5;
+      var mcy = (mb.y0 + mb.y1) * 0.5;
+      if (Math.hypot(mcx - mc.anchor.x, mcy - mc.anchor.y) > 12) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(110,83,62,0.35)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(mc.anchor.x, mc.anchor.y);
+        ctx.lineTo(mcx, mcy);
+        ctx.stroke();
+        ctx.fillStyle = '#6E533E';
+        ctx.beginPath();
+        ctx.arc(mc.anchor.x, mc.anchor.y, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.fillStyle = mc.mt.accent ? 'rgba(242,236,228,0.95)' : 'rgba(255,255,255,0.92)';
+      ctx.strokeStyle = mc.mt.accent ? 'rgba(110,83,62,0.58)' : 'rgba(165,158,149,0.58)';
+      ctx.lineWidth = 0.8;
+      if (mc.mt.accent && mc.mt.text.indexOf('电竞') === -1) ctx.setLineDash([3, 2]);
+      ctx.beginPath();
+      rrect(ctx, mb.x0, mb.y0, mb.x1 - mb.x0, mb.y1 - mb.y0, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = '500 10px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
+      ctx.fillStyle = mc.mt.accent ? '#4F3A2A' : '#3E3B37';
+      ctx.textAlign = 'center';
+      ctx.fillText(mc.mt.text, mcx, mcy + 0.5);
+      ctx.restore();
+    }
+
+    for (var rci = 0; rci < roomCards.length; rci++) {
+      var rc = roomCards[rci];
+      var rb = rc.box;
+      var rcx = (rb.x0 + rb.x1) * 0.5;
+      var rcy = (rb.y0 + rb.y1) * 0.5;
+      var active = state.selectedRoom === rc.rm.id || state.hoveredRoom === rc.rm.id;
+      labelHitBoxes.push({ roomId: rc.rm.id, x0: rb.x0, y0: rb.y0, x1: rb.x1, y1: rb.y1 });
+
+      if (Math.hypot(rcx - rc.anchor.x, rcy - rc.anchor.y) > 16) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(110,83,62,0.32)';
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(rc.anchor.x, rc.anchor.y);
+        ctx.lineTo(rcx, rcy);
+        ctx.stroke();
+        ctx.fillStyle = '#6E533E';
+        ctx.beginPath();
+        ctx.arc(rc.anchor.x, rc.anchor.y, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.fillStyle = active ? '#1F1E1C' : 'rgba(250,248,245,0.96)';
+      ctx.strokeStyle = active ? '#1F1E1C' : rc.rm.id === 'master' ? 'rgba(110,83,62,0.58)' : 'rgba(206,198,187,0.95)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      rrect(ctx, rb.x0, rb.y0, rb.x1 - rb.x0, rb.y1 - rb.y0, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.font = '600 11px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
+      ctx.fillStyle = active ? '#FAF8F5' : '#1F1E1C';
+      ctx.fillText(rc.rm.label, rb.x0 + rc.padX, rcy + 0.5);
+
+      ctx.font = '500 9.5px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
+      ctx.fillStyle = active ? '#EED6AA' : '#6E533E';
+      ctx.fillText(rc.rm.area, rb.x0 + rc.padX + rc.titleW + 5, rcy + 0.5);
+      ctx.restore();
+    }
+
+    // 指北针（上北下南左西右东）
+    var compX = w - 34;
+    var compY = 34;
+    ctx.save();
+    ctx.translate(compX, compY);
+    ctx.beginPath();
+    ctx.arc(0, 0, 18, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.strokeStyle = '#E7E2DA';
+    ctx.lineWidth = 1;
+    ctx.fill();
+    ctx.stroke();
+    ctx.rotate(-state.yaw);
+    ctx.beginPath();
+    ctx.moveTo(0, -11); ctx.lineTo(4, 2); ctx.lineTo(0, -1); ctx.lineTo(-4, 2);
+    ctx.closePath();
+    ctx.fillStyle = '#6E533E';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0, 11); ctx.lineTo(3.5, 2); ctx.lineTo(-3.5, 2);
+    ctx.closePath();
+    ctx.fillStyle = '#D6CFC6';
+    ctx.fill();
+    ctx.rotate(state.yaw);
+    ctx.font = '600 9.5px system-ui,sans-serif';
+    ctx.fillStyle = '#4F3A2A';
+    ctx.textAlign = 'center';
+    ctx.fillText('北 N', 0, 27);
+    ctx.restore();
+
+    var modeBadge = state.glassDoor
+      ? '可选预留预览：极窄黑框隐藏轨道移门（闭合态）'
+      : '默认完全敞开：63.0㎡ 南向大横厅 · 沙发背后平行长电竞桌';
+    ctx.save();
+    ctx.font = '500 11px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
+    var mbW = ctx.measureText(modeBadge).width + 18;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.strokeStyle = '#E7E2DA';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    rrect(ctx, 14, 14, mbW, 24, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = state.glassDoor ? '#1F1E1C' : '#6E533E';
+    ctx.textAlign = 'left';
+    ctx.fillText(modeBadge, 23, 26.5);
+    ctx.restore();
+  }
+
+  function step() {
+    if (destroyed) return;
+    rafId = 0;
+    var k = 0.16;
+    var targetDoor = state.glassDoor ? 1 : 0;
+    var diff =
+      Math.abs(state.yaw - state.targetYaw) +
+      Math.abs(state.pitch - state.targetPitch) +
+      Math.abs(state.dist - state.targetDist) +
+      Math.abs(state.tx - state.targetTx) +
+      Math.abs(state.tz - state.targetTz) +
+      Math.abs(state.doorProgress - targetDoor);
+
+    if (diff > 0.002) {
+      state.yaw += (state.targetYaw - state.yaw) * k;
+      state.pitch += (state.targetPitch - state.pitch) * k;
+      state.dist += (state.targetDist - state.dist) * k;
+      state.tx += (state.targetTx - state.tx) * k;
+      state.tz += (state.targetTz - state.tz) * k;
+      state.doorProgress += (targetDoor - state.doorProgress) * 0.18;
+      draw();
+      rafId = requestAnimationFrame(step);
+    } else {
+      state.yaw = state.targetYaw;
+      state.pitch = state.targetPitch;
+      state.dist = state.targetDist;
+      state.tx = state.targetTx;
+      state.tz = state.targetTz;
+      state.doorProgress = targetDoor;
+      draw();
+    }
+  }
+
+  function schedule() {
+    if (!destroyed && !rafId) rafId = requestAnimationFrame(step);
+  }
+
+  function hitTest(clientX, clientY) {
+    var r = canvas.getBoundingClientRect();
+    var x = clientX - r.left;
+    var y = clientY - r.top;
+    for (var i = labelHitBoxes.length - 1; i >= 0; i--) {
+      var b = labelHitBoxes[i];
+      if (x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1) return b.roomId;
+    }
+    for (var j = floorHitPolys.length - 1; j >= 0; j--) {
+      if (pointInPoly(x, y, floorHitPolys[j].pts)) return floorHitPolys[j].roomId;
+    }
+    return null;
+  }
+
+  function onPointerDown(e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    dragging = true;
+    pointerMoved = false;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    canvas.style.cursor = 'grabbing';
+    if (canvas.setPointerCapture && e.pointerId !== undefined) {
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+  }
+
+  function onPointerMove(e) {
+    if (dragging) {
+      var dx = e.clientX - lastX;
+      var dy = e.clientY - lastY;
+      if (Math.abs(dx) + Math.abs(dy) > 2) pointerMoved = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      state.targetYaw -= dx * 0.008;
+      state.targetPitch = Math.max(0.28, Math.min(1.36, state.targetPitch + dy * 0.0065));
+      state.yaw = state.targetYaw;
+      state.pitch = state.targetPitch;
+      if (state.activeView !== null) {
+        state.activeView = null;
+        onViewChange(null);
+      }
+      draw();
+      return;
+    }
+    var hit = hitTest(e.clientX, e.clientY);
+    if (hit !== state.hoveredRoom) {
+      state.hoveredRoom = hit;
+      canvas.style.cursor = hit ? 'pointer' : 'grab';
+      draw();
+    }
+  }
+
+  function onPointerUp(e) {
+    if (!dragging) return;
+    dragging = false;
+    canvas.style.cursor = state.hoveredRoom ? 'pointer' : 'grab';
+    if (!pointerMoved) {
+      var hit = hitTest(e.clientX, e.clientY);
+      state.selectedRoom = hit === state.selectedRoom ? null : hit;
+      onSelectRoom(state.selectedRoom);
+      draw();
+    }
+  }
+
+  function onWheel(e) {
+    e.preventDefault();
+    var factor = e.deltaY > 0 ? 1.08 : 0.92;
+    state.targetDist = Math.max(7.2, Math.min(28, state.targetDist * factor));
+    schedule();
+  }
+
+  function onTouchStart(e) {
+    if (e.touches.length === 2) {
+      dragging = false;
+      pinchDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY,
+      );
+    }
+  }
+  function onTouchMove(e) {
+    if (e.touches.length === 2 && pinchDist > 0) {
+      e.preventDefault();
+      var next = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY,
+      );
+      if (next > 0) {
+        state.targetDist = Math.max(7.2, Math.min(28, state.targetDist * (pinchDist / next)));
+        pinchDist = next;
+        schedule();
+      }
+    }
+  }
+  function onTouchEnd() { pinchDist = 0; }
+  function onResize() { draw(); }
+
+  canvas.style.cursor = 'grab';
+  canvas.style.touchAction = 'none';
+  canvas.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  canvas.addEventListener('wheel', onWheel, { passive: false });
+  canvas.addEventListener('touchstart', onTouchStart, { passive: true });
+  canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+  canvas.addEventListener('touchend', onTouchEnd);
+  window.addEventListener('resize', onResize);
+
+  draw();
+
+  return {
+    setView: function (viewId) {
+      var v = views.find(function (x) { return x.id === viewId; }) || views[0];
+      state.targetYaw = v.yaw;
+      state.targetPitch = v.pitch;
+      state.targetDist = v.dist;
+      state.targetTx = v.tx;
+      state.targetTz = v.tz;
+      state.activeView = v.id;
+      onViewChange(v.id);
+      if (v.id === 'master') {
+        state.selectedRoom = 'master';
+        onSelectRoom('master');
+      } else if (v.id === 'esports') {
+        state.selectedRoom = 'bedroom-d';
+        onSelectRoom('bedroom-d');
+      } else if (v.id === 'study') {
+        state.selectedRoom = 'bedroom-b';
+        onSelectRoom('bedroom-b');
+      } else if (v.id === 'gym') {
+        state.selectedRoom = 'bedroom-a';
+        onSelectRoom('bedroom-a');
+      } else if (v.id === 'great-hall') {
+        state.selectedRoom = 'bedroom-d';
+        onSelectRoom('bedroom-d');
+      } else if (v.id === 'overview') {
+        state.selectedRoom = null;
+        onSelectRoom(null);
+      }
+      schedule();
+    },
+    setGlassDoor: function (closed, instant) {
+      state.glassDoor = !!closed;
+      if (instant) {
+        state.doorProgress = state.glassDoor ? 1 : 0;
+        draw();
+      } else {
+        schedule();
+      }
+    },
+    zoomBy: function (factor) {
+      state.targetDist = Math.max(7.2, Math.min(28, state.targetDist * factor));
+      schedule();
+    },
+    reset: function () {
+      this.setView(views[0].id);
+    },
+    selectRoom: function (roomId) {
+      state.selectedRoom = roomId;
+      onSelectRoom(roomId);
+      draw();
+    },
+    destroy: function () {
+      destroyed = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('wheel', onWheel);
+      canvas.removeEventListener('touchstart', onTouchStart);
+      canvas.removeEventListener('touchmove', onTouchMove);
+      canvas.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('resize', onResize);
+    },
+  };
+};
 (function clientApp() {
   'use strict';
   var PAYLOAD_URL = './payload.enc.json';
@@ -193,6 +1267,7 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
   var msg = document.getElementById('lock-msg');
   var envelopePromise = null;
   var data = null;
+  var fp3dCtrl = null;
 
   var HOUSE_FIELDS = [
     ['area', '面积'], ['layout', '格局'], ['floor', '楼层'], ['handover', '交付现状'], ['household', '常住成员'],
@@ -206,9 +1281,9 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
     { id: 'sec-house', label: '一、房屋介绍', children: [{ id: 'sec-plans', label: '1. 户型平面图与尺寸' }, { id: 'sec-site', label: '2. 毛坯实拍与验房要点' }] },
     { id: 'sec-basics', label: '二、装修基本情况', children: [{ id: 'sec-property', label: '3. 房屋属性与用途' }, { id: 'sec-schedule', label: '4. 时间节点与当前阶段' }, { id: 'sec-budget', label: '5. 总预算与机电硬口径' }, { id: 'sec-rules', label: '6. 改造底线与预算优先级' }] },
     { id: 'sec-people', label: '三、居住人口与生活画像', children: [{ id: 'sec-members', label: '7. 常驻成员' }, { id: 'sec-occupancy', label: '8. 未来用房动态考虑' }] },
-    { id: 'sec-layout', label: '四、全屋功能布局', children: [{ id: 'sec-habits', label: '9. 高频生活诉求' }, { id: 'sec-zones', label: '10. 各空间功能定位' }, { id: 'sec-rooms', label: '11. 各空间功能与避坑对照表' }] },
-    { id: 'sec-style', label: '五、风格、材质与软装诉求', children: [{ id: 'sec-preferences', label: '12. 偏好勾选卡' }, { id: 'sec-references', label: '13. 落地实景参考' }] },
-    { id: 'sec-appendix', label: '六、附录：进展与资料', children: [{ id: 'sec-todos', label: '14. 验房与筹备待办清单' }, { id: 'sec-files', label: '15. 图纸与资料柜' }] },
+    { id: 'sec-layout', label: '四、全屋功能布局', children: [{ id: 'sec-model-3d', label: '9. 交互式 3D 户型示意模型' }, { id: 'sec-habits', label: '10. 高频生活诉求' }, { id: 'sec-zones', label: '11. 各空间功能定位' }, { id: 'sec-rooms', label: '12. 各空间功能与避坑对照表' }] },
+    { id: 'sec-style', label: '五、风格、材质与软装诉求', children: [{ id: 'sec-preferences', label: '13. 偏好勾选卡' }, { id: 'sec-renders', label: '14. 空间意向效果图' }, { id: 'sec-references', label: '15. 落地实景参考' }] },
+    { id: 'sec-appendix', label: '六、附录：进展与资料', children: [{ id: 'sec-todos', label: '16. 验房与筹备待办清单' }, { id: 'sec-files', label: '17. 图纸与资料柜' }] },
   ];
 
   function b64ToBytes(s) {
@@ -310,6 +1385,7 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
   function lock() {
     store('del');
     data = null;
+    if (fp3dCtrl) { fp3dCtrl.destroy(); fp3dCtrl = null; }
     closeLightbox();
     document.querySelectorAll('.sheet,.toast,.toc-mask,.toc-drawer').forEach(function (el) { el.remove(); });
     appEl.replaceChildren();
@@ -728,6 +1804,80 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
     ]));
 
     // 四、全屋功能布局
+    if (fp3dCtrl) { fp3dCtrl.destroy(); fp3dCtrl = null; }
+    var model3dBlock = null;
+    var mountModel3d = null;
+    if (d.model3d && Array.isArray(d.model3d.views) && Array.isArray(d.model3d.rooms) && typeof window.__mountFloorPlan3D === 'function') {
+      var mViews = d.model3d.views;
+      var mRooms = d.model3d.rooms;
+      var canvas3d = h('canvas', { 'aria-label': '交互式 3D 户型示意模型（上北下南左西右东）' });
+      var infoBox = h('div', { class: 'fp3d-info' });
+      var btnOpen = h('button', { type: 'button', class: 'on', text: '完全敞开大横厅（沙发背长电竞桌）' });
+      var btnGlass = h('button', { type: 'button', text: '可选预留：极窄黑框隐藏轨道移门（默认敞开）' });
+      var viewBtns = {};
+      function renderInfo(roomId) {
+        var rm = roomId ? mRooms.find(function (x) { return x.id === roomId; }) : null;
+        if (!rm) {
+          infoBox.replaceChildren(document.createTextNode('拖拽 360° 旋转 · 滚轮或按钮缩放 · 点击房间标签查看配置说明（原朝向：上北下南左西右东）'));
+          return;
+        }
+        infoBox.replaceChildren(
+          h('div', null, h('b', { text: rm.label }), h('span', { class: 'room-tag', style: 'margin-left:8px', text: rm.area })),
+          h('div', { style: 'margin-top:4px', text: rm.note }),
+        );
+      }
+      function markView(vid) {
+        Object.keys(viewBtns).forEach(function (k) { viewBtns[k].classList.toggle('on', k === vid); });
+      }
+      renderInfo(null);
+      btnOpen.addEventListener('click', function () {
+        btnOpen.classList.add('on'); btnGlass.classList.remove('on');
+        if (fp3dCtrl) fp3dCtrl.setGlassDoor(false);
+      });
+      btnGlass.addEventListener('click', function () {
+        btnGlass.classList.add('on'); btnOpen.classList.remove('on');
+        if (fp3dCtrl) fp3dCtrl.setGlassDoor(true);
+      });
+      var viewsRow = h('div', { class: 'fp3d-views' },
+        h('span', { style: 'font-size:11.5px;color:var(--mute)', text: '快捷视角：' }),
+        mViews.map(function (v, vi) {
+          var b = h('button', {
+            type: 'button',
+            class: 'fp3d-vbtn' + (vi === 0 ? ' on' : ''),
+            text: v.label,
+            onclick: function () { if (fp3dCtrl) fp3dCtrl.setView(v.id); },
+          });
+          viewBtns[v.id] = b;
+          return b;
+        }));
+      var cleanArea = filled(hs.area) ? hs.area.trim() : '';
+      var footText = cleanArea && cleanArea !== '140㎡'
+        ? '按 ' + cleanArea + ' 实测尺寸比例建模示意，非最终施工图'
+        : '按套内实测尺寸比例建模示意，非最终施工图';
+      model3dBlock = h('div', { class: 'fp3d' },
+        h('div', { class: 'fp3d-bar' },
+          h('div', { class: 'fp3d-seg' }, btnOpen, btnGlass),
+          h('div', { style: 'display:flex;gap:6px' },
+            h('button', { class: 'btn', type: 'button', text: '放大 +', onclick: function () { if (fp3dCtrl) fp3dCtrl.zoomBy(0.86); } }),
+            h('button', { class: 'btn', type: 'button', text: '缩小 −', onclick: function () { if (fp3dCtrl) fp3dCtrl.zoomBy(1.16); } }),
+            h('button', { class: 'btn', type: 'button', text: '重置视角', onclick: function () { if (fp3dCtrl) fp3dCtrl.reset(); } }))),
+        viewsRow,
+        h('div', { class: 'fp3d-stage' }, canvas3d),
+        infoBox,
+        h('div', { class: 'fp3d-foot' },
+          h('span', { text: footText }),
+          h('span', { text: '虚线轮廓表示更衣室/梳妆台与 7.0㎡ 主卫细节待现场复尺深化' })));
+      mountModel3d = function () {
+        fp3dCtrl = window.__mountFloorPlan3D(canvas3d, {
+          views: mViews,
+          rooms: mRooms,
+          initialGlassDoor: false,
+          onSelectRoom: renderInfo,
+          onViewChange: markView,
+        });
+      };
+    }
+
     var hab = Array.isArray(d.livingHabits) && d.livingHabits.length ? d.livingHabits : null;
     var habTable = hab ? h('div', { class: 'doc-table-wrap' },
       h('table', { class: 'doc-table' },
@@ -765,9 +1915,10 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
       }));
 
     parts.push(chapter('sec-layout', '四、', '全屋功能布局', [
-      habTable ? sub('sec-habits', '9', '高频生活诉求', habTable) : null,
-      sub('sec-zones', '10', '各空间功能定位', zonesTable),
-      sub('sec-rooms', '11', '各空间功能与避坑对照表', roomsTbl),
+      model3dBlock ? sub('sec-model-3d', '9', '交互式 3D 户型示意模型', model3dBlock) : null,
+      habTable ? sub('sec-habits', '10', '高频生活诉求', habTable) : null,
+      sub('sec-zones', '11', '各空间功能定位', zonesTable),
+      sub('sec-rooms', '12', '各空间功能与避坑对照表', roomsTbl),
     ]));
 
     // 五、风格、材质与软装诉求
@@ -795,6 +1946,25 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
         st.housework.length ? h('div', { style: 'margin-top:10px' }, h('div', { style: 'font-size:12px;font-weight:600;color:var(--mute);margin-bottom:4px', text: '家务自动化' }), pts(st.housework)) : null,
         st.catFriendly.length ? h('div', { style: 'margin-top:10px' }, h('div', { style: 'font-size:12px;font-weight:600;color:var(--mute);margin-bottom:4px', text: '宠物友好' }), pts(st.catFriendly)) : null)));
 
+    var renders = Array.isArray(d.conceptRenders) ? d.conceptRenders.filter(function (r) { return r && r.dataUrl; }) : [];
+    var rendersLb = renders.map(function (r) { return { dataUrl: r.dataUrl, name: r.title, note: r.caption }; });
+    var rendersBlock = renders.length
+      ? h('div', null,
+        h('div', { class: 'renders-grid' }, renders.map(function (r, idx) {
+          return h('figure', { class: 'render-card' + (r.featured ? ' featured' : ''), style: 'margin:0' },
+            h('button', {
+              class: 'render-btn',
+              type: 'button',
+              'aria-label': '放大查看：' + r.title,
+              onclick: function () { openLightbox(rendersLb, idx); },
+            }, safeImg(r.dataUrl, r.title), filled(r.tag) ? h('span', { class: 'render-tag', text: r.tag }) : null),
+            h('figcaption', { class: 'render-cap' },
+              h('h4', { text: r.title }),
+              filled(r.caption) ? h('p', { text: r.caption }) : null));
+        })),
+        filled(d.conceptRendersFootnote) ? h('p', { style: 'margin:10px 0 0;font-size:12px;color:var(--mute)', text: d.conceptRendersFootnote }) : null)
+      : null;
+
     var refList = Array.isArray(st.references) && st.references.length
       ? h('div', { class: 'two' }, st.references.map(function (ref) {
         return h('article', { class: 'card' },
@@ -805,8 +1975,9 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
       : null;
 
     parts.push(chapter('sec-style', '五、', '风格、材质与软装诉求', [
-      sub('sec-preferences', '12', '偏好勾选卡', styleParts),
-      refList ? sub('sec-references', '13', '落地实景参考', refList) : null,
+      sub('sec-preferences', '13', '偏好勾选卡', styleParts),
+      rendersBlock ? sub('sec-renders', '14', '空间意向效果图', rendersBlock) : null,
+      refList ? sub('sec-references', '15', '落地实景参考', refList) : null,
     ]));
 
     // 六、附录：进展待办与资料归档
@@ -828,8 +1999,8 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
       }) : h('div', { style: 'font-size:13px;color:var(--mute)', text: '暂无记录。' }));
 
     parts.push(chapter('sec-appendix', '六、', '附录：进展待办与资料归档', [
-      sub('sec-todos', '14', '验房与筹备待办清单', h('div', { class: 'two' }, todoCard, recCard)),
-      files.length ? sub('sec-files', '15', '图纸与资料柜', gallery(files)) : null,
+      sub('sec-todos', '16', '验房与筹备待办清单', h('div', { class: 'two' }, todoCard, recCard)),
+      files.length ? sub('sec-files', '17', '图纸与资料柜', gallery(files)) : null,
     ]));
 
     parts.push(h('footer', null,
@@ -843,6 +2014,7 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
     lockEl.classList.add('hidden');
     appEl.classList.remove('hidden');
     window.scrollTo(0, 0);
+    if (mountModel3d) requestAnimationFrame(mountModel3d);
 
     // ScrollSpy
     var ids = Object.keys(tocButtons);
