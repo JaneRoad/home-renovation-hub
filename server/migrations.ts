@@ -1,4 +1,5 @@
 import type { HubState, Room } from '../shared/types';
+import { createDefaultTimeline } from '../shared/timeline.mjs';
 import { LATEST_LIVING_HABITS, LATEST_ROOMS, LATEST_STYLE_BRIEF } from './seed';
 
 function roomText(r: Room): string {
@@ -381,6 +382,12 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
         '公区浅暖灰/米柔光大砖通铺（贴合水地暖导热且易打理），主卧地面在木地板与全屋通铺浅暖灰柔光大砖间选材阶段定稿，力量房铺深灰橡胶减振地垫';
       changed = true;
     }
+  }
+
+  // ---------- 7. 装修时间计划表：缺失时初始化默认 8 阶段基准数据；已有则严格保留用户改动 ----------
+  if (!draft.timeline || !Array.isArray(draft.timeline.phases) || draft.timeline.phases.length === 0) {
+    draft.timeline = createDefaultTimeline();
+    changed = true;
   }
 
   return { state: changed ? draft : input, changed };

@@ -1,4 +1,5 @@
 import type { FileEntry, HubState, LivingHabit, Room, StyleBrief } from '../shared/types';
+import { createDefaultTimeline } from '../shared/timeline.mjs';
 
 /**
  * 首次启动（DATA_DIR/hub-state.json 不存在）时使用的通用示例数据。
@@ -411,6 +412,7 @@ export function createSeedState(): HubState {
       { id: 'm-plan', label: '平面方案和设计定稿', when: '待定', status: 'todo', note: '' },
       { id: 'm-start', label: '开工', when: '待定', status: 'todo', note: '' },
     ],
+    timeline: createDefaultTimeline(),
     budget: {
       target: '40 万软硬装全包',
       ceiling: '签约/下单 ≤ 35 万 + 5 万不可提前动用机动金',

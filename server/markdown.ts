@@ -1,5 +1,6 @@
 import type { BriefView, FileEntry, HubState } from '../shared/types';
 import { CATEGORIES, visibleHouseFields } from '../shared/constants';
+import { computeTimelineSchedule, TIMELINE_STATUS_LABELS } from '../shared/timeline.mjs';
 
 const STATUS_LABEL = { done: '已完成', doing: '进行中', todo: '还没开始' } as const;
 
@@ -183,6 +184,30 @@ export function buildContextMarkdown(state: HubState, opts: ContextOptions): str
     out.push(`- ${m.when}　${m.label}（${STATUS_LABEL[m.status]}）${m.note ? `：${line(m.note)}` : ''}`);
   }
   out.push('');
+
+  if (state.timeline && state.timeline.phases.length > 0) {
+    const computed = computeTimelineSchedule(state.timeline);
+    out.push('## 装修时间计划表');
+    out.push('');
+    out.push(`- 预计拿钥匙日期：${computed.keyHandoverLabel}（${line(state.timeline.keyHandoverNote)}）`);
+    out.push(`- 计划正式开工日期：${computed.constructionStartLabel}（${line(state.timeline.constructionStartNote)}）`);
+    out.push(`- 预计入住目标：${computed.estimatedMoveInLabel}（${computed.estimatedMoveInDate.replace(/-/g, '.')}）`);
+    out.push(`- 当前进度：${computed.currentPhaseTitle} · 清单已完成 ${computed.doneItems} / ${computed.totalItems} 项（${computed.progressPercent}%）`);
+    out.push('');
+    for (const p of computed.phases) {
+      const rainTag = p.overlapsPlumRain ? `【江南梅雨高湿控湿提醒：${p.plumRainWindow}】` : '';
+      out.push(`### 阶段 ${p.order} · ${p.title}（${p.dateRangeLabel}，${p.durationLabel} · ${TIMELINE_STATUS_LABELS[p.status]}）${rainTag}`);
+      out.push('');
+      if (p.goal) out.push(`- 核心目标：${line(p.goal)}`);
+      if (p.focus) out.push(`- 关注重点：${line(p.focus)}`);
+      if (p.deliverable) out.push(`- 交付节点：${line(p.deliverable)}`);
+      for (const item of p.checklist) {
+        out.push(`- [${item.done ? 'x' : ' '}] ${line(item.text)}`);
+      }
+      if (p.note.trim()) out.push(`- 阶段备注：${line(p.note)}`);
+      out.push('');
+    }
+  }
 
   out.push('## 待办');
   out.push('');

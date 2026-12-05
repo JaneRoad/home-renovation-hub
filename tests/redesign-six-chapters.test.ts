@@ -25,12 +25,14 @@ describe('一页六章连续文档结构', () => {
   };
   const briefView = toBriefView({ ...seed, files }, () => true);
 
-  it('左侧目录覆盖六章与全部 17 个编号子节（含 3D 户型模型与空间意向效果图）', () => {
-    expect(TOC_CHAPTERS).toHaveLength(6);
+  it('左侧目录覆盖七章与全部 19 个编号子节（含 3D 户型模型、空间意向效果图与装修时间计划表）', () => {
+    expect(TOC_CHAPTERS).toHaveLength(7);
     const subs = TOC_CHAPTERS.flatMap((c) => c.children ?? []);
-    expect(subs).toHaveLength(17);
+    expect(subs).toHaveLength(19);
     expect(subs.map((s) => s.id)).toContain('sec-model-3d');
     expect(subs.map((s) => s.id)).toContain('sec-renders');
+    expect(subs.map((s) => s.id)).toContain('sec-timeline-overview');
+    expect(subs.map((s) => s.id)).toContain('sec-timeline-phases');
     const out = html(createElement(SidebarToc, { title: '示例新家', desktopOpen: true, mobileOpen: false, onCloseMobile: () => undefined }));
     for (const label of [
       '一、房屋介绍',
@@ -40,13 +42,14 @@ describe('一页六章连续文档结构', () => {
       '交互式 3D 户型示意模型',
       '五、风格、材质与软装诉求',
       '空间意向效果图',
-      '六、附录：进展与资料',
+      '六、装修时间计划表',
+      '七、附录：进展与资料',
     ]) {
       expect(out).toContain(label);
     }
   });
 
-  it('家人阅读模式渲染全部六章、交互式 3D 模型、三栏空间对照表、5 张意向效果图及分项预算表', () => {
+  it('家人阅读模式渲染全部七章、交互式 3D 模型、三栏空间对照表、5 张意向效果图、装修时间计划表及分项预算表', () => {
     const out = html(createElement(DocumentPage, { mode: 'family', edit: false, familyState }));
     for (const must of [
       'id="sec-house"',
@@ -56,6 +59,9 @@ describe('一页六章连续文档结构', () => {
       'id="sec-model-3d"',
       'id="sec-style"',
       'id="sec-renders"',
+      'id="sec-timeline"',
+      'id="sec-timeline-overview"',
+      'id="sec-timeline-phases"',
       'id="sec-appendix"',
       '户型平面图与尺寸',
       '总预算与机电硬口径',
@@ -73,6 +79,10 @@ describe('一页六章连续文档结构', () => {
       '/renders/05-master-suite-dressing-vanity.webp',
       '/renders/03-study-guest-bedroom.webp',
       '/renders/04-power-gym-room.webp',
+      '装修时间计划表',
+      '年前锁图不砸墙',
+      '春节停工窗',
+      '江南梅雨高湿控湿提醒',
       '图纸与资料柜',
       '分项预算表',
       '<svg viewBox="0 0 100 100"',

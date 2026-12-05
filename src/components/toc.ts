@@ -51,11 +51,19 @@ export const TOC_CHAPTERS: TocItem[] = [
     ],
   },
   {
-    id: 'sec-appendix',
-    label: '六、附录：进展与资料',
+    id: 'sec-timeline',
+    label: '六、装修时间计划表',
     children: [
-      { id: 'sec-todos', num: '16', label: '验房与筹备待办清单' },
-      { id: 'sec-files', num: '17', label: '图纸与资料柜' },
+      { id: 'sec-timeline-overview', num: '16', label: '进度总览与前置卡点' },
+      { id: 'sec-timeline-phases', num: '17', label: '八阶段执行时间轴' },
+    ],
+  },
+  {
+    id: 'sec-appendix',
+    label: '七、附录：进展与资料',
+    children: [
+      { id: 'sec-todos', num: '18', label: '验房与筹备待办清单' },
+      { id: 'sec-files', num: '19', label: '图纸与资料柜' },
     ],
   },
 ];

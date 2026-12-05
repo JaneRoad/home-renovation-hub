@@ -249,6 +249,9 @@ describe('GitHub Pages 加密只读版：模拟浏览器解密', () => {
     expect(decrypted.systems).toEqual(state.systems);
     expect(decrypted.style).toEqual(state.style);
     expect(decrypted.schedule).toEqual(state.schedule);
+    expect(decrypted.timeline).toEqual(state.timeline);
+    expect(decrypted.timeline.phases).toHaveLength(8);
+    expect(decrypted.timeline.leadAlerts).toHaveLength(4);
     expect(decrypted.people.map((p: { name: string }) => p.name)).toContain(SECRET.person);
     expect(decrypted.budget).toEqual({ target: SECRET.budget, ceiling: state.budget.ceiling, note: state.budget.publicNote });
     expect(decrypted.todos.map((t: { title: string }) => t.title)).toContain(SECRET.todo);

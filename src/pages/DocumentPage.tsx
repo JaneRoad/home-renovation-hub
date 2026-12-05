@@ -6,6 +6,7 @@ import { DocHeader, HousePlanComparison, OccupancyTable, PeopleList, SiteMediaSe
 import { BasicsGrid } from '../sections/Systems';
 import { LivingHabitsTable, RoomList, RoomPositioningSummary } from '../sections/Rooms';
 import { ConceptRendersGallery, ReferenceCasesSection, StyleBlock } from '../sections/Style';
+import { TimelineSection } from '../sections/Timeline';
 import { AppendixFilesSection, AppendixTodosSection, PrivateMemoCard } from '../sections/Appendix';
 
 export interface DocumentPageProps {
@@ -124,8 +125,18 @@ export function DocumentPage({ mode, edit = false, familyState, briefView, onPat
         </SubSection>
       </Chapter>
 
-      {/* 六、附录：进展待办与资料归档 */}
-      <Chapter id="sec-appendix" num="六、" title="附录：进展待办与资料归档">
+      {/* 六、装修时间计划表 */}
+      <Chapter
+        id="sec-timeline"
+        num="六、"
+        title="装修时间计划表"
+        aside={<span className="text-xs text-ink-mute">8 阶段全周期 · 基准日联动与梅雨控湿预警</span>}
+      >
+        <TimelineSection timeline={doc.timeline} edit={isFamily && edit} onChange={isFamily ? set('timeline') : undefined} />
+      </Chapter>
+
+      {/* 七、附录：进展待办与资料归档 */}
+      <Chapter id="sec-appendix" num="七、" title="附录：进展待办与资料归档">
         <AppendixTodosSection todos={doc.todos} records={doc.records} family={isFamily} edit={isFamily && edit} />
         <AppendixFilesSection files={doc.files} family={isFamily} edit={isFamily && edit} />
         {isFamily && <PrivateMemoCard value={familyState.privateMemo} edit={edit} onChange={set('privateMemo')} />}

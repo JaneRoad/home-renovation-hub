@@ -147,7 +147,7 @@ export function AppendixTodosSection({
   return (
     <SubSection
       id="sec-todos"
-      num="16"
+      num="18"
       title="验房与筹备待办清单"
       aside={<span className="text-xs tabular-nums text-ink-mute">待完成 {openTodos.length} · 已完成 {doneTodos.length}</span>}
     >
@@ -441,7 +441,7 @@ export function AppendixFilesSection({
   return (
     <SubSection
       id="sec-files"
-      num="17"
+      num="19"
       title="图纸与资料柜"
       aside={<span className="text-xs tabular-nums text-ink-mute">共 {files.length} 个文件</span>}
     >

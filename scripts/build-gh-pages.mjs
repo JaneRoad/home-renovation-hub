@@ -19,6 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONCEPT_RENDERS, CONCEPT_RENDERS_FOOTNOTE } from '../shared/concept-renders.mjs';
 import { FLOORPLAN_3D_ROOMS, FLOORPLAN_3D_VIEWS, mountFloorPlan3D } from '../shared/floorplan3d-engine.mjs';
+import { computeTimelineSchedule, createDefaultTimeline } from '../shared/timeline.mjs';
 
 export const PBKDF2_ITERATIONS = 310_000;
 export const SALT_BYTES = 16;
@@ -309,6 +310,47 @@ export function buildPayload(state, dataDir, opts = {}) {
     payload.livingHabits = state.livingHabits.map((h) => ({ id: str(h.id), category: str(h.category), items: arr(h.items).map(str) }));
   }
 
+  const tlSrc = state.timeline && typeof state.timeline === 'object' && Array.isArray(state.timeline.phases) && state.timeline.phases.length > 0
+    ? state.timeline
+    : createDefaultTimeline();
+  payload.timeline = {
+    keyHandoverDate: str(tlSrc.keyHandoverDate),
+    keyHandoverNote: str(tlSrc.keyHandoverNote),
+    constructionStartDate: str(tlSrc.constructionStartDate),
+    constructionStartNote: str(tlSrc.constructionStartNote),
+    holidayBreak: {
+      label: str(tlSrc.holidayBreak?.label),
+      startDate: str(tlSrc.holidayBreak?.startDate),
+      endDate: str(tlSrc.holidayBreak?.endDate),
+      note: str(tlSrc.holidayBreak?.note),
+    },
+    leadAlerts: arr(tlSrc.leadAlerts).map((a) => ({
+      id: str(a.id),
+      ...(a.tag !== undefined ? { tag: str(a.tag) } : {}),
+      title: str(a.title),
+      detail: str(a.detail),
+    })),
+    phases: arr(tlSrc.phases).map((p) => ({
+      id: str(p.id),
+      order: Number(p.order) || 1,
+      title: str(p.title),
+      anchor: str(p.anchor || 'post-start'),
+      durationDays: Number(p.durationDays) || 14,
+      durationLabel: str(p.durationLabel),
+      goal: str(p.goal),
+      focus: str(p.focus),
+      deliverable: str(p.deliverable),
+      status: str(p.status || 'todo'),
+      rainSensitive: !!p.rainSensitive,
+      checklist: arr(p.checklist).map((item) => ({
+        id: str(item.id),
+        text: str(item.text),
+        done: !!item.done,
+      })),
+      note: str(p.note),
+    })),
+  };
+
   return { payload, stats };
 }
 
@@ -525,6 +567,43 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
 .render-cap{padding:12px 14px}
 .render-cap h4{margin:0;font-size:14px;font-weight:600;color:var(--ink)}
 .render-cap p{margin:6px 0 0;font-size:12.5px;line-height:1.6;color:var(--soft)}
+/* 装修时间计划表 */
+.tl-bar{height:8px;width:100%;border-radius:999px;background:var(--linen);overflow:hidden;margin-top:12px}
+.tl-bar i{display:block;height:100%;border-radius:999px;background:var(--walnut)}
+.tl-dates{display:grid;gap:1px;background:var(--sand);border:1px solid var(--sand);border-radius:10px;overflow:hidden;margin-top:14px;grid-template-columns:1fr}
+@media(min-width:680px){.tl-dates{grid-template-columns:1fr 1fr 1fr}}
+.tl-dates>div{background:var(--paper);padding:10px 13px}
+.tl-dates .tl-dl{font-size:11.5px;color:var(--mute)}
+.tl-dates .tl-dv{margin-top:3px;font-size:15.5px;font-weight:600;color:var(--ink)}
+.tl-dates .tl-dn{margin-top:3px;font-size:11.5px;color:var(--mute);line-height:1.45}
+.tl-alerts{display:grid;gap:12px;margin-top:14px;grid-template-columns:1fr}
+@media(min-width:680px){.tl-alerts{grid-template-columns:1fr 1fr}}
+.tl-alert{border:1px solid var(--sand);border-radius:12px;padding:12px 14px;background:var(--tint-warm)}
+.tl-alert.rain{border-color:var(--avoid-bd);background:var(--avoid-bg);color:var(--avoid-ink)}
+.tl-alert-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tl-alert-num{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;border-radius:5px;border:1px solid var(--sand);background:#fff;font-size:11px;font-weight:600;color:var(--walnut)}
+.tl-alert.rain .tl-alert-num{border-color:var(--avoid-bd);color:var(--avoid-ink)}
+.tl-alert-tag{padding:1px 6px;border-radius:5px;border:1px solid var(--sand);background:#fff;font-size:10.5px;color:var(--walnut);font-weight:500}
+.tl-alert.rain .tl-alert-tag{border-color:var(--avoid-bd);color:var(--avoid-ink)}
+.tl-list{display:flex;flex-direction:column;gap:14px}
+.tl-break{border:1px dashed rgba(110,83,62,.45);border-radius:12px;background:var(--walnut-wash);padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px}
+.tl-phase{border:1px solid var(--sand);border-radius:12px;background:#fff;overflow:hidden;box-shadow:var(--shadow)}
+.tl-phase.doing{border-color:rgba(110,83,62,.5)}
+.tl-phase-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;background:var(--linen);border-bottom:1px solid var(--sand)}
+.tl-phase.doing .tl-phase-h{background:var(--walnut-wash)}
+.tl-phase-b{padding:13px 14px}
+.tl-meta{display:grid;gap:10px;border:1px solid var(--sand);border-radius:9px;background:var(--tint-warm);padding:10px 12px;font-size:12.5px;margin-bottom:11px;grid-template-columns:1fr}
+@media(min-width:680px){.tl-meta{grid-template-columns:1fr 1fr 1fr}}
+.tl-meta small{display:block;font-size:11px;color:var(--mute);margin-bottom:2px}
+.tl-rain-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;border:1px solid var(--avoid-bd);background:var(--avoid-bg);color:var(--avoid-ink);font-size:11px;font-weight:500}
+.tl-st{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;border:1px solid var(--sand);background:#fff;color:var(--mute);font-size:11.5px;font-weight:500}
+.tl-st.doing{background:var(--walnut);border-color:var(--walnut);color:#fff}
+.tl-st.done{background:rgba(77,102,82,.14);border-color:transparent;color:var(--moss)}
+.tl-st.verify{background:var(--avoid-bg);border-color:var(--avoid-bd);color:var(--avoid-ink)}
+.tl-chk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.tl-chk li{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--soft);line-height:1.55}
+.tl-chk li.done{color:var(--mute);text-decoration:line-through}
+.tl-note{margin-top:10px;padding:8px 11px;border-left:2px solid var(--walnut);border-radius:6px;background:var(--paper);font-size:12.5px;color:var(--soft)}
 @media(max-width:960px){.toc{display:none}main{padding:18px 16px 56px}.btn .lg{display:none}.swatches{grid-template-columns:repeat(3,1fr)}.fp3d-stage{height:340px}}
 @media print{.bar,.toc,.toc-mask,.toc-drawer{display:none!important}body{background:#fff}main{max-width:none;padding:0}}
 `;
@@ -564,7 +643,8 @@ function clientApp() {
     { id: 'sec-people', label: '三、居住人口与生活画像', children: [{ id: 'sec-members', label: '7. 常驻成员' }, { id: 'sec-occupancy', label: '8. 未来用房动态考虑' }] },
     { id: 'sec-layout', label: '四、全屋功能布局', children: [{ id: 'sec-model-3d', label: '9. 交互式 3D 户型示意模型' }, { id: 'sec-habits', label: '10. 高频生活诉求' }, { id: 'sec-zones', label: '11. 各空间功能定位' }, { id: 'sec-rooms', label: '12. 各空间功能与避坑对照表' }] },
     { id: 'sec-style', label: '五、风格、材质与软装诉求', children: [{ id: 'sec-preferences', label: '13. 偏好勾选卡' }, { id: 'sec-renders', label: '14. 空间意向效果图' }, { id: 'sec-references', label: '15. 落地实景参考' }] },
-    { id: 'sec-appendix', label: '六、附录：进展与资料', children: [{ id: 'sec-todos', label: '16. 验房与筹备待办清单' }, { id: 'sec-files', label: '17. 图纸与资料柜' }] },
+    { id: 'sec-timeline', label: '六、装修时间计划表', children: [{ id: 'sec-timeline-overview', label: '16. 进度总览与前置卡点' }, { id: 'sec-timeline-phases', label: '17. 八阶段执行时间轴' }] },
+    { id: 'sec-appendix', label: '七、附录：进展与资料', children: [{ id: 'sec-todos', label: '18. 验房与筹备待办清单' }, { id: 'sec-files', label: '19. 图纸与资料柜' }] },
   ];
 
   function b64ToBytes(s) {
@@ -1262,7 +1342,91 @@ function clientApp() {
       refList ? sub('sec-references', '15', '落地实景参考', refList) : null,
     ]));
 
-    // 六、附录：进展待办与资料归档
+    // 六、装修时间计划表
+    var TL_STATUS = { todo: '未开始', doing: '进行中', done: '已完成', verify: '待核实' };
+    if (d.timeline && Array.isArray(d.timeline.phases) && d.timeline.phases.length && typeof window.__computeTimelineSchedule === 'function') {
+      var tl = d.timeline;
+      var tlComp = window.__computeTimelineSchedule(tl);
+      var tlOverview = h('div', null,
+        h('div', { class: 'card' },
+          h('div', { style: 'display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-start' },
+            h('div', null,
+              h('div', { class: 'eyebrow', text: '当前推进阶段' }),
+              h('div', { style: 'margin-top:4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px' },
+                h('b', { style: 'font-size:16px', text: tlComp.currentPhaseTitle }),
+                h('span', { class: 'tl-st ' + tlComp.currentPhaseStatus, text: TL_STATUS[tlComp.currentPhaseStatus] || '未开始' }))),
+            h('div', { style: 'text-align:right' },
+              h('div', { style: 'font-size:13px;font-weight:600;color:var(--walnut-deep)', text: '已完成 ' + tlComp.doneItems + ' / ' + tlComp.totalItems + ' 项' }),
+              h('div', { style: 'font-size:12px;color:var(--mute)', text: '总进度 ' + tlComp.progressPercent + '% · 完结阶段 ' + tlComp.completedPhases + ' / ' + tlComp.totalPhases }))),
+          h('div', { class: 'tl-bar' }, h('i', { style: 'width:' + Math.max(tlComp.progressPercent, tlComp.doneItems > 0 ? 3 : 0) + '%' })),
+          h('div', { class: 'tl-dates' },
+            h('div', null,
+              h('div', { class: 'tl-dl', text: '预计拿钥匙日期' }),
+              h('div', { class: 'tl-dv', text: tlComp.keyHandoverLabel }),
+              filled(tl.keyHandoverNote) ? h('div', { class: 'tl-dn', text: tl.keyHandoverNote }) : null),
+            h('div', null,
+              h('div', { class: 'tl-dl', text: '计划正式开工日期' }),
+              h('div', { class: 'tl-dv', style: 'color:var(--walnut-deep)', text: tlComp.constructionStartLabel }),
+              filled(tl.constructionStartNote) ? h('div', { class: 'tl-dn', text: tl.constructionStartNote }) : null),
+            h('div', { style: 'background:var(--tint-warm)' },
+              h('div', { class: 'tl-dl', text: '预计入住目标' }),
+              h('div', { class: 'tl-dv', text: tlComp.estimatedMoveInLabel }),
+              h('div', { class: 'tl-dn', text: '顺推收官约 ' + tlComp.estimatedMoveInDate.replace(/-/g, '.') })))),
+        Array.isArray(tl.leadAlerts) && tl.leadAlerts.length
+          ? h('div', { class: 'tl-alerts' }, tl.leadAlerts.map(function (al, ai) {
+            var isRain = ai === 3 || al.id === 'alert-rain';
+            return h('article', { class: 'tl-alert' + (isRain ? ' rain' : '') },
+              h('div', { class: 'tl-alert-h' },
+                h('div', { style: 'display:flex;align-items:center;gap:7px' },
+                  h('span', { class: 'tl-alert-num', text: '0' + (ai + 1) }),
+                  h('b', { style: 'font-size:13.5px', text: al.title })),
+                filled(al.tag) ? h('span', { class: 'tl-alert-tag', text: al.tag }) : null),
+              h('p', { style: 'margin:7px 0 0;font-size:12.5px;line-height:1.6', text: al.detail }));
+          }))
+          : null);
+
+      var tlPhaseNodes = [];
+      tlComp.phases.forEach(function (ph, pi) {
+        if (ph.anchor === 'post-start' && (pi === 0 || tlComp.phases[pi - 1].anchor !== 'post-start') && tl.holidayBreak) {
+          tlPhaseNodes.push(h('div', { class: 'tl-break' },
+            h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' },
+              h('b', { style: 'color:var(--walnut-deep)', text: tl.holidayBreak.label || '春节停工窗' }),
+              h('span', { style: 'font-weight:600;color:var(--walnut-deep)', text: tlComp.holidayBreakRangeLabel })),
+            h('span', { style: 'color:var(--soft)', text: tl.holidayBreak.note || '' })));
+        }
+        tlPhaseNodes.push(h('article', { class: 'tl-phase' + (ph.status === 'doing' ? ' doing' : '') },
+          h('div', { class: 'tl-phase-h' },
+            h('div', null,
+              h('div', null,
+                h('span', { style: 'font-size:11.5px;font-weight:600;color:var(--walnut);margin-right:6px', text: '阶段 ' + ph.order }),
+                h('b', { style: 'font-size:14.5px', text: ph.title })),
+              h('div', { style: 'font-size:12px;color:var(--mute);margin-top:2px' },
+                h('span', { style: 'font-weight:600;color:var(--walnut-deep)', text: ph.dateRangeLabel }),
+                filled(ph.durationLabel) ? ' · ' + ph.durationLabel : '')),
+            h('div', { style: 'display:flex;flex-wrap:wrap;align-items:center;gap:6px' },
+              ph.overlapsPlumRain ? h('span', { class: 'tl-rain-badge', text: '江南梅雨高湿控湿提醒（' + ph.plumRainWindow + '）' }) : null,
+              h('span', { class: 'tl-st', text: '清单 ' + ph.checklistDone + ' / ' + ph.checklistTotal }),
+              h('span', { class: 'tl-st ' + ph.status, text: TL_STATUS[ph.status] || '未开始' }))),
+          h('div', { class: 'tl-phase-b' },
+            h('div', { class: 'tl-meta' },
+              h('div', null, h('small', { text: '核心目标' }), h('span', { text: ph.goal })),
+              h('div', null, h('small', { text: '关注重点' }), h('span', { text: ph.focus })),
+              h('div', null, h('small', { text: '交付节点' }), h('span', { style: 'color:var(--walnut-deep);font-weight:500', text: ph.deliverable }))),
+            h('ul', { class: 'tl-chk' }, (ph.checklist || []).map(function (it) {
+              return h('li', { class: it.done ? 'done' : '' },
+                h('span', { class: 'box', style: it.done ? 'background:var(--moss);border-color:var(--moss)' : '', text: it.done ? '✓' : '' }),
+                h('span', { text: it.text }));
+            })),
+            filled(ph.note) ? h('div', { class: 'tl-note' }, h('b', { style: 'color:var(--walnut-deep)', text: '阶段备注：' }), ph.note) : null)));
+      });
+
+      parts.push(chapter('sec-timeline', '六、', '装修时间计划表', [
+        sub('sec-timeline-overview', '16', '进度总览与前置卡点', tlOverview),
+        sub('sec-timeline-phases', '17', '八阶段执行时间轴', h('div', { class: 'tl-list' }, tlPhaseNodes)),
+      ]));
+    }
+
+    // 七、附录：进展待办与资料归档
     var todoCard = h('div', { class: 'card' },
       h('div', { style: 'font-weight:600;margin-bottom:6px', text: '筹备待办' }),
       d.todos.length ? d.todos.map(function (t) {
@@ -1280,9 +1444,9 @@ function clientApp() {
           filled(r.body) ? h('div', { style: 'font-size:12.5px;color:var(--soft);margin-top:2px', text: r.body }) : null);
       }) : h('div', { style: 'font-size:13px;color:var(--mute)', text: '暂无记录。' }));
 
-    parts.push(chapter('sec-appendix', '六、', '附录：进展待办与资料归档', [
-      sub('sec-todos', '16', '验房与筹备待办清单', h('div', { class: 'two' }, todoCard, recCard)),
-      files.length ? sub('sec-files', '17', '图纸与资料柜', gallery(files)) : null,
+    parts.push(chapter('sec-appendix', '七、', '附录：进展待办与资料归档', [
+      sub('sec-todos', '18', '验房与筹备待办清单', h('div', { class: 'two' }, todoCard, recCard)),
+      files.length ? sub('sec-files', '19', '图纸与资料柜', gallery(files)) : null,
     ]));
 
     parts.push(h('footer', null,
@@ -1327,7 +1491,7 @@ function clientApp() {
 /* eslint-enable */
 
 export function renderIndexHtml() {
-  const script = `\nwindow.__mountFloorPlan3D = ${mountFloorPlan3D.toString()};\n(${clientApp.toString()})();\n`;
+  const script = `\nwindow.__mountFloorPlan3D = ${mountFloorPlan3D.toString()};\nwindow.__computeTimelineSchedule = ${computeTimelineSchedule.toString()};\n(${clientApp.toString()})();\n`;
   const hash = crypto.createHash('sha256').update(script, 'utf8').digest('base64');
   const csp = [
     "default-src 'none'",

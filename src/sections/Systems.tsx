@@ -350,11 +350,16 @@ export function BasicsGrid({
 
         {/* 4. 时间节点与当前阶段 */}
         <article id="sec-schedule" className="scroll-mt-20 rounded-xl border border-sand bg-tint-stone/80 p-4">
-          <div className="mb-3 flex items-center gap-2">
-            <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded bg-white px-1.5 text-[11.5px] font-semibold tabular-nums text-walnut border border-sand">
-              4
-            </span>
-            <h3 className="text-[15px] font-semibold text-ink">时间节点与当前阶段</h3>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded bg-white px-1.5 text-[11.5px] font-semibold tabular-nums text-walnut border border-sand">
+                4
+              </span>
+              <h3 className="text-[15px] font-semibold text-ink">时间节点与当前阶段</h3>
+            </div>
+            <a href="#sec-timeline" className="text-[12px] font-medium text-walnut hover:underline">
+              完整时间计划表 →
+            </a>
           </div>
           <ScheduleCard items={schedule} edit={edit} onChange={onChangeSchedule} />
         </article>

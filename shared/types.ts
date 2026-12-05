@@ -55,6 +55,54 @@ export interface Milestone {
   note: string;
 }
 
+export type TimelinePhaseStatus = 'todo' | 'doing' | 'done' | 'verify';
+
+export interface TimelineChecklistItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export interface TimelineLeadAlert {
+  id: string;
+  tag?: string;
+  title: string;
+  detail: string;
+}
+
+export interface TimelineHolidayBreak {
+  label: string;
+  startDate: string;
+  endDate: string;
+  note: string;
+}
+
+export interface TimelinePhase {
+  id: string;
+  order: number;
+  title: string;
+  anchor: 'pre-key' | 'pre-holiday' | 'post-start';
+  durationDays: number;
+  durationLabel: string;
+  goal: string;
+  focus: string;
+  deliverable: string;
+  status: TimelinePhaseStatus;
+  rainSensitive?: boolean;
+  checklist: TimelineChecklistItem[];
+  note: string;
+}
+
+export interface TimelinePlan {
+  keyHandoverDate: string;
+  keyHandoverNote: string;
+  constructionStartDate: string;
+  constructionStartNote: string;
+  holidayBreak: TimelineHolidayBreak;
+  leadAlerts: TimelineLeadAlert[];
+  phases: TimelinePhase[];
+}
+
 export interface BudgetLine {
   id: string;
   label: string;
@@ -237,6 +285,7 @@ export interface HubState {
   occupancy?: OccupancyStage[];
   livingHabits?: LivingHabit[];
   schedule: Milestone[];
+  timeline?: TimelinePlan;
   budget: Budget;
   systems: ComfortSystem[];
   rooms: Room[];
@@ -259,6 +308,7 @@ export const SECTION_KEYS = [
   'occupancy',
   'livingHabits',
   'schedule',
+  'timeline',
   'budget',
   'systems',
   'rooms',
@@ -276,6 +326,7 @@ export interface BriefView {
   occupancy?: OccupancyStage[];
   livingHabits?: LivingHabit[];
   schedule: Milestone[];
+  timeline?: TimelinePlan;
   budget: { target: string; ceiling: string; note: string } | null;
   systems: ComfortSystem[];
   rooms: Room[];

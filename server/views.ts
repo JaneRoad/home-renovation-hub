@@ -95,5 +95,6 @@ export function toBriefView(state: HubState, available: AvailabilityCheck): Brie
   if (state.basics) view.basics = structuredClone(state.basics);
   if (state.occupancy) view.occupancy = structuredClone(state.occupancy);
   if (state.livingHabits) view.livingHabits = structuredClone(state.livingHabits);
+  if (state.timeline) view.timeline = structuredClone(state.timeline);
   return view;
 }

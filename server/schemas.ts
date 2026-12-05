@@ -23,6 +23,62 @@ const mapBoxSchema = z
   })
   .strict();
 
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+const timelineChecklistItemSchema = z
+  .object({
+    id,
+    text: s(500),
+    done: z.boolean(),
+  })
+  .strict();
+
+const timelineLeadAlertSchema = z
+  .object({
+    id,
+    tag: s(60).optional(),
+    title: s(120),
+    detail: s(500),
+  })
+  .strict();
+
+const timelinePhaseSchema = z
+  .object({
+    id,
+    order: z.number().int().min(1).max(30),
+    title: s(120),
+    anchor: z.enum(['pre-key', 'pre-holiday', 'post-start']),
+    durationDays: z.number().int().min(1).max(365),
+    durationLabel: s(80),
+    goal: s(400),
+    focus: s(500),
+    deliverable: s(400),
+    status: z.enum(['todo', 'doing', 'done', 'verify']),
+    rainSensitive: z.boolean().optional(),
+    checklist: z.array(timelineChecklistItemSchema).max(30),
+    note: s(2000),
+  })
+  .strict();
+
+const timelineSchema = z
+  .object({
+    keyHandoverDate: isoDate,
+    keyHandoverNote: s(300),
+    constructionStartDate: isoDate,
+    constructionStartNote: s(300),
+    holidayBreak: z
+      .object({
+        label: s(80),
+        startDate: isoDate,
+        endDate: isoDate,
+        note: s(300),
+      })
+      .strict(),
+    leadAlerts: z.array(timelineLeadAlertSchema).max(12),
+    phases: z.array(timelinePhaseSchema).max(20),
+  })
+  .strict();
+
 export const sectionSchemas = {
   house: z
     .object({
@@ -69,6 +125,7 @@ export const sectionSchemas = {
   schedule: z
     .array(z.object({ id, label: s(200), when: s(80), status: z.enum(['done', 'doing', 'todo']), note: s(1000) }).strict())
     .max(60),
+  timeline: timelineSchema,
   budget: z
     .object({
       target: s(120),
