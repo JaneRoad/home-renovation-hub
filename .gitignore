@@ -25,6 +25,7 @@ Caddyfile
 !public/renders/03-study-guest-bedroom.webp
 !public/renders/04-power-gym-room.webp
 !public/renders/05-master-suite-dressing-vanity.webp
+!public/renders/06-balcony-glass-cat-room.webp
 *.heic
 *.gif
 *.mp4

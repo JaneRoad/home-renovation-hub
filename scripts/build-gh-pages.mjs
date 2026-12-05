@@ -1147,7 +1147,7 @@ function clientApp() {
         infoBox,
         h('div', { class: 'fp3d-foot' },
           h('span', { text: footText }),
-          h('span', { text: '含主卧步入式更衣室、双台盆主卫与公卫干湿二分离示意，具体柜深与管位以复尺为准' })));
+          h('span', { text: '含阳台三段式与玻璃猫房、主卧东西向/主卫门/飘窗梳妆台、次卧 B 方案 A1 与公卫二分离示意，具体以复尺为准' })));
       mountModel3d = function () {
         fp3dCtrl = window.__mountFloorPlan3D(canvas3d, {
           views: mViews,

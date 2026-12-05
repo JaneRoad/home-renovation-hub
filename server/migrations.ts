@@ -43,11 +43,18 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
   let changed = false;
   const draft = structuredClone(input);
 
-  // ---------- 1. 主卧套房：步入式更衣室 + 1.25m 半墙悬空梳妆台 + 7.0㎡ 双台盆主卫，主卧不让猫进 ----------
+  // ---------- 1. 主卧套房：清晰主卫门 + 东西向大床方案 A + 西墙隔音层 + 北段步入式更衣区 + L 型飘窗可砸/不可砸双预案 + 7.0㎡ 双台盆主卫，主卧不让猫进 ----------
   const masterIdx = draft.rooms.findIndex((r) => /主卧/.test(r.name));
   if (masterIdx >= 0) {
     const t = roomText(draft.rooms[masterIdx]);
-    if (!t.includes('步入式更衣室') || !t.includes('1.25m') || !t.includes('双台盆') || !t.includes('不让猫进')) {
+    if (
+      !t.includes('东西向摆放') ||
+      !t.includes('隔音层') ||
+      !t.includes('悬空抽屉梳妆台') ||
+      !t.includes('可砸') ||
+      !t.includes('双台盆') ||
+      !t.includes('不让猫进')
+    ) {
       draft.rooms[masterIdx] = applyRoomTemplate(draft.rooms[masterIdx], 'r-master');
       changed = true;
     }
@@ -111,7 +118,7 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
     }
   }
 
-  // ---------- 2. 客厅 + 封后南阳台（63.0㎡ 大横厅 + 偏西正面看电视跑步机 + 高透玻璃白纱帘 + 洗烘避坑） ----------
+  // ---------- 2. 客厅 + 封后南阳台（63.0㎡ 大横厅 + 阳台三段式：西端一体家政区 / 中偏西看电视跑步机 / 东端极简玻璃猫房） ----------
   const livingIdx = draft.rooms.findIndex((r) => /客厅|横厅|客餐厅/.test(r.name));
   const origLivingMapBoxes = livingIdx >= 0 ? draft.rooms[livingIdx].mapBoxes : undefined;
   const origLivingMergedEsports =
@@ -120,10 +127,11 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
     const t = roomText(draft.rooms[livingIdx]);
     if (
       !t.includes('63.0㎡') ||
-      !t.includes('偏西开阔窗前') ||
-      !t.includes('3.8m–4.2m') ||
-      !t.includes('轻盈白纱帘') ||
-      !t.includes('全封闭暖白隔热防晒')
+      !t.includes('一体式封闭暖白防晒家政区') ||
+      !t.includes('3.4m–3.8m') ||
+      !t.includes('玻璃猫房') ||
+      !t.includes('预埋玻璃槽') ||
+      !t.includes('轻盈白纱帘')
     ) {
       draft.rooms[livingIdx] = applyRoomTemplate(draft.rooms[livingIdx], 'r-living');
       if (origLivingMergedEsports && origLivingMapBoxes && origLivingMapBoxes.length >= 2) {
@@ -133,34 +141,36 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
     }
   }
 
-  // 若旧数据里单独建了“南阳台 / 阳台”行，也同步为最新封窗 + 偏西正面看电视跑步机 + 洗烘避坑口径
+  // 若旧数据里单独建了“南阳台 / 阳台”行，同步升级为完整三段式（西端一体家政区 + 中偏西看电视跑步机 + 东端极简玻璃猫房）
   const balconyIdx = draft.rooms.findIndex((r, idx) => idx !== livingIdx && /南阳台|阳台/.test(r.name));
   if (balconyIdx >= 0) {
     const b = draft.rooms[balconyIdx];
     const t = roomText(b);
     if (
       !t.includes('63.0㎡') ||
-      !t.includes('偏西开阔窗前') ||
-      !t.includes('3.8m–4.2m') ||
-      !t.includes('轻盈白纱帘') ||
-      !t.includes('全封闭暖白隔热防晒')
+      !t.includes('一体式封闭暖白防晒家政区') ||
+      !t.includes('3.4m–3.8m') ||
+      !t.includes('玻璃猫房') ||
+      !t.includes('预埋玻璃槽')
     ) {
       draft.rooms[balconyIdx] = {
         ...b,
-        name: '封后南阳台（纳入 63.0㎡ 大横厅）',
+        name: '封后南阳台（三段式 · 纳入 63.0㎡ 大横厅）',
         area: '11.6㎡',
-        where: b.where && b.where.includes('6.68') ? b.where : '南向双开间 · 6.68m × 1.65m（与客厅贯通）',
-        summary: '确认封南阳台（11.6㎡）纳入客厅公区，与完全敞开的沙发背后卧室 D 组成 63.0㎡ 南向大横厅，偏西开阔窗前摆跑步机正面朝东看电视。',
+        where: b.where && b.where.includes('6.68') ? b.where : '南向双开间 · 6.68m × 1.65m（西端家政 / 中偏西跑步机 / 东端玻璃猫房）',
+        summary:
+          '确认封南阳台（11.6㎡）纳入 63.0㎡ 大横厅，按三段式落位：最西端一体式封闭暖白防晒家政区（洗烘+洗衣台盆+底部嵌入式扫地机）、中偏西正面看电视跑步机、最东端深胡桃木+极窄黑框玻璃猫房。',
         points: [
-          '采用系统断桥铝高透全景大玻璃 + 轻盈白纱帘（避开强反光镜面膜或黑灰沉重膜），费用纳入 40 万全包预算；地暖与空调按 63.0㎡ 公区统筹核算。',
-          '哑光黑跑步机移至南阳台偏西开阔窗前（避开东侧柱子与电视墙脚），机身正面朝东（微偏东北约 15°）直对东墙 85 寸大电视，视距约 3.8m–4.2m 爬坡抬头直视不扭脖子；西中段预留专用强电插座与减振静音垫。',
-          '洗烘不盲目敞口放阳台暴晒：优先评估公卫干区/厨房旁/过道家政柜上下水；若必须留南阳台左端立管处，必做全封闭暖白隔热防晒家政柜 + 白纱遮阳 + 大管径防返水地漏。',
+          '最西端（约 1.30m × 1.65m）→ 一体式封闭暖白防晒家政区：叠放洗烘套装（宽 65–70cm，可开合防晒透气门、独立插座与散热间隙）+ 紧邻洗衣台盆（宽 55–60cm，下藏角阀与大管径防返水地漏）+ 扫地机器人上下水基站（内嵌于台盆下方悬空 18–20cm 处，共用上下水加三通与防返臭止逆阀）；开工前置核验西端立管为污水管而非纯雨水管。',
+          '中偏西开阔段（x ≈ 1.75m–3.65m）→ 跑步机区：采用系统断桥铝高透全景大玻璃 + 轻盈白纱帘（纳入 40 万全包预算），哑光黑跑步机微调至家政柜右侧，正面朝东（微偏东北约 15°）直对东墙 85 寸大电视，视距约 3.4m–3.8m 爬坡零遮挡、不扭脖子，预留专用插座与减振静音垫。',
+          '最东端（约 1.20m × 1.65m，紧贴电视墙南端实体墙角）→ 意式极简「深胡桃木 + 极窄黑框玻璃猫房」：深胡桃木背板/侧板 + 极窄黑框高透/微茶玻通顶隔断（圆孔透气 + 底部猫洞 + 全高平开门），吊顶与瓷砖面提前预埋玻璃槽；顶面预留独立静音换气扇（或接新风排风支管）+ 暖光灯带/射灯，墙面预留 ≥3 个五孔插座 + 独立换气开关（自动猫砂盆/饮水机/喂食器或摄像头），内置上墙实木猫跳台/吊床/太空舱与自动猫砂盆，地砖通铺易擦洗，配白纱/遮阳帘防夏季过热，且核实不挡跑步机看电视视线。',
         ],
         avoid: [
-          '把跑步机塞在东侧电视墙角下导致看电视角度过偏、爬坡慢跑易扭脖子',
-          '贴强反光镜面膜或黑灰沉重膜导致采光沉闷、映对面楼反光',
-          '把洗衣机敞口摆在南阳台暴晒返水、破坏大横厅整洁感',
-          '跑步机位未预留专用插座或缺少减振静音垫',
+          '洗衣污水误接纯雨水管（开工前未核实南阳台西端立管性质），或家政区缺大管径防返水地漏与防返臭止逆阀',
+          '玻璃猫房未提前在吊顶与瓷砖面预埋玻璃槽而靠后期打胶收口，发霉显糙',
+          '玻璃猫房墙面只留 2 个插座不够用导致排插乱拉，或漏留顶面独立换气扇与开关导致闷热异味',
+          '把跑步机塞在东侧墙角导致看电视角度过偏扭脖子，或缺少专用插座与减振静音垫',
+          '封窗贴强反光镜面膜或黑灰沉重膜，或缺少白纱/遮阳帘导致夏季洗烘柜与玻璃猫房暴晒过热',
         ],
       };
       changed = true;
@@ -212,14 +222,14 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
 
   if (idxD >= 0) {
     const t = roomText(draft.rooms[idxD]);
-    if (!t.includes('紧贴沙发靠背平行放置') || !t.includes('最左侧西墙') || t.includes('靠左实墙布置 2m+ 长电竞桌')) {
+    if (!t.includes('紧贴沙发靠背平行放置') || !t.includes('最左侧西墙') || !t.includes('3.68m') || t.includes('靠左实墙布置 2m+ 长电竞桌')) {
       draft.rooms[idxD] = applyRoomTemplate(draft.rooms[idxD], 'r-bedroom-d');
       changed = true;
     }
   }
   if (idxB >= 0) {
     const t = roomText(draft.rooms[idxB]);
-    if (!t.includes('次卧') || !t.includes('办公桌') || !t.includes('1.5m')) {
+    if (!t.includes('方案 A1') || !t.includes('0.90m+') || !t.includes('水渍渗漏') || !t.includes('18cm')) {
       draft.rooms[idxB] = applyRoomTemplate(draft.rooms[idxB], 'r-bedroom-b');
       changed = true;
     }
@@ -271,10 +281,16 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
   }
   const sysWin = draft.systems.find((s) => s.id === 's-window' || /封窗|阳台/.test(s.label));
   if (sysWin) {
-    if (!sysWin.included || !sysWin.note.includes('63.0㎡') || !sysWin.note.includes('40 万') || !sysWin.note.includes('轻盈白纱帘')) {
+    if (
+      !sysWin.included ||
+      !sysWin.note.includes('63.0㎡') ||
+      !sysWin.note.includes('40 万') ||
+      !sysWin.note.includes('玻璃猫房') ||
+      !sysWin.note.includes('扫地机器人')
+    ) {
       sysWin.included = true;
       sysWin.note =
-        '确认封南阳台（11.6㎡，6.68m × 1.65m）纳入客厅组成 63.0㎡ 大横厅；选系统断桥铝高透大玻璃 + 轻盈白纱帘（拒强反光镜面膜/黑灰重膜）并纳入 40 万全包预算；洗烘优先核查室内上下水，若留南阳台左端必做封闭防晒柜 + 防返水地漏。';
+        '确认封南阳台（11.6㎡，6.68m × 1.65m）纳入客厅组成 63.0㎡ 大横厅；选系统断桥铝高透大玻璃 + 轻盈白纱/遮阳帘（拒强反光镜面膜/黑灰重膜）并纳入 40 万全包预算；阳台西端做一体封闭暖白防晒家政区（洗烘+洗衣台盆+底部嵌入式扫地机器人上下水基站），东端做预埋槽深胡桃木黑框玻璃猫房（独立静音换气扇+≥3 个插座）。';
       changed = true;
     }
   } else {
@@ -282,7 +298,7 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
       id: 's-window',
       label: '阳台封窗',
       included: true,
-      note: '确认封南阳台（11.6㎡，6.68m × 1.65m）纳入客厅组成 63.0㎡ 大横厅；选系统断桥铝高透大玻璃 + 轻盈白纱帘（拒强反光镜面膜/黑灰重膜）并纳入 40 万全包预算；洗烘优先核查室内上下水，若留南阳台左端必做封闭防晒柜 + 防返水地漏。',
+      note: '确认封南阳台（11.6㎡，6.68m × 1.65m）纳入客厅组成 63.0㎡ 大横厅；选系统断桥铝高透大玻璃 + 轻盈白纱/遮阳帘（拒强反光镜面膜/黑灰重膜）并纳入 40 万全包预算；阳台西端做一体封闭暖白防晒家政区（洗烘+洗衣台盆+底部嵌入式扫地机器人上下水基站），东端做预埋槽深胡桃木黑框玻璃猫房（独立静音换气扇+≥3 个插座）。',
     });
     changed = true;
   }
@@ -322,11 +338,13 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
     const habitsText = JSON.stringify(draft.livingHabits);
     if (
       !habitsText.includes('紧贴沙发靠背平行放置') ||
-      !habitsText.includes('3.8m–4.2m') ||
-      !habitsText.includes('步入式更衣室') ||
+      !habitsText.includes('3.4m–3.8m') ||
+      !habitsText.includes('玻璃猫房') ||
+      !habitsText.includes('东西向摆放') ||
+      !habitsText.includes('方案 A1') ||
       !habitsText.includes('双台盆') ||
       !habitsText.includes('干湿二分离') ||
-      !habitsText.includes('全封闭暖白隔热防晒') ||
+      !habitsText.includes('一体式封闭暖白防晒家政区') ||
       !habitsText.includes('15–18cm') ||
       !habitsText.includes('感应筒灯')
     ) {
@@ -335,8 +353,13 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
     }
   }
 
-  const styleText = [draft.style?.summary ?? '', draft.style?.lighting ?? '', ...(draft.style?.materials ?? [])].join(' ');
-  if (draft.style && (!styleText.includes('3500K') || !styleText.includes('滚涂不兑水'))) {
+  const styleText = [
+    draft.style?.summary ?? '',
+    draft.style?.lighting ?? '',
+    ...(draft.style?.materials ?? []),
+    ...(draft.style?.housework ?? []),
+  ].join(' ');
+  if (draft.style && (!styleText.includes('3500K') || !styleText.includes('滚涂不兑水') || !styleText.includes('玻璃猫房'))) {
     draft.style = {
       ...structuredClone(LATEST_STYLE_BRIEF),
       catFriendly: draft.style.catFriendly ?? [],

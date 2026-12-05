@@ -255,8 +255,9 @@ describe('GitHub Pages 加密只读版：模拟浏览器解密', () => {
     expect(decrypted.records.map((r: { title: string }) => r.title)).toContain(SECRET.record);
     expect(decrypted.model3d.views).toHaveLength(6);
     expect(decrypted.model3d.rooms).toHaveLength(8);
-    expect(decrypted.conceptRenders).toHaveLength(4);
-    expect(decrypted.conceptRenders.every((r: { featured: boolean }) => r.featured === false)).toBe(true);
+    expect(decrypted.conceptRenders).toHaveLength(5);
+    expect(decrypted.conceptRenders[0].featured).toBe(true);
+    expect(decrypted.conceptRenders.slice(1).every((r: { featured: boolean }) => r.featured === false)).toBe(true);
     for (const r of decrypted.conceptRenders) {
       expect(r.dataUrl).toMatch(/^data:image\/webp;base64,/);
     }

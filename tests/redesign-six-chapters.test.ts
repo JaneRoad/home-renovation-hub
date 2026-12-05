@@ -46,7 +46,7 @@ describe('一页六章连续文档结构', () => {
     }
   });
 
-  it('家人阅读模式渲染全部六章、交互式 3D 模型、三栏空间对照表、4 张意向效果图及分项预算表', () => {
+  it('家人阅读模式渲染全部六章、交互式 3D 模型、三栏空间对照表、5 张意向效果图及分项预算表', () => {
     const out = html(createElement(DocumentPage, { mode: 'family', edit: false, familyState }));
     for (const must of [
       'id="sec-house"',
@@ -69,6 +69,7 @@ describe('一页六章连续文档结构', () => {
       '避坑',
       '偏好勾选卡',
       '/renders/01-wide-hall-behind-sofa.webp',
+      '/renders/06-balcony-glass-cat-room.webp',
       '/renders/05-master-suite-dressing-vanity.webp',
       '/renders/03-study-guest-bedroom.webp',
       '/renders/04-power-gym-room.webp',

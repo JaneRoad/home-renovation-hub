@@ -180,7 +180,7 @@ export function StyleBlock({ style, edit, onChange }: { style: StyleBrief; edit?
   );
 }
 
-/** 14. 意式极简空间意向效果图（2×2 四大核心空间均衡画廊，点击高清灯箱放大） */
+/** 14. 意式极简空间意向效果图（1 主视觉横幅 + 2×2 四大空间均衡画廊，点击高清灯箱放大） */
 export function ConceptRendersGallery() {
   const { open } = useLightbox();
   const lightboxItems = CONCEPT_RENDERS.map((r) => ({
@@ -195,7 +195,9 @@ export function ConceptRendersGallery() {
         {CONCEPT_RENDERS.map((r, i) => (
           <figure
             key={r.id}
-            className="group flex flex-col overflow-hidden rounded-xl border border-sand bg-white shadow-card transition hover:border-walnut-light"
+            className={`group flex flex-col overflow-hidden rounded-xl border border-sand bg-white shadow-card transition hover:border-walnut-light ${
+              r.featured ? 'md:col-span-2' : ''
+            }`}
           >
             <button
               type="button"

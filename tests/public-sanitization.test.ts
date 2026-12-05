@@ -56,6 +56,7 @@ const ALLOWED_CONCEPT_RENDERS = new Set([
   'public/renders/03-study-guest-bedroom.webp',
   'public/renders/04-power-gym-room.webp',
   'public/renders/05-master-suite-dressing-vanity.webp',
+  'public/renders/06-balcony-glass-cat-room.webp',
 ]);
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'dist-pages', 'data', '.git']);
 
@@ -107,7 +108,7 @@ describe('公开仓库脱敏', () => {
     expect(hits).toEqual([]);
   });
 
-  it('没有任何私人照片、视频或 PDF 文件，示例图只允许 SVG（仅放行 4 张经审图脱敏的 AI 意向图）', () => {
+  it('没有任何私人照片、视频或 PDF 文件，示例图只允许 SVG（仅放行 5 张经审图脱敏的 AI 意向图）', () => {
     const media = files
       .map(rel)
       .filter((n) => FORBIDDEN_MEDIA.some((ext) => n.toLowerCase().endsWith(ext)))

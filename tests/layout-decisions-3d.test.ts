@@ -25,27 +25,39 @@ afterEach(async () => {
 describe('最新拍板口径、小红书收藏共识与攻略避坑一致性', () => {
   const seed = createSeedState();
 
-  it('覆盖沙发背后平行长电竞桌、西墙通顶柜、封阳台高透玻璃+白纱帘、洗烘避坑与报价核查四原则', () => {
+  it('覆盖阳台三段式+玻璃猫房、卧室 D 西墙柜、主卧东西向方案 A+双预案、次卧 B 方案 A1 与玄关细则', () => {
     const master = seed.rooms.find((r) => r.id === 'r-master')!;
-    expect(master.summary).toContain('梳妆台');
-    expect(master.summary).toContain('更衣室');
-    expect(master.summary).toContain('步入式更衣室');
-    expect(master.summary).toContain('双台盆');
-    expect(master.summary).toContain('不让猫进');
+    const masterAll = [master.where, master.summary, ...master.points, ...(master.avoid ?? [])].join(' ');
+    for (const must of [
+      '床向方案 A',
+      '东西向摆放',
+      '隔音层',
+      '步入式更衣区',
+      '主卫门',
+      '悬空抽屉梳妆台',
+      '可砸',
+      '2.3㎡',
+      '双台盆',
+      '不让猫进',
+    ]) {
+      expect(masterAll, `master: ${must}`).toContain(must);
+    }
     expect(master.pending).toBe(true);
     expect(master.pendingNote).toContain('现场激光复尺');
 
     const roomD = seed.rooms.find((r) => r.id === 'r-bedroom-d')!;
     expect(roomD.area).toBe('12.2㎡');
     expect(roomD.summary).toContain('紧贴沙发靠背平行放置');
-    expect(roomD.summary).toContain('最左西墙');
+    expect(roomD.summary).toContain('3.68m');
     expect(roomD.points.join(' ')).toContain('2.2m–2.6m');
     expect(roomD.points.join(' ')).toContain('默认完全敞开');
 
     const roomB = seed.rooms.find((r) => r.id === 'r-bedroom-b')!;
+    const roomBAll = [roomB.where, roomB.summary, ...roomB.points, ...(roomB.avoid ?? [])].join(' ');
     expect(roomB.area).toBe('10.7㎡');
-    expect(roomB.summary).toContain('次卧 + 办公桌');
-    expect(roomB.summary).toContain('1.5m');
+    for (const must of ['方案 A1', '0.85m', '1.5m', '18cm', '1.45m', '0.90m+', '0.95m', '水渍渗漏']) {
+      expect(roomBAll, `roomB: ${must}`).toContain(must);
+    }
 
     const roomA = seed.rooms.find((r) => r.id === 'r-bedroom-a')!;
     expect(roomA.area).toBe('10.4㎡');
@@ -54,11 +66,24 @@ describe('最新拍板口径、小红书收藏共识与攻略避坑一致性', (
     expect(roomA.summary).toContain('不再包含跑步机');
 
     const living = seed.rooms.find((r) => r.id === 'r-living')!;
-    expect(living.summary).toContain('63.0㎡');
-    expect(living.points.join(' ')).toContain('跑步机');
-    expect(living.points.join(' ')).toContain('轻盈白纱帘');
-    expect(living.points.join(' ')).toContain('全封闭暖白隔热防晒');
-    expect(living.avoid!.join(' ')).toContain('强反光镜面膜');
+    const livingAll = [living.where, living.summary, ...living.points, ...(living.avoid ?? [])].join(' ');
+    for (const must of [
+      '63.0㎡',
+      '一体式封闭暖白防晒家政区',
+      '叠放洗烘',
+      '洗衣台盆',
+      '扫地机器人上下水基站',
+      '污水管',
+      '3.4m–3.8m',
+      '玻璃猫房',
+      '预埋玻璃槽',
+      '静音换气扇',
+      '≥3 个五孔插座',
+      '轻盈白纱帘',
+      '强反光镜面膜',
+    ]) {
+      expect(livingAll, `living: ${must}`).toContain(must);
+    }
 
     const entry = seed.rooms.find((r) => r.id === 'r-entry')!;
     const entryAll = [entry.where, entry.summary, ...entry.points, ...(entry.avoid ?? [])].join(' ');
@@ -81,6 +106,7 @@ describe('最新拍板口径、小红书收藏共识与攻略避坑一致性', (
     const winSys = seed.systems.find((s) => s.id === 's-window')!;
     expect(winSys.included).toBe(true);
     expect(winSys.note).toContain('40 万');
+    expect(winSys.note).toContain('玻璃猫房');
     expect(seed.budget.publicNote).toContain('合并综合单价');
     expect(seed.budget.publicNote).toContain('书面锁定增项上浮上限');
     expect(seed.budget.ceiling).toContain('35 万');
@@ -97,11 +123,14 @@ describe('最新拍板口径、小红书收藏共识与攻略避坑一致性', (
     const md = buildContextMarkdown(seed, { publicBaseUrl: 'https://house.example.com', storageMode: 'local' });
     const brief = buildBriefText(toBriefView(seed, () => true));
     for (const must of [
-      '梳妆台',
-      '更衣室',
+      '悬空抽屉梳妆台',
+      '步入式更衣区',
+      '隔音层',
       '不让猫进',
+      '玻璃猫房',
+      '预埋玻璃槽',
       '紧贴沙发靠背平行放置',
-      '次卧 + 办公桌',
+      '方案 A1',
       '力量健身房',
       '跑步机',
       '63.0㎡',
@@ -111,7 +140,7 @@ describe('最新拍板口径、小红书收藏共识与攻略避坑一致性', (
     ]) {
       expect(md, `md: ${must}`).toContain(must);
     }
-    for (const must of ['梳妆台', '更衣室', '不让猫进', '紧贴沙发靠背平行放置', '次卧 + 办公桌', '力量健身房', '跑步机', '63.0㎡']) {
+    for (const must of ['悬空抽屉梳妆台', '步入式更衣区', '不让猫进', '玻璃猫房', '紧贴沙发靠背平行放置', '方案 A1', '力量健身房', '跑步机', '63.0㎡']) {
       expect(brief, `brief: ${must}`).toContain(must);
     }
   });
@@ -193,18 +222,26 @@ describe('线上已有 hub-state.json 幂等平滑升级', () => {
 
     const master = upgraded.rooms.find((r) => r.id === 'r-master')!;
     expect(master.mapBoxes).toEqual([{ x: 71, y: 47, w: 22, h: 41 }]);
-    expect(master.summary).toContain('梳妆台');
-    expect(master.summary).toContain('更衣室');
+    expect(master.summary).toContain('悬空梳妆台');
+    expect(master.summary).toContain('步入式更衣区');
     expect(master.summary).toContain('不让猫进');
+    expect(master.points.join(' ')).toContain('隔音层');
+    expect(master.points.join(' ')).toContain('可砸');
     expect(master.pending).toBe(true);
 
     const roomA = upgraded.rooms.find((r) => r.id === 'r-a')!;
     expect(roomA.summary).toContain('龙门架/深蹲架');
     expect(roomA.summary).toContain('不再包含跑步机');
 
+    const roomB = upgraded.rooms.find((r) => r.id === 'r-b')!;
+    expect(roomB.summary).toContain('方案 A1');
+    expect(roomB.points.join(' ')).toContain('水渍渗漏');
+
     const living = upgraded.rooms.find((r) => r.id === 'r-living')!;
     expect(living.summary).toContain('63.0㎡');
     expect(living.points.join(' ')).toContain('轻盈白纱帘');
+    expect(living.points.join(' ')).toContain('玻璃猫房');
+    expect(living.points.join(' ')).toContain('扫地机器人上下水基站');
 
     const entry = upgraded.rooms.find((r) => r.id === 'r-entry')!;
     expect(entry.mapBoxes).toEqual([{ x: 51, y: 9, w: 12, h: 15 }]);
@@ -255,22 +292,50 @@ describe('线上已有 hub-state.json 幂等平滑升级', () => {
     const masterBath = first.state.rooms.find((r) => r.id === 'r-master-bath')!;
     const pubBath = first.state.rooms.find((r) => r.id === 'r-bath')!;
     expect(living.mapBoxes).toEqual([{ x: 36.2, y: 31.2, w: 18.2, h: 48.5 }]);
-    expect(living.points.join(' ')).toContain('偏西开阔窗前');
-    expect(living.points.join(' ')).toContain('3.8m–4.2m');
+    expect(living.points.join(' ')).toContain('一体式封闭暖白防晒家政区');
+    expect(living.points.join(' ')).toContain('3.4m–3.8m');
+    expect(living.points.join(' ')).toContain('玻璃猫房');
     expect(bedD).toBeTruthy();
     expect(bedD.summary).toContain('紧贴沙发靠背平行放置');
     expect(bedD.mapBoxes).toEqual([{ x: 23, y: 55.2, w: 13.5, h: 24.5 }]);
-    expect(master.summary).toContain('步入式更衣室');
+    expect(master.summary).toContain('步入式更衣区');
     expect(master.summary).toContain('双台盆');
     expect(masterBath.summary).toContain('双台盆');
     expect(pubBath.summary).toContain('干湿二分离');
     expect(pubBath.points.join(' ')).toContain('外置独立悬空洗手台');
     expect(applyLatestLayoutDecisions(first.state).changed).toBe(false);
   });
+
+  it('含独立南阳台行（r-balcony）与已升级玄关细则的线上态升级幂等且完整同步三段式+玻璃猫房', () => {
+    const prev = createSeedState();
+    prev.rooms.push({
+      id: 'r-balcony',
+      name: '封后南阳台（纳入 63.0㎡ 大横厅）',
+      area: '11.6㎡',
+      where: '南向双开间 · 6.68m × 1.65m（与客厅贯通）',
+      summary: '旧版阳台（仅偏西跑步机）',
+      points: ['旧版 3.8m–4.2m 跑步机与封闭防晒柜'],
+      avoid: ['旧避坑'],
+      mapBoxes: [{ x: 20, y: 82, w: 48, h: 12 }],
+    });
+    const first = applyLatestLayoutDecisions(prev);
+    expect(first.changed).toBe(true);
+    const bal = first.state.rooms.find((r) => r.id === 'r-balcony')!;
+    expect(bal.mapBoxes).toEqual([{ x: 20, y: 82, w: 48, h: 12 }]);
+    expect(bal.points.join(' ')).toContain('一体式封闭暖白防晒家政区');
+    expect(bal.points.join(' ')).toContain('扫地机器人上下水基站');
+    expect(bal.points.join(' ')).toContain('玻璃猫房');
+    expect(bal.points.join(' ')).toContain('预埋玻璃槽');
+    expect(bal.points.join(' ')).toContain('≥3 个五孔插座');
+    const entry = first.state.rooms.find((r) => r.id === 'r-entry')!;
+    expect(entry.points.join(' ')).toContain('15–18cm');
+    expect(entry.points.join(' ')).toContain('除臭杀菌');
+    expect(applyLatestLayoutDecisions(first.state).changed).toBe(false);
+  });
 });
 
-describe('交互式 3D 户型模型数据与 2×2 意向效果图画廊', () => {
-  it('3D 空间几何严格对齐西侧独立玄关、公卫干湿二分离、双台盆主卫、主卧步入式更衣室与偏西正对电视跑步机', () => {
+describe('交互式 3D 户型模型数据与 1 主图 + 2×2 意向效果图画廊', () => {
+  it('3D 空间几何严格对齐西侧独立玄关、阳台三段+玻璃猫房、主卧东西向+主卫门、次卧 B 方案 A1 与公卫二分离', () => {
     expect(FLOORPLAN_3D_VIEWS.map((v) => v.id)).toEqual(['overview', 'great-hall', 'esports', 'study', 'gym', 'master']);
     const byId = Object.fromEntries(FLOORPLAN_3D_ROOMS.map((r) => [r.id, r]));
     // 独立玄关位于中左西墙（卧室 A 下方、卧室 D 上方）
@@ -292,18 +357,26 @@ describe('交互式 3D 户型模型数据与 2×2 意向效果图画廊', () => 
     expect(byId['bedroom-b'].cz).toBeLessThan(byId['master'].cz);
     expect(byId['bedroom-d'].cx).toBeLessThan(byId['master'].cx);
     expect(byId['bedroom-d'].note).toContain('紧贴沙发靠背平行放置');
-    expect(byId['living'].note).toContain('偏西开阔窗前');
-    expect(byId['living'].note).toContain('3.8m–4.2m');
+    expect(byId['bedroom-d'].note).toContain('3.68m');
+    expect(byId['living'].note).toContain('一体式封闭暖白防晒家政区');
+    expect(byId['living'].note).toContain('3.4m–3.8m');
+    expect(byId['living'].note).toContain('玻璃猫房');
+    expect(byId['bedroom-b'].note).toContain('方案 A1');
+    expect(byId['bedroom-b'].note).toContain('0.90m+');
     expect(byId['master'].note).toContain('主卧不让猫进');
-    expect(byId['master'].note).toContain('悬空梳妆台');
+    expect(byId['master'].note).toContain('东西向靠西实墙摆放');
+    expect(byId['master'].note).toContain('主卫门');
+    expect(byId['master'].note).toContain('悬空抽屉梳妆台');
     expect(byId['master'].note).toContain('双台盆');
   });
 
-  it('意向效果图画廊为 2×2 四大核心空间均衡呈现，无空白占位卡', () => {
-    expect(CONCEPT_RENDERS).toHaveLength(4);
-    expect(CONCEPT_RENDERS.every((r) => r.featured === false)).toBe(true);
+  it('意向效果图画廊为 1 主视觉横幅 + 2×2 四大空间共 5 张，无空白占位卡', () => {
+    expect(CONCEPT_RENDERS).toHaveLength(5);
+    expect(CONCEPT_RENDERS[0].featured).toBe(true);
+    expect(CONCEPT_RENDERS.slice(1).every((r) => r.featured === false)).toBe(true);
     expect(CONCEPT_RENDERS.map((r) => r.file)).toEqual([
       '01-wide-hall-behind-sofa.webp',
+      '06-balcony-glass-cat-room.webp',
       '05-master-suite-dressing-vanity.webp',
       '03-study-guest-bedroom.webp',
       '04-power-gym-room.webp',
