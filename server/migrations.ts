@@ -43,17 +43,19 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
   let changed = false;
   const draft = structuredClone(input);
 
-  // ---------- 1. 主卧套房：清晰主卫门 + 东西向大床方案 A + 西墙隔音层 + 北段步入式更衣区 + L 型飘窗可砸/不可砸双预案 + 7.0㎡ 双台盆主卫，主卧不让猫进 ----------
+  // ---------- 1. 主卧套房：方案 B（北段 L 型更衣+东墙悬空梳妆闭环 + 轻量柔性隔断 + 西墙 5–7cm 真隔音高脚架空床 + 东墙南段换季柜 + 保留干净飘窗 + 7.0㎡ 双台盆主卫，不让猫进） ----------
   const masterIdx = draft.rooms.findIndex((r) => /主卧/.test(r.name));
   if (masterIdx >= 0) {
     const t = roomText(draft.rooms[masterIdx]);
     if (
-      !t.includes('东西向摆放') ||
-      !t.includes('隔音层') ||
-      !t.includes('悬空抽屉梳妆台') ||
-      !t.includes('可砸') ||
+      !t.includes('方案 B') ||
+      !t.includes('次净衣') ||
+      !t.includes('轻量柔性隔断') ||
+      !t.includes('真隔音构造') ||
+      !t.includes('高脚架空床') ||
       !t.includes('双台盆') ||
-      !t.includes('不让猫进')
+      !t.includes('不让猫进') ||
+      t.includes('飘窗延伸')
     ) {
       draft.rooms[masterIdx] = applyRoomTemplate(draft.rooms[masterIdx], 'r-master');
       changed = true;
@@ -340,7 +342,10 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
       !habitsText.includes('紧贴沙发靠背平行放置') ||
       !habitsText.includes('3.4m–3.8m') ||
       !habitsText.includes('玻璃猫房') ||
-      !habitsText.includes('东西向摆放') ||
+      !habitsText.includes('方案 B') ||
+      !habitsText.includes('次净衣') ||
+      !habitsText.includes('轻量柔性隔断') ||
+      !habitsText.includes('高脚架空床') ||
       !habitsText.includes('方案 A1') ||
       !habitsText.includes('双台盆') ||
       !habitsText.includes('干湿二分离') ||
@@ -369,6 +374,13 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
           : structuredClone(LATEST_STYLE_BRIEF.references),
     };
     changed = true;
+  } else if (draft.style && Array.isArray(draft.style.materials)) {
+    const floorIdx = draft.style.materials.findIndex((m) => m.includes('卧室铺温润木色地板'));
+    if (floorIdx >= 0) {
+      draft.style.materials[floorIdx] =
+        '公区浅暖灰/米柔光大砖通铺（贴合水地暖导热且易打理），主卧地面在木地板与全屋通铺浅暖灰柔光大砖间选材阶段定稿，力量房铺深灰橡胶减振地垫';
+      changed = true;
+    }
   }
 
   return { state: changed ? draft : input, changed };

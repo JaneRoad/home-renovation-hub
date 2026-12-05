@@ -25,18 +25,34 @@ afterEach(async () => {
 describe('最新拍板口径、小红书收藏共识与攻略避坑一致性', () => {
   const seed = createSeedState();
 
-  it('覆盖阳台三段式+玻璃猫房、卧室 D 西墙柜、主卧东西向方案 A+双预案、次卧 B 方案 A1 与玄关细则', () => {
+  it('覆盖阳台三段式+玻璃猫房、卧室 D 西墙柜、主卧方案 B、次卧 B 方案 A1 与玄关细则', () => {
     const master = seed.rooms.find((r) => r.id === 'r-master')!;
-    const masterAll = [master.where, master.summary, ...master.points, ...(master.avoid ?? [])].join(' ');
+    const masterAll = [master.name, master.where, master.summary, ...master.points, ...(master.avoid ?? []), master.pendingNote ?? ''].join(' ');
     for (const must of [
-      '床向方案 A',
-      '东西向摆放',
-      '隔音层',
-      '步入式更衣区',
-      '主卫门',
-      '悬空抽屉梳妆台',
-      '可砸',
-      '2.3㎡',
+      '方案 B',
+      'L 型单排布局',
+      '明确不采用南北双排 0.60m 柜',
+      '次净衣挂区',
+      '下置抽拉脏衣篮',
+      '1.05m × 0.48m',
+      'CRI≥95',
+      '绝不向南侧睡眠区反光',
+      '轻量柔性隔断',
+      '睡眠、更衣、梳妆、起夜',
+      '开放钢架+防尘帘',
+      '简化无厚床头极简高脚架空床',
+      '暂不配床尾凳',
+      '智能电动床不绑死布局',
+      '5–7cm 真隔音构造',
+      '绝不以木饰面替代隔音',
+      '封闭换季/被褥通顶柜',
+      '≥1.00m',
+      '不再放梳妆台',
+      '保留原飘窗为基准方案',
+      '木地板',
+      '全屋通铺浅暖灰柔光大砖',
+      '完成面净尺',
+      '四态碰撞',
       '双台盆',
       '不让猫进',
     ]) {
@@ -123,9 +139,11 @@ describe('最新拍板口径、小红书收藏共识与攻略避坑一致性', (
     const md = buildContextMarkdown(seed, { publicBaseUrl: 'https://house.example.com', storageMode: 'local' });
     const brief = buildBriefText(toBriefView(seed, () => true));
     for (const must of [
-      '悬空抽屉梳妆台',
-      '步入式更衣区',
-      '隔音层',
+      '方案 B',
+      '次净衣挂区',
+      '轻量柔性隔断',
+      '真隔音构造',
+      '高脚架空床',
       '不让猫进',
       '玻璃猫房',
       '预埋玻璃槽',
@@ -140,7 +158,7 @@ describe('最新拍板口径、小红书收藏共识与攻略避坑一致性', (
     ]) {
       expect(md, `md: ${must}`).toContain(must);
     }
-    for (const must of ['悬空抽屉梳妆台', '步入式更衣区', '不让猫进', '玻璃猫房', '紧贴沙发靠背平行放置', '方案 A1', '力量健身房', '跑步机', '63.0㎡']) {
+    for (const must of ['方案 B', '次净衣挂区', '轻量柔性隔断', '高脚架空床', '不让猫进', '玻璃猫房', '紧贴沙发靠背平行放置', '方案 A1', '力量健身房', '跑步机', '63.0㎡']) {
       expect(brief, `brief: ${must}`).toContain(must);
     }
   });
@@ -222,11 +240,12 @@ describe('线上已有 hub-state.json 幂等平滑升级', () => {
 
     const master = upgraded.rooms.find((r) => r.id === 'r-master')!;
     expect(master.mapBoxes).toEqual([{ x: 71, y: 47, w: 22, h: 41 }]);
-    expect(master.summary).toContain('悬空梳妆台');
-    expect(master.summary).toContain('步入式更衣区');
+    expect(master.summary).toContain('方案 B');
+    expect(master.summary).toContain('柔性隔断');
     expect(master.summary).toContain('不让猫进');
-    expect(master.points.join(' ')).toContain('隔音层');
-    expect(master.points.join(' ')).toContain('可砸');
+    expect(master.points.join(' ')).toContain('次净衣挂区');
+    expect(master.points.join(' ')).toContain('真隔音构造');
+    expect(master.points.join(' ')).toContain('高脚架空床');
     expect(master.pending).toBe(true);
 
     const roomA = upgraded.rooms.find((r) => r.id === 'r-a')!;
@@ -298,11 +317,93 @@ describe('线上已有 hub-state.json 幂等平滑升级', () => {
     expect(bedD).toBeTruthy();
     expect(bedD.summary).toContain('紧贴沙发靠背平行放置');
     expect(bedD.mapBoxes).toEqual([{ x: 23, y: 55.2, w: 13.5, h: 24.5 }]);
-    expect(master.summary).toContain('步入式更衣区');
+    expect(master.summary).toContain('方案 B');
     expect(master.summary).toContain('双台盆');
     expect(masterBath.summary).toContain('双台盆');
     expect(pubBath.summary).toContain('干湿二分离');
     expect(pubBath.points.join(' ')).toContain('外置独立悬空洗手台');
+    expect(applyLatestLayoutDecisions(first.state).changed).toBe(false);
+  });
+
+  it('既有线上态（含 Issue #1、Issues #2/#4、玻璃猫房、主卧方案 A、私有字段与 9 条上传附件）无损升级至主卧方案 B 且幂等', () => {
+    const online = createSeedState();
+    online.house = {
+      ...online.house,
+      name: '示例线上协同站',
+      community: '示例私密小区名',
+      unit: '示例 3 栋 1202',
+      parking: 'B2-108',
+    };
+    online.housePrivate = { price: '320 万', contract: 'HT-2026-001', propertyFee: '3.2 元/平', notes: '私有备注保留' };
+    online.privateMemo = '仅家人可见私密备忘';
+    online.shares = [{ id: 'sh-online', token: 'tok-online-keep', note: '设计师分享', active: true, createdAt: online.updatedAt, lastUsedAt: null }];
+    online.drive = { contextFileId: 'drv-keep-001', lastSyncAt: online.updatedAt, lastError: null };
+    online.files = Array.from({ length: 9 }, (_, i) => ({
+      id: `up-att-${i + 1}`,
+      category: i < 2 ? '02-户型与复尺' : '03-现场与验房实拍',
+      name: `现场附件-${i + 1}.svg`,
+      note: `保留附件 ${i + 1}`,
+      mime: 'image/svg+xml',
+      size: 1024 + i,
+      visibility: 'public' as const,
+      storage: 'local' as const,
+      key: `uploads/att-${i + 1}.svg`,
+      source: 'upload' as const,
+      createdAt: online.updatedAt,
+      updatedAt: online.updatedAt,
+    }));
+
+    // 模拟上一版（方案 A）主卧与生活诉求/材质口径
+    const masterIdx = online.rooms.findIndex((r) => r.id === 'r-master');
+    online.rooms[masterIdx] = {
+      ...online.rooms[masterIdx],
+      name: '右下角 · 主卧套房（含 7.0㎡ 双台盆主卫）',
+      summary: '按不可砸飘窗稳妥基准采用床向方案 A，东南 L 型飘窗延伸悬空抽屉梳妆台，主卧不让猫进。',
+      points: ['南段东西向摆放加隔音层，北段步入式更衣区配主卫门，飘窗延伸悬空抽屉梳妆台，7.0㎡ 双台盆主卫。'],
+      avoid: ['旧版主卧避坑'],
+      mapBoxes: [{ x: 70.5, y: 46.5, w: 23.5, h: 43.5 }],
+    };
+    const sleepHabit = online.livingHabits!.find((h) => h.id === 'hab-sleep')!;
+    sleepHabit.items[0] = '主卧按床向方案 A 东西向摆放，飘窗延伸悬空抽屉梳妆台，主卧不让猫进';
+    online.style.materials[3] = '公区浅暖灰/米柔光大砖通铺（贴合水地暖导热且易打理），卧室铺温润木色地板，力量房铺深灰橡胶减振地垫';
+
+    const first = applyLatestLayoutDecisions(online);
+    expect(first.changed).toBe(true);
+
+    // 主卧与生活诉求/材质平滑升级为方案 B，红框保留
+    const master = first.state.rooms.find((r) => r.id === 'r-master')!;
+    expect(master.mapBoxes).toEqual([{ x: 70.5, y: 46.5, w: 23.5, h: 43.5 }]);
+    const masterText = [master.name, master.summary, ...master.points, ...(master.avoid ?? [])].join(' ');
+    expect(masterText).toContain('方案 B');
+    expect(masterText).toContain('次净衣挂区');
+    expect(masterText).toContain('轻量柔性隔断');
+    expect(masterText).toContain('真隔音构造');
+    expect(masterText).toContain('高脚架空床');
+    expect(masterText).toContain('不再放梳妆台');
+    expect(masterText).toContain('双台盆');
+    expect(masterText).toContain('不让猫进');
+    expect(first.state.livingHabits!.find((h) => h.id === 'hab-sleep')!.items[0]).toContain('方案 B');
+    expect(first.state.style.materials.join(' ')).toContain('全屋通铺浅暖灰柔光大砖');
+
+    // Issue #1 玄关、Issues #2/#4 客厅/猫房/卧室 D/B/A 完整保留
+    expect(first.state.rooms.find((r) => r.id === 'r-entry')!.points.join(' ')).toContain('15–18cm');
+    expect(first.state.rooms.find((r) => r.id === 'r-living')!.points.join(' ')).toContain('玻璃猫房');
+    expect(first.state.rooms.find((r) => r.id === 'r-bedroom-d')!.summary).toContain('3.68m');
+    expect(first.state.rooms.find((r) => r.id === 'r-bedroom-b')!.summary).toContain('方案 A1');
+    expect(first.state.rooms.find((r) => r.id === 'r-bedroom-a')!.summary).toContain('力量健身房');
+
+    // 真实私有字段与全部 9 条上传附件零丢失
+    expect(first.state.house.community).toBe('示例私密小区名');
+    expect(first.state.house.unit).toBe('示例 3 栋 1202');
+    expect(first.state.house.parking).toBe('B2-108');
+    expect(first.state.housePrivate).toEqual(online.housePrivate);
+    expect(first.state.privateMemo).toBe('仅家人可见私密备忘');
+    expect(first.state.shares).toEqual(online.shares);
+    expect(first.state.drive).toEqual(online.drive);
+    expect(first.state.files).toHaveLength(9);
+    expect(first.state.files.map((f) => f.id)).toEqual(online.files.map((f) => f.id));
+
+    // 二次迁移完全幂等
     expect(applyLatestLayoutDecisions(first.state).changed).toBe(false);
   });
 
@@ -335,7 +436,7 @@ describe('线上已有 hub-state.json 幂等平滑升级', () => {
 });
 
 describe('交互式 3D 户型模型数据与 1 主图 + 2×2 意向效果图画廊', () => {
-  it('3D 空间几何严格对齐西侧独立玄关、阳台三段+玻璃猫房、主卧东西向+主卫门、次卧 B 方案 A1 与公卫二分离', () => {
+  it('3D 空间几何严格对齐西侧独立玄关、阳台三段+玻璃猫房、主卧方案 B+主卫门、次卧 B 方案 A1 与公卫二分离', () => {
     expect(FLOORPLAN_3D_VIEWS.map((v) => v.id)).toEqual(['overview', 'great-hall', 'esports', 'study', 'gym', 'master']);
     const byId = Object.fromEntries(FLOORPLAN_3D_ROOMS.map((r) => [r.id, r]));
     // 独立玄关位于中左西墙（卧室 A 下方、卧室 D 上方）
@@ -364,13 +465,16 @@ describe('交互式 3D 户型模型数据与 1 主图 + 2×2 意向效果图画�
     expect(byId['bedroom-b'].note).toContain('方案 A1');
     expect(byId['bedroom-b'].note).toContain('0.90m+');
     expect(byId['master'].note).toContain('主卧不让猫进');
-    expect(byId['master'].note).toContain('东西向靠西实墙摆放');
-    expect(byId['master'].note).toContain('主卫门');
-    expect(byId['master'].note).toContain('悬空抽屉梳妆台');
+    expect(byId['master'].note).toContain('方案 B');
+    expect(byId['master'].note).toContain('次净衣挂区');
+    expect(byId['master'].note).toContain('轻量柔性隔断');
+    expect(byId['master'].note).toContain('真隔音构造');
+    expect(byId['master'].note).toContain('高脚架空床');
+    expect(byId['master'].note).toContain('内开主卫门');
     expect(byId['master'].note).toContain('双台盆');
   });
 
-  it('意向效果图画廊为 1 主视觉横幅 + 2×2 四大空间共 5 张，无空白占位卡', () => {
+  it('意向效果图画廊为 1 主视觉横幅 + 2×2 四大空间共 5 张，主卧同步方案 B 且无空白占位卡', () => {
     expect(CONCEPT_RENDERS).toHaveLength(5);
     expect(CONCEPT_RENDERS[0].featured).toBe(true);
     expect(CONCEPT_RENDERS.slice(1).every((r) => r.featured === false)).toBe(true);
@@ -381,6 +485,12 @@ describe('交互式 3D 户型模型数据与 1 主图 + 2×2 意向效果图画�
       '03-study-guest-bedroom.webp',
       '04-power-gym-room.webp',
     ]);
+    const masterRender = CONCEPT_RENDERS.find((r) => r.id === 'render-master-suite')!;
+    expect(masterRender.tag).toContain('方案 B');
+    expect(masterRender.title).toContain('方案 B');
+    expect(masterRender.caption).toContain('轻量柔性隔断');
+    expect(masterRender.caption).toContain('次净衣挂区');
+    expect(masterRender.caption).toContain('高脚架空床');
     expect(CONCEPT_RENDERS_FOOTNOTE).toContain('AI 生成，非最终施工图');
     expect(CONCEPT_RENDERS_FOOTNOTE).toContain('现场激光复尺');
   });
