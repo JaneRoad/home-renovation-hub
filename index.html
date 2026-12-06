@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3cTpsIS48dtUabxl0gv748UsEWebcqs0oWpr17E/rOU='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JlFJvA1ZC1cnt261vp8m4W/OYS7nOr2q6yMHmRQkmbM='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#FAF8F5">
@@ -737,9 +737,9 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
     pushBox(boxes, 1.34, 0.04, 2.02, 1.78, 0.68, 3.12, '#2F2D2B', { topColor: '#45423F' });
     pushBox(boxes, 3.98, 0.08, 0.65, 4.05, 1.36, 2.65, '#C8D6DF', { alpha: 0.72, glass: true, stroke: '#EED6AA' });
 
-    // ---------- 右下角主卧套房 19.2㎡（3.75m × 5.12m）：方案 B（北段 L 型更衣+东墙悬空梳妆闭环 + 轻量柔性隔断 + 南段西墙真隔音无厚床头高脚床 + 东墙南段换季柜 + 保留干净飘窗） ----------
+    // ---------- 右下角主卧套房 19.2㎡（3.75m × 5.12m）：方案 B（北段 L 型更衣+东墙悬空梳妆及上方吊柜闭环 + 轻量柔性隔断 + 南段纯睡眠区彻底零衣柜、西墙真隔音无厚床头高脚床 + 保留干净飘窗） ----------
     // 1) 北段 1.90–1.95m 更衣+梳妆区（L 型单排布局，不做南北双排柜，柜前留足 1.30–1.35m 净通道）
-    // 1a) 东北实墙通顶每日衣柜（主卫门以东约 1.75m × 深 0.60m）：全封闭哑光暖白柜门 + 内嵌 50–60cm 深胡桃木次净衣挂区与下置抽拉脏衣篮
+    // 1a) 东北实墙通顶每日衣柜（主卫门以东约 1.75m × 深 0.60m）：全封闭哑光暖白柜门做到天花板（顶柜放冬被/压缩袋）+ 内嵌 50–60cm 深胡桃木次净衣挂区与下置抽拉脏衣篮
     pushBox(boxes, 8.22, 0.02, 7.05, 10.25, 0.07, 7.62, WALNUT, { topColor: WALNUT_L }); // 贯通踢脚收口
     pushBox(boxes, 8.22, 0.07, 7.05, 8.82, WALL_H - 0.06, 7.63, CREAM, { topColor: '#FFFFFF' }); // 封闭暖白每日衣柜（左扇）
     pushBox(boxes, 8.82, 0.07, 7.05, 9.42, WALL_H - 0.06, 7.63, CREAM, { topColor: '#FFFFFF' }); // 封闭暖白每日衣柜（中扇）
@@ -756,10 +756,14 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
     pushBox(boxes, 9.64, 0.34, 7.66, 9.78, 0.38, 7.70, FRAME_C); // 脏衣篮拉手
     pushBox(boxes, 10.00, 0.07, 7.05, 10.25, WALL_H - 0.06, 7.63, CREAM, { topColor: '#FFFFFF' }); // 东北转角封板高柜
 
-    // 1b) 东墙北段悬空深胡桃木梳妆台（1.05m × 0.48m，高 72–75cm，面朝东绝不向床反光，椅后净宽 > 1.60m）+ 侧装全身镜
+    // 1b) 东墙北段悬空深胡桃木梳妆台（1.05m × 0.48m，高 72–75cm，面朝东绝不向床反光，椅后净宽 > 1.60m）+ 上方轻薄通顶吊柜 + 侧装全身镜
     pushBox(boxes, 9.79, 0.67, 7.72, 10.26, 0.75, 8.76, WALNUT, { topColor: WALNUT_L }); // 1.05m×0.48m 悬空深胡桃木梳妆台
     pushBox(boxes, 9.79, 0.62, 7.76, 10.24, 0.67, 8.72, '#4A3628'); // 悬空薄抽屉（下方完全净空）
-    pushBox(boxes, 10.20, 0.80, 7.90, 10.26, 1.32, 8.58, '#DCE4E8', { alpha: 0.88, glass: true, stroke: '#F0D5A3' }); // CRI≥95 高显色补光镜（面朝西不向床反光）
+    pushBox(boxes, 10.20, 0.79, 7.90, 10.26, 1.18, 8.58, '#DCE4E8', { alpha: 0.88, glass: true, stroke: '#F0D5A3' }); // CRI≥95 高显色补光镜（面朝西不向床反光）
+    // 梳妆台上方 60cm 处轻薄通顶暖白吊柜（深约 40cm，不占地面通道，扩充包包与叠衣收纳）
+    pushBox(boxes, 9.90, 1.20, 7.76, 10.24, 1.23, 8.72, '#F3DAB0', { stroke: 'rgba(243,218,176,0.5)' }); // 吊柜底 3500K 暖光灯带
+    pushBox(boxes, 9.86, 1.23, 7.72, 10.26, WALL_H - 0.06, 8.24, CREAM, { topColor: '#FFFFFF' }); // 梳妆台上方通顶吊柜（北扇）
+    pushBox(boxes, 9.86, 1.23, 8.24, 10.26, WALL_H - 0.06, 8.76, CREAM, { topColor: '#FFFFFF' }); // 梳妆台上方通顶吊柜（南扇）
     pushBox(boxes, 9.28, 0.04, 8.04, 9.66, 0.44, 8.42, '#B8AEA2', { topColor: '#CFC6BA' }); // 梳妆椅座垫（人面朝东）
     pushBox(boxes, 9.26, 0.44, 8.06, 9.34, 0.78, 8.40, WALNUT, { topColor: WALNUT_L }); // 梳妆椅低靠背
     pushBox(boxes, 9.78, 0.08, 8.91, 10.24, 1.34, 8.95, '#DCE4E8', { alpha: 0.86, glass: true, stroke: FRAME_C }); // 侧装单扇全身镜（朝北面更衣区，不照床）
@@ -799,10 +803,7 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
     pushBox(boxes, 6.86, 0.30, 9.00, 7.26, 0.44, 9.38, WALNUT, { topColor: WALNUT_L }); // 北侧悬浮床头柜
     pushBox(boxes, 6.86, 0.30, 11.26, 7.26, 0.44, 11.66, WALNUT, { topColor: WALNUT_L }); // 南侧悬浮床头柜
 
-    // 4) 东墙南段（床尾以东、飘窗以北实墙）：约 1.40–1.50m × 0.55–0.60m 封闭换季/被褥通顶柜（床尾仍留 ≥1.00m 宽通道）
-    pushBox(boxes, 9.74, 0.02, 8.96, 10.26, 0.07, 10.24, WALNUT, { topColor: WALNUT_L }); // 踢脚收口
-    pushBox(boxes, 9.74, 0.07, 8.96, 10.26, WALL_H - 0.06, 9.60, CREAM, { topColor: '#FFFFFF' }); // 封闭换季柜（北扇）
-    pushBox(boxes, 9.74, 0.07, 9.60, 10.26, WALL_H - 0.06, 10.24, CREAM, { topColor: '#FFFFFF' }); // 封闭换季柜（南扇）
+    // 4) 南侧纯睡眠区东墙：彻底零衣柜，保持干净暖白实墙留白（床尾至东墙净宽约 1.60m、100% 可逆，换季大件全屋分流）
 
     // 5) 东南 L 型保留飘窗（干净留白不再放梳妆台）：极简薄坐垫 + L 型电动双轨纱帘与遮光帘
     pushBox(boxes, 7.54, 0.46, 11.58, 10.30, 0.51, 11.98, '#DDD5CA', { topColor: '#EAE3D9', stroke: 'rgba(110,83,62,0.22)' }); // 南飘窗极简薄坐垫
@@ -1165,16 +1166,15 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
       roomCards.push({ rm: rm, anchor: rp, box: box, titleW: titleW, padX: padX });
     }
 
-    var masterCloseup = isMasterView || state.dist < 13.5;
     var microTags = isMasterView
       ? [
           { text: '主卫 7.0㎡ · 双台盆', x: 7.75, y: 1.15, z: 5.45, accent: true },
           { text: '主卫门（内开）', x: 7.55, y: 1.38, z: 6.96, accent: true },
           { text: '每日衣柜 + 次净衣/脏衣位', x: 9.45, y: 1.44, z: 7.28, accent: true },
-          { text: '悬空梳妆台（面朝东）', x: 10.10, y: 1.12, z: 8.22, accent: true },
+          { text: '悬空梳妆台 + 到顶吊柜', x: 10.06, y: 1.24, z: 8.22, accent: true },
           { text: '轻量柔性隔断（帘+长虹移门）', x: 7.75, y: 1.42, z: 8.88, accent: true },
           { text: '西墙真隔音 + 无厚床头高脚床', x: 7.35, y: 0.72, z: 10.22, accent: false },
-          { text: '东墙南段封闭换季柜', x: 10.12, y: 1.42, z: 9.60, accent: false },
+          { text: '睡眠区零衣柜 · 东墙留白约 1.60m', x: 9.58, y: 0.30, z: 9.75, accent: false },
           { text: '保留干净东南 L 型飘窗', x: 9.45, y: 0.65, z: 11.78, accent: false },
         ]
       : [
@@ -1191,9 +1191,6 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
           { text: '轻量柔性隔断', x: 8.05, y: 1.30, z: 8.92, accent: true },
           { text: '保留干净飘窗', x: 9.35, y: 0.72, z: 11.78, accent: false },
         ];
-    if (!isMasterView && masterCloseup) {
-      microTags.push({ text: '东墙南段换季柜', x: 10.00, y: 1.44, z: 9.60, accent: false });
-    }
     var microCards = [];
     for (var mi = 0; mi < microTags.length; mi++) {
       var mt = microTags[mi];
@@ -2358,7 +2355,7 @@ window.__computeTimelineSchedule = function computeTimelineSchedule(plan) {
         infoBox,
         h('div', { class: 'fp3d-foot' },
           h('span', { text: footText }),
-          h('span', { text: '含阳台三段式与玻璃猫房、主卧方案 B（北段更衣梳妆闭环/柔性隔断/西墙真隔音高脚床/保留飘窗）、次卧 B 方案 A1 与公卫二分离示意，具体以复尺为准' })));
+          h('span', { text: '含阳台三段式与玻璃猫房、主卧方案 B（北段更衣梳妆闭环/柔性隔断/睡眠区零衣柜与西墙真隔音高脚床/保留飘窗）、次卧 B 方案 A1 与公卫二分离示意，具体以复尺为准' })));
       mountModel3d = function () {
         fp3dCtrl = window.__mountFloorPlan3D(canvas3d, {
           views: mViews,
