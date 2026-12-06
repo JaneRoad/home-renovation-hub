@@ -1227,7 +1227,7 @@ function clientApp() {
         infoBox,
         h('div', { class: 'fp3d-foot' },
           h('span', { text: footText }),
-          h('span', { text: '含阳台三段式与玻璃猫房、主卧方案 B（北段更衣梳妆闭环/柔性隔断/西墙真隔音高脚床/保留飘窗）、次卧 B 方案 A1 与公卫二分离示意，具体以复尺为准' })));
+          h('span', { text: '含阳台三段式与玻璃猫房、主卧方案 B（北段更衣梳妆闭环/柔性隔断/睡眠区零衣柜与西墙真隔音高脚床/保留飘窗）、次卧 B 方案 A1 与公卫二分离示意，具体以复尺为准' })));
       mountModel3d = function () {
         fp3dCtrl = window.__mountFloorPlan3D(canvas3d, {
           views: mViews,

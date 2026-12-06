@@ -44,7 +44,7 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
   let changed = false;
   const draft = structuredClone(input);
 
-  // ---------- 1. 主卧套房：方案 B（北段 L 型更衣+东墙悬空梳妆闭环 + 轻量柔性隔断 + 西墙 5–7cm 真隔音高脚架空床 + 东墙南段换季柜 + 保留干净飘窗 + 7.0㎡ 双台盆主卫，不让猫进） ----------
+  // ---------- 1. 主卧套房：方案 B（北段 L 型更衣+东墙悬空梳妆及吊柜挖潜闭环 + 轻量柔性隔断 + 南侧纯睡眠区彻底零衣柜留白约 1.60m 与西墙 5–7cm 真隔音高脚架空床 + 全屋换季二级分流 + 保留干净飘窗 + 7.0㎡ 双台盆主卫，不让猫进） ----------
   const masterIdx = draft.rooms.findIndex((r) => /主卧/.test(r.name));
   if (masterIdx >= 0) {
     const t = roomText(draft.rooms[masterIdx]);
@@ -56,7 +56,13 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
       !t.includes('高脚架空床') ||
       !t.includes('双台盆') ||
       !t.includes('不让猫进') ||
-      t.includes('飘窗延伸')
+      !t.includes('彻底零衣柜') ||
+      !t.includes('全屋换季二级分流') ||
+      !t.includes('西移 20–30cm') ||
+      t.includes('飘窗延伸') ||
+      t.includes('东墙南段') ||
+      t.includes('3.25m+') ||
+      t.includes('封闭换季/被褥通顶柜')
     ) {
       draft.rooms[masterIdx] = applyRoomTemplate(draft.rooms[masterIdx], 'r-master');
       changed = true;
@@ -347,6 +353,10 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
       !habitsText.includes('次净衣') ||
       !habitsText.includes('轻量柔性隔断') ||
       !habitsText.includes('高脚架空床') ||
+      !habitsText.includes('彻底零衣柜') ||
+      !habitsText.includes('全屋二级分流') ||
+      !habitsText.includes('西移 20–30cm') ||
+      habitsText.includes('东墙南段') ||
       !habitsText.includes('方案 A1') ||
       !habitsText.includes('双台盆') ||
       !habitsText.includes('干湿二分离') ||
@@ -356,6 +366,22 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
     ) {
       draft.livingHabits = structuredClone(LATEST_LIVING_HABITS);
       changed = true;
+    }
+  }
+
+  // 若成员属性仍残留旧版“东墙南段封闭换季柜”字样，做精准单句替换，其余成员信息原样保留
+  if (Array.isArray(draft.people)) {
+    for (const person of draft.people) {
+      if (!Array.isArray(person.traits)) continue;
+      for (const trait of person.traits) {
+        if (typeof trait.value === 'string' && trait.value.includes('东墙南段封闭换季柜')) {
+          trait.value = trait.value.replace(
+            /(?:\+\s*)?东墙南段封闭换季柜/g,
+            '+ 南段睡眠区零衣柜，换季全屋分流',
+          );
+          changed = true;
+        }
+      }
     }
   }
 

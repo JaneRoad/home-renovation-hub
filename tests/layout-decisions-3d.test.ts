@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { HubState } from '../shared/types';
 import { STATE_FILENAME } from '../shared/constants';
 import { CONCEPT_RENDERS, CONCEPT_RENDERS_FOOTNOTE } from '../shared/concept-renders.mjs';
-import { FLOORPLAN_3D_ROOMS, FLOORPLAN_3D_VIEWS } from '../shared/floorplan3d-engine.mjs';
+import { FLOORPLAN_3D_ROOMS, FLOORPLAN_3D_VIEWS, mountFloorPlan3D } from '../shared/floorplan3d-engine.mjs';
 import { buildBriefText, buildContextMarkdown } from '../server/markdown';
 import { applyLatestLayoutDecisions } from '../server/migrations';
 import { createSeedState } from '../server/seed';
@@ -45,8 +45,19 @@ describe('最新拍板口径、小红书收藏共识与攻略避坑一致性', (
       '智能电动床不绑死布局',
       '5–7cm 真隔音构造',
       '绝不以木饰面替代隔音',
-      '封闭换季/被褥通顶柜',
-      '≥1.00m',
+      '彻底零衣柜',
+      '1.60m',
+      '100% 可逆',
+      '40cm 窄斗柜',
+      '55cm 顶柜',
+      '40–45cm 深到顶吊柜',
+      '非承重轻体墙',
+      '西移 20–30cm',
+      '约 2.0m',
+      '全屋换季二级分流',
+      '玄关通顶除味鞋柜挂衣区',
+      '北向卧室 B 轻衣柜',
+      '卧室 D 西墙 3.68m 通顶大柜',
       '不再放梳妆台',
       '保留原飘窗为基准方案',
       '木地板',
@@ -58,8 +69,12 @@ describe('最新拍板口径、小红书收藏共识与攻略避坑一致性', (
     ]) {
       expect(masterAll, `master: ${must}`).toContain(must);
     }
+    for (const forbidden of ['东墙南段', '封闭换季/被褥通顶柜', '两排衣柜', '3.25m+']) {
+      expect(masterAll, `master forbidden: ${forbidden}`).not.toContain(forbidden);
+    }
     expect(master.pending).toBe(true);
     expect(master.pendingNote).toContain('现场激光复尺');
+    expect(master.pendingNote).toContain('西移 20–30cm');
 
     const roomD = seed.rooms.find((r) => r.id === 'r-bedroom-d')!;
     expect(roomD.area).toBe('12.2㎡');
@@ -433,6 +448,120 @@ describe('线上已有 hub-state.json 幂等平滑升级', () => {
     expect(entry.points.join(' ')).toContain('除臭杀菌');
     expect(applyLatestLayoutDecisions(first.state).changed).toBe(false);
   });
+
+  it('当前线上最新版（已含旧版主卧方案 B 东墙南段换季柜与第六章 timeline 用户改动）迁移至主卧睡眠区零衣柜且 100% 保留 timeline、其余空间、私有字段与 9 条附件', () => {
+    const online = createSeedState();
+    online.house = {
+      ...online.house,
+      name: '示例线上最新协同站',
+      community: '示例私密小区名',
+      unit: '示例 5 栋 901',
+      parking: 'B1-206',
+    };
+    online.housePrivate = { price: '310 万', contract: 'HT-2026-009', propertyFee: '3.1 元/平', notes: '私有备注完整保留' };
+    online.privateMemo = '仅家人可见最新备忘';
+    online.shares = [{ id: 'sh-v6', token: 'tok-v6-keep', note: '设计师只读链接', active: true, createdAt: online.updatedAt, lastUsedAt: null }];
+    online.drive = { contextFileId: 'drv-v6-keep', lastSyncAt: online.updatedAt, lastError: null };
+    online.files = Array.from({ length: 9 }, (_, i) => ({
+      id: `up-v6-att-${i + 1}`,
+      category: i < 2 ? '02-户型与复尺' : '03-现场与验房实拍',
+      name: `现场附件-${i + 1}.svg`,
+      note: `保留附件 ${i + 1}`,
+      mime: 'image/svg+xml',
+      size: 2048 + i,
+      visibility: 'public' as const,
+      storage: 'local' as const,
+      key: `uploads/v6-att-${i + 1}.svg`,
+      source: 'upload' as const,
+      createdAt: online.updatedAt,
+      updatedAt: online.updatedAt,
+    }));
+
+    // 模拟线上已存在的第六章 timeline 用户编辑态（自定义开工日、已勾选节点与备注）
+    online.timeline!.constructionStartDate = '2026-09-10';
+    online.timeline!.phases[0].checklist[0].done = true;
+    online.timeline!.phases[0].checklist[1].done = true;
+    online.timeline!.phases[2].note = '用户自定义水电备注：开工前复尺核验主卫门墙体';
+    const expectedTimeline = structuredClone(online.timeline);
+
+    // 补齐独立的南阳台与主卫两行，模拟线上完整 10 空间（含主卧 + 其余 9 空间）
+    online.rooms.push(
+      {
+        id: 'r-balcony',
+        name: '封后南阳台（三段式 · 纳入 63.0㎡ 大横厅）',
+        area: '11.6㎡',
+        where: '南向双开间 · 6.68m × 1.65m（西端家政 / 中偏西跑步机 / 东端玻璃猫房）',
+        summary: '确认封南阳台（11.6㎡）纳入 63.0㎡ 大横厅，按三段式落位。',
+        points: ['一体式封闭暖白防晒家政区', '3.4m–3.8m 跑步机', '玻璃猫房与预埋玻璃槽'],
+        avoid: ['洗衣污水误接纯雨水管'],
+      },
+      {
+        id: 'r-master-bath',
+        name: '主卫（7.0㎡ 大明卫 · 双台盆）',
+        area: '7.0㎡',
+        where: '东南套房内 · 3.75m × 1.85m',
+        summary: '1.6m–1.8m 双台盆 + 独立马桶 + 独立淋浴。',
+        points: ['双台盆 + 双抽拉龙头'],
+        avoid: ['只做单台盆'],
+      },
+    );
+    const otherRoomsBefore = structuredClone(online.rooms.filter((r) => r.id !== 'r-master'));
+
+    // 模拟上一版（含东墙南段换季柜）主卧方案 B、生活诉求与成员属性
+    const masterIdx = online.rooms.findIndex((r) => r.id === 'r-master');
+    online.rooms[masterIdx] = {
+      ...online.rooms[masterIdx],
+      summary:
+        '采用主卧「适我化」方案 B：南段东西向摆 1.8m×2.0m 简化高脚架空床（西墙 5–7cm 真隔音、不配床尾凳、东墙南段补换季柜，床尾净过道 ≥1.00m）；7.0㎡ 双台盆；主卧不让猫进。',
+      points: [
+        '北段 L 型单排更衣与次净衣挂区、轻量柔性隔断、5–7cm 真隔音构造、高脚架空床、东墙南段补做约 1.40–1.50m 封闭换季/被褥通顶柜，两排衣柜合计提供 3.25m+ 收纳量。',
+      ],
+      avoid: ['选用厚床头或配置床尾凳挤占床尾 ≥1.00m 净过道'],
+      mapBoxes: [{ x: 70.2, y: 46.2, w: 23.8, h: 43.6 }],
+    };
+    const sleepHabit = online.livingHabits!.find((h) => h.id === 'hab-sleep')!;
+    sleepHabit.items[0] =
+      '主卧方案 B：北段次净衣挂区 + 轻量柔性隔断 + 南段高脚架空床 + 东墙南段补 1.40–1.50m 封闭换季柜仍保床尾 ≥1.00m 通道，主卧不让猫进';
+    online.people[1].traits![0].value =
+      '主卧方案 B：北段 L 型更衣+东墙悬空梳妆零打扰闭环（含次净衣挂区与抽拉脏衣篮）+ 东墙南段封闭换季柜';
+
+    const first = applyLatestLayoutDecisions(online);
+    expect(first.changed).toBe(true);
+
+    // 主卧精准升级为睡眠区零衣柜新版，彻底清除东墙南段换季柜残留，红框原样保留
+    const master = first.state.rooms.find((r) => r.id === 'r-master')!;
+    expect(master.mapBoxes).toEqual([{ x: 70.2, y: 46.2, w: 23.8, h: 43.6 }]);
+    const masterText = [master.name, master.summary, ...master.points, ...(master.avoid ?? []), master.pendingNote ?? ''].join(' ');
+    expect(masterText).toContain('彻底零衣柜');
+    expect(masterText).toContain('1.60m');
+    expect(masterText).toContain('全屋换季二级分流');
+    expect(masterText).toContain('西移 20–30cm');
+    expect(masterText).not.toContain('东墙南段');
+    expect(masterText).not.toContain('3.25m+');
+    expect(masterText).not.toContain('封闭换季/被褥通顶柜');
+
+    // livingHabits 与 people 同步无残留
+    const upgradedSleepHabit = first.state.livingHabits!.find((h) => h.id === 'hab-sleep')!.items[0];
+    expect(upgradedSleepHabit).toContain('彻底零衣柜');
+    expect(upgradedSleepHabit).toContain('西移 20–30cm');
+    expect(upgradedSleepHabit).not.toContain('东墙南段');
+    expect(first.state.people[1].traits![0].value).toContain('睡眠区零衣柜');
+    expect(first.state.people[1].traits![0].value).not.toContain('东墙南段');
+
+    // 第六章 timeline 用户状态、其余 9 空间、私有字段与 9 条附件 100% 无损保留
+    expect(first.state.timeline).toEqual(expectedTimeline);
+    expect(first.state.rooms.filter((r) => r.id !== 'r-master')).toEqual(otherRoomsBefore);
+    expect(first.state.house.community).toBe('示例私密小区名');
+    expect(first.state.house.unit).toBe('示例 5 栋 901');
+    expect(first.state.housePrivate).toEqual(online.housePrivate);
+    expect(first.state.privateMemo).toBe('仅家人可见最新备忘');
+    expect(first.state.shares).toEqual(online.shares);
+    expect(first.state.drive).toEqual(online.drive);
+    expect(first.state.files).toHaveLength(9);
+
+    // 二次迁移完全幂等
+    expect(applyLatestLayoutDecisions(first.state).changed).toBe(false);
+  });
 });
 
 describe('交互式 3D 户型模型数据与 1 主图 + 2×2 意向效果图画廊', () => {
@@ -472,6 +601,21 @@ describe('交互式 3D 户型模型数据与 1 主图 + 2×2 意向效果图画�
     expect(byId['master'].note).toContain('高脚架空床');
     expect(byId['master'].note).toContain('内开主卫门');
     expect(byId['master'].note).toContain('双台盆');
+    expect(byId['master'].note).toContain('彻底零衣柜');
+    expect(byId['master'].note).toContain('1.60m');
+    expect(byId['master'].note).toContain('100% 可逆');
+    expect(byId['master'].note).toContain('到顶吊柜');
+    expect(byId['master'].note).toContain('西移 20–30cm');
+    expect(byId['master'].note).toContain('全屋分流');
+    expect(byId['master'].note).not.toContain('东墙南段');
+    expect(byId['master'].note).not.toContain('封闭换季柜');
+    // 3D 场景构建源码不再包含睡眠区东墙换季柜实体或标签
+    const engineSrc = mountFloorPlan3D.toString();
+    expect(engineSrc).not.toContain('东墙南段封闭换季柜');
+    expect(engineSrc).not.toContain('东墙南段换季柜');
+    expect(engineSrc).not.toContain('封闭换季柜（北扇）');
+    expect(engineSrc).toContain('梳妆台上方通顶吊柜');
+    expect(engineSrc).toContain('睡眠区零衣柜 · 东墙留白约 1.60m');
   });
 
   it('意向效果图画廊为 1 主视觉横幅 + 2×2 四大空间共 5 张，主卧同步方案 B 且无空白占位卡', () => {
@@ -488,9 +632,13 @@ describe('交互式 3D 户型模型数据与 1 主图 + 2×2 意向效果图画�
     const masterRender = CONCEPT_RENDERS.find((r) => r.id === 'render-master-suite')!;
     expect(masterRender.tag).toContain('方案 B');
     expect(masterRender.title).toContain('方案 B');
+    expect(masterRender.caption).toContain('彻底零衣柜');
+    expect(masterRender.caption).toContain('1.60m');
     expect(masterRender.caption).toContain('轻量柔性隔断');
     expect(masterRender.caption).toContain('次净衣挂区');
     expect(masterRender.caption).toContain('高脚架空床');
+    expect(masterRender.caption).toContain('全屋分流');
+    expect(masterRender.caption).not.toContain('东墙南段');
     expect(CONCEPT_RENDERS_FOOTNOTE).toContain('AI 生成，非最终施工图');
     expect(CONCEPT_RENDERS_FOOTNOTE).toContain('现场激光复尺');
   });
