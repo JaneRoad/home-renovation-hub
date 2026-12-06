@@ -1,5 +1,7 @@
 export interface ConceptRenderItem {
   id: string;
+  cameraId: string;
+  cameraCode: string;
   file: string;
   url: string;
   featured: boolean;

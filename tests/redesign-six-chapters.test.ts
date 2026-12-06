@@ -49,7 +49,7 @@ describe('一页六章连续文档结构', () => {
     }
   });
 
-  it('家人阅读模式渲染全部七章、交互式 3D 模型、三栏空间对照表、5 张意向效果图、装修时间计划表及分项预算表', () => {
+  it('家人阅读模式渲染全部七章、交互式 3D 模型（含全屏与 6 机位）、三栏空间对照表、6 张意向效果图、装修时间计划表及分项预算表', () => {
     const out = html(createElement(DocumentPage, { mode: 'family', edit: false, familyState }));
     for (const must of [
       'id="sec-house"',
@@ -68,6 +68,9 @@ describe('一页六章连续文档结构', () => {
       '交互式 3D 户型示意模型',
       '完全敞开大横厅（沙发背长电竞桌）',
       '可选预留：极窄黑框隐藏轨道移门（默认敞开）',
+      '全屏观看',
+      '餐厨咖啡水吧 + 岛台',
+      '室内人眼机位（6 个）',
       '按套内实测尺寸比例建模示意，非最终施工图',
       '各空间功能与避坑对照表',
       '重点规避（装修避坑清单）',
@@ -75,10 +78,15 @@ describe('一页六章连续文档结构', () => {
       '避坑',
       '偏好勾选卡',
       '/renders/01-wide-hall-behind-sofa.webp',
-      '/renders/06-balcony-glass-cat-room.webp',
-      '/renders/05-master-suite-dressing-vanity.webp',
+      '/renders/02-dining-coffee-bar-kitchen.webp',
       '/renders/03-study-guest-bedroom.webp',
       '/renders/04-power-gym-room.webp',
+      '/renders/05-master-suite-dressing-vanity.webp',
+      '/renders/06-balcony-glass-cat-room.webp',
+      '机位 01',
+      '机位 02',
+      '机位 06',
+      '在 3D 中定位机位',
       '装修时间计划表',
       '年前锁图不砸墙',
       '春节停工窗',

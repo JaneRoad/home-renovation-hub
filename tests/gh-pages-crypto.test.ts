@@ -256,11 +256,18 @@ describe('GitHub Pages 加密只读版：模拟浏览器解密', () => {
     expect(decrypted.budget).toEqual({ target: SECRET.budget, ceiling: state.budget.ceiling, note: state.budget.publicNote });
     expect(decrypted.todos.map((t: { title: string }) => t.title)).toContain(SECRET.todo);
     expect(decrypted.records.map((r: { title: string }) => r.title)).toContain(SECRET.record);
-    expect(decrypted.model3d.views).toHaveLength(6);
+    expect(decrypted.model3d.views).toHaveLength(7);
     expect(decrypted.model3d.rooms).toHaveLength(8);
-    expect(decrypted.conceptRenders).toHaveLength(5);
-    expect(decrypted.conceptRenders[0].featured).toBe(true);
-    expect(decrypted.conceptRenders.slice(1).every((r: { featured: boolean }) => r.featured === false)).toBe(true);
+    expect(decrypted.model3d.cameras).toHaveLength(6);
+    expect(decrypted.conceptRenders).toHaveLength(6);
+    expect(decrypted.conceptRenders.map((r: { cameraId: string }) => r.cameraId)).toEqual([
+      'cam-01',
+      'cam-02',
+      'cam-03',
+      'cam-04',
+      'cam-05',
+      'cam-06',
+    ]);
     for (const r of decrypted.conceptRenders) {
       expect(r.dataUrl).toMatch(/^data:image\/webp;base64,/);
     }

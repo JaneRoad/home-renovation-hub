@@ -87,7 +87,7 @@ export function DocumentPage({ mode, edit = false, familyState, briefView, onPat
           id="sec-model-3d"
           num="9"
           title="交互式 3D 户型示意模型"
-          aside={<span className="text-xs text-ink-mute">默认完全敞开大横厅（沙发背深胡桃木长电竞桌），支持 360° 旋转与视角切换</span>}
+          aside={<span className="text-xs text-ink-mute">支持全屏观看、360° 旋转与 6 个 📷 室内人眼机位效果图分屏对照</span>}
         >
           <FloorPlan3D houseArea={doc.house.area} />
         </SubSection>
@@ -116,7 +116,7 @@ export function DocumentPage({ mode, edit = false, familyState, briefView, onPat
           id="sec-renders"
           num="14"
           title="空间意向效果图"
-          aside={<span className="text-xs text-ink-mute">意式极简暖白细线风 · 点击高清灯箱放大</span>}
+          aside={<span className="text-xs text-ink-mute">意式极简暖白细线风 · 6 个同源 📷 室内机位，支持跳转 3D 定位与高清放大</span>}
         >
           <ConceptRendersGallery />
         </SubSection>

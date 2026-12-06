@@ -1,14 +1,15 @@
 /**
- * 零外部依赖 HTML5 Canvas 3D 建筑轴测/透视户型示意引擎（意式极简暖白细线风）。
+ * 零外部依赖 HTML5 Canvas 3D 建筑轴测/室内第一人称透视户型引擎（意式极简暖白细线风）。
  *
  * 严格按套内+阳台实测尺寸比例与原朝向建模（上北下南左西右东，绝不翻转）：
  *   X: 西 (0) -> 东 (11.56m)
- *   Y: 地面 (0) -> 剖切墙顶 (1.46m)
+ *   Y: 地面 (0) -> 俯视剖切墙顶 (1.46m) / 室内第一人称全高吊顶 (2.75m)
  *   Z: 北 (0) -> 南 (13.22m)
  *
  * 关键空间实测落位：
  *   - 独立玄关：中左侧西墙（卧室 A 下方、卧室 D 上方，宽约 1.49m，进门正对实体墙、右转 90° 入客餐厅）；
- *   - 正北侧：左上角卧室 A（10.4㎡ 力量健身房）+ 厨房（6.8㎡）+ 公卫 B（4.7㎡ 干湿二分离）紧邻排布，右接东北双面采光卧室 B（10.7㎡ 方案 A1 对角错位+西南内开门）；
+ *   - 正北侧：左上角卧室 A（10.4㎡ 无梁平顶力量健身房）+ 中厨（6.8㎡，179cm 人体工学高低台面 93–95 / 84–85cm + 162–165cm 吊柜 + 南口极窄黑框三联动玻璃移门）+ 公卫 B（4.7㎡ 干湿二分离）紧邻排布，右接东北双面采光卧室 B（10.7㎡ 方案 A1 对角错位+西南内开门）；
+ *   - 餐厅方案 A：西墙 2.11m 实墙做深胡桃木+暖白咖啡水吧餐边柜（85–86cm 操作台、159cm 顺手高度、4㎡ 专线轨道插座 + 暗埋 PE 净水直饮管），餐厅正中落位 0.85m 紧凑岛台 + 1.45m 深胡桃木餐桌一体（总长 2.30m，四周洄游过道 0.95–1.10m+）；
  *   - 63.0㎡ 南向贯通大横厅（客厅 39.2㎡ + 卧室 D 12.2㎡ + 6.68m 宽封南阳台 11.6㎡）：
  *     东墙嵌入式哑光黑框大电视 + 悬浮低地台；中轴暖灰大沙发朝东；紧贴沙发靠背平行放置 2.4m 深胡桃木双屏电竞桌；
  *     卧室 D 西墙做整面 3.68m 暖白 + 深胡桃木暖光通顶收纳展示柜；
@@ -18,11 +19,105 @@
 
 export const FLOORPLAN_3D_VIEWS = [
   { id: 'overview', label: '全景鸟瞰', yaw: -0.22, pitch: 0.78, dist: 17.8, tx: 5.75, tz: 6.50 },
+  { id: 'dining-kitchen', label: '餐厨咖啡水吧 + 岛台', yaw: 0.34, pitch: 0.62, dist: 8.6, tx: 4.85, tz: 4.15 },
   { id: 'great-hall', label: '63㎡ 大横厅 + 阳台三段/猫房', yaw: -0.24, pitch: 0.56, dist: 11.2, tx: 3.50, tz: 10.35 },
   { id: 'esports', label: '沙发背电竞区 + 西墙柜', yaw: 0.36, pitch: 0.56, dist: 8.8, tx: 1.95, tz: 9.85 },
   { id: 'study', label: '卧室 B 方案 A1（次卧+办公）', yaw: -0.45, pitch: 0.66, dist: 8.2, tx: 9.95, tz: 3.45 },
   { id: 'gym', label: '卧室 A 力量健身房', yaw: 0.48, pitch: 0.62, dist: 8.6, tx: 2.65, tz: 1.85 },
   { id: 'master', label: '主卧方案 B + 双台盆主卫', yaw: -0.30, pitch: 0.74, dist: 8.5, tx: 8.62, tz: 8.55 },
+];
+
+export const INTERIOR_CAMERA_VIEWS = [
+  {
+    id: 'cam-01',
+    code: '01',
+    label: '机位 01 · 63㎡ 大横厅与沙发背电竞桌',
+    shortLabel: '大横厅电竞桌',
+    roomId: 'living',
+    renderId: 'render-wide-hall',
+    renderFile: '01-wide-hall-behind-sofa.webp',
+    renderUrl: '/renders/01-wide-hall-behind-sofa.webp',
+    cameraPos: [0.96, 1.54, 11.62],
+    targetPos: [4.55, 1.04, 10.12],
+    pinPos: [1.05, 0.14, 11.62],
+    fov: 58,
+    note: '站在卧室 D 西南侧朝东北看，完整囊括沙发背 2.4m 深胡桃木电竞桌、客厅大沙发、东墙嵌入大电视、西墙通顶柜与南阳台跑步机。',
+  },
+  {
+    id: 'cam-02',
+    code: '02',
+    label: '机位 02 · 餐厨方案 A 咖啡水吧与餐岛一体',
+    shortLabel: '餐厨水吧岛台',
+    roomId: 'kitchen',
+    renderId: 'render-dining-kitchen',
+    renderFile: '02-dining-coffee-bar-kitchen.webp',
+    renderUrl: '/renders/02-dining-coffee-bar-kitchen.webp',
+    cameraPos: [6.22, 1.52, 7.68],
+    targetPos: [4.52, 1.10, 3.65],
+    pinPos: [6.18, 0.14, 7.38],
+    fov: 56,
+    note: '站在餐厅东南侧朝西北看：前景居中 0.85m 岛台+1.45m 深胡桃木餐桌一体，左侧西墙 2.11m 咖啡水吧柜，正前方极窄黑框三联动玻璃移门透见中厨高低台面。',
+  },
+  {
+    id: 'cam-03',
+    code: '03',
+    label: '机位 03 · 卧室 B A1 次卧与办公桌',
+    shortLabel: '卧室 B 次卧办公',
+    roomId: 'bedroom-b',
+    renderId: 'render-study-bedroom',
+    renderFile: '03-study-guest-bedroom.webp',
+    renderUrl: '/renders/03-study-guest-bedroom.webp',
+    cameraPos: [11.18, 1.48, 2.12],
+    targetPos: [9.22, 0.94, 3.85],
+    pinPos: [11.05, 0.14, 2.22],
+    fov: 58,
+    note: '站在卧室 B 东北采光角朝西南/西看，囊括东南 1.5m 窄框床、靠西墙 1.45m 深胡桃木侧光办公桌、西南内开门与门后 0.95m 轻衣柜。',
+  },
+  {
+    id: 'cam-04',
+    code: '04',
+    label: '机位 04 · 卧室 A 无梁平顶力量健身房',
+    shortLabel: '卧室 A 健身房',
+    roomId: 'bedroom-a',
+    renderId: 'render-power-gym',
+    renderFile: '04-power-gym-room.webp',
+    renderUrl: '/renders/04-power-gym-room.webp',
+    cameraPos: [3.90, 1.48, 3.22],
+    targetPos: [2.18, 1.10, 1.30],
+    pinPos: [3.74, 0.14, 3.04],
+    fov: 58,
+    note: '站在卧室 A 东南入口朝西北看，囊括紧凑深蹲架/龙门架、卧推凳、哑铃架、西墙胡桃木洞洞板与北向明窗。',
+  },
+  {
+    id: 'cam-05',
+    code: '05',
+    label: '机位 05 · 主卧方案 B 零衣柜与北侧更衣梳妆',
+    shortLabel: '主卧方案 B',
+    roomId: 'master',
+    renderId: 'render-master-suite',
+    renderFile: '05-master-suite-dressing-vanity.webp',
+    renderUrl: '/renders/05-master-suite-dressing-vanity.webp',
+    cameraPos: [9.78, 1.48, 11.38],
+    targetPos: [8.42, 1.06, 8.20],
+    pinPos: [9.68, 0.14, 11.30],
+    fov: 58,
+    note: '站在主卧东南保留飘窗旁朝西北看：左侧西墙深胡桃木隔音半墙与高脚床、右侧留白东墙、中景长虹移门+遮光帘柔性隔断、北段每日衣柜/次净衣位、东墙悬空梳妆台+到顶吊柜与主卫门。',
+  },
+  {
+    id: 'cam-06',
+    code: '06',
+    label: '机位 06 · 封后南阳台东端极简玻璃猫房',
+    shortLabel: '阳台玻璃猫房',
+    roomId: 'living',
+    renderId: 'render-balcony-catroom',
+    renderFile: '06-balcony-glass-cat-room.webp',
+    renderUrl: '/renders/06-balcony-glass-cat-room.webp',
+    cameraPos: [3.48, 1.44, 11.68],
+    targetPos: [6.05, 1.12, 12.22],
+    pinPos: [3.80, 0.14, 12.18],
+    fov: 56,
+    note: '站在南阳台偏西中段朝东看：左侧衔接电视墙深胡桃木收口，正前方为东端深胡桃木+极窄黑框玻璃猫房，右侧为南向高透全景窗与白纱帘。',
+  },
 ];
 
 export const FLOORPLAN_3D_ROOMS = [
@@ -37,7 +132,7 @@ export const FLOORPLAN_3D_ROOMS = [
     z0: 3.44,
     x1: 6.68,
     z1: 13.22,
-    note: '63.0㎡ 南向贯通大横厅 + 封后南阳台（6.68m×1.65m）三段式：最西端（1.30m×1.65m）做一体式封闭暖白防晒家政区（叠放洗烘 65–70cm + 洗衣台盆 55–60cm + 台盆下悬空 18–20cm 嵌入式扫地机上下水基站，开工核实西端立管为污水管）；中偏西（x≈1.75–3.65m）哑光黑跑步机正面朝东微偏东北 15° 直对东墙 85 寸大电视（视距 3.4m–3.8m 零遮挡）；最东端（1.20m×1.65m）紧贴电视墙南端做深胡桃木+极窄黑框玻璃猫房（预埋玻璃槽、顶面独立静音换气扇+暖光灯带、墙面≥3 个五孔插座+独立换气开关、内置自动猫砂盆/饮水机/上墙猫跳台）。',
+    note: '63.0㎡ 南向贯通大横厅 + 封后南阳台（6.68m×1.65m）三段式，北侧顺接餐厨方案 A（西墙 2.11m 咖啡水吧与居中 2.30m 餐岛一体，四周过道 0.95–1.10m+）：阳台最西端（1.30m×1.65m）做一体式封闭暖白防晒家政区（叠放洗烘 65–70cm + 洗衣台盆 55–60cm + 台盆下悬空 18–20cm 嵌入式扫地机上下水基站，开工核实西端立管为污水管）；中偏西（x≈1.75–3.65m）哑光黑跑步机正面朝东微偏东北 15° 直对东墙 85 寸大电视（视距 3.4m–3.8m 零遮挡）；最东端（1.20m×1.65m）紧贴电视墙南端做深胡桃木+极窄黑框玻璃猫房（预埋玻璃槽、顶面独立静音换气扇+暖光灯带、墙面≥3 个五孔插座+独立换气开关、内置自动猫砂盆/饮水机/上墙猫跳台）。',
   },
   {
     id: 'bedroom-d',
@@ -76,7 +171,7 @@ export const FLOORPLAN_3D_ROOMS = [
     z0: 0,
     x1: 4.13,
     z1: 3.44,
-    note: '3.00m × 3.44m 北向单面窗、顶面无跨中大梁；铺深灰橡胶减振地垫，专注紧凑型龙门架/深蹲架、杠铃片、哑铃架与洞洞板（无跑步机，有氧放南阳台正对电视），不做不可逆木作。',
+    note: '3.00m × 3.44m 北向单面窗、顶面无跨中大梁；铺深灰橡胶减振地垫，专注紧凑型龙门架/深蹲架、杠铃片、哑铃架、西墙胡桃木洞洞板与东墙灯带整墙镜（无跑步机，有氧放南阳台正对电视），不做不可逆木作。',
   },
   {
     id: 'master',
@@ -93,16 +188,16 @@ export const FLOORPLAN_3D_ROOMS = [
   },
   {
     id: 'kitchen',
-    label: '厨房',
-    area: '6.8㎡',
-    sub: '正北墙带窗',
+    label: '中厨 + 餐厨方案 A',
+    area: '6.8㎡ + 餐岛水吧',
+    sub: '高低台面 93–95/84–85cm · 咖啡水吧 + 居中餐岛一体',
     cx: 5.4,
     cz: 2.08,
     x0: 4.13,
     z0: 0.72,
     x1: 6.68,
     z1: 3.44,
-    note: '6.8㎡ 正北墙带窗厨房，紧邻公卫 B 与餐厅，全屋嵌入式家电规划（嵌入式洗碗机、嵌入式冰箱与净水机位）。',
+    note: '中厨 6.8㎡（2.55m×2.65m，按 179cm 做饭主力）：洗菜水槽+切菜高区 93–95cm（大单槽+后置下水+免拆顶盖嵌入 13–16 套全嵌洗碗机），灶台炒菜低区 84–85cm（落差 9–10cm）；吊柜底抬高至 162–165cm（深 32–35cm）配超薄近吸/顶侧双吸/7 字型油烟机，地柜踢脚线内收 8–10cm；南口配极窄黑框三联动玻璃移门（全推开通透、爆炒拉合零油烟且通燃气无障碍）。餐厅方案 A（照顾 159cm 高频冲咖啡）：西墙 2.11m 实墙做深胡桃木+暖白咖啡水吧餐边柜（高 85–86cm、中空 55–60cm、独立 4㎡ 专线电力轨道插座 + 3500K 灯带 + 暗埋 2 分/3 分 PE 净水直饮管）；餐厅正中配 0.85m×0.85m 岛台（高 86–88cm，嵌轨道插座与蒸烤箱收纳）顺接 1.45m×0.85m 深胡桃木餐桌（高 75cm，总长约 2.30m，四周洄游过道 0.95–1.10m+）。',
   },
   {
     id: 'bath',
@@ -138,23 +233,48 @@ export const FLOORPLAN_3D_ROOMS = [
 export function mountFloorPlan3D(canvas, options) {
   var views = options.views;
   var rooms = options.rooms;
+  var cameras = Array.isArray(options.cameras) ? options.cameras : [];
   var onSelectRoom = options.onSelectRoom || function () {};
   var onViewChange = options.onViewChange || function () {};
+  var onSelectCamera = options.onSelectCamera || function () {};
 
   var ctx = canvas.getContext('2d');
   if (!ctx) {
     return {
       setView: function () {},
+      setInteriorCamera: function () {},
+      exitInteriorCamera: function () {},
+      setShowPins: function () {},
+      setCleanExportMode: function () {},
       setGlassDoor: function () {},
       zoomBy: function () {},
       reset: function () {},
       selectRoom: function () {},
+      resize: function () {},
       destroy: function () {},
     };
   }
 
+  function orbitEye(yaw, pitch, dist, tx, tz) {
+    var cosP = Math.cos(pitch);
+    var sinP = Math.sin(pitch);
+    var sinY = Math.sin(yaw);
+    var cosY = Math.cos(yaw);
+    return {
+      cx: tx + dist * cosP * sinY,
+      cy: 0.4 + dist * sinP,
+      cz: tz + dist * cosP * cosY,
+      lx: tx,
+      ly: 0.35,
+      lz: tz,
+    };
+  }
+
   var initial = views[0];
+  var initPose = orbitEye(initial.yaw, initial.pitch, initial.dist, initial.tx, initial.tz);
+
   var state = {
+    mode: 'orbit', // 'orbit' | 'interior'
     yaw: initial.yaw,
     pitch: initial.pitch,
     dist: initial.dist,
@@ -165,11 +285,35 @@ export function mountFloorPlan3D(canvas, options) {
     targetDist: initial.dist,
     targetTx: initial.tx,
     targetTz: initial.tz,
+    // 统一渲染相机位姿（俯视与室内第一人称平滑过渡）
+    camX: initPose.cx,
+    camY: initPose.cy,
+    camZ: initPose.cz,
+    lookX: initPose.lx,
+    lookY: initPose.ly,
+    lookZ: initPose.lz,
+    fov: 44,
+    wallT: 0, // 0 = 剖切 1.46m，1 = 室内全高 2.75m
+    targetCamX: initPose.cx,
+    targetCamY: initPose.cy,
+    targetCamZ: initPose.cz,
+    targetLookX: initPose.lx,
+    targetLookY: initPose.ly,
+    targetLookZ: initPose.lz,
+    targetFov: 44,
+    targetWallT: 0,
+    // 室内第一人称微调偏航/俯仰
+    fpYaw: 0,
+    fpPitch: 0,
     glassDoor: !!options.initialGlassDoor,
     doorProgress: options.initialGlassDoor ? 1 : 0,
+    showPins: options.initialShowPins !== false,
+    cleanExport: !!options.cleanExport,
     hoveredRoom: null,
     selectedRoom: null,
+    hoveredPin: null,
     activeView: initial.id,
+    activeCamera: null,
   };
 
   var dragging = false;
@@ -180,6 +324,7 @@ export function mountFloorPlan3D(canvas, options) {
   var rafId = 0;
   var destroyed = false;
   var labelHitBoxes = [];
+  var pinHitBoxes = [];
   var floorHitPolys = [];
 
   function parseHex(hex) {
@@ -208,21 +353,30 @@ export function mountFloorPlan3D(canvas, options) {
     c.closePath();
   }
 
-  var sunLen = Math.hypot(-0.42, 0.82, 0.39);
-  var SUN = [-0.42 / sunLen, 0.82 / sunLen, 0.39 / sunLen];
+  var sunLen = Math.hypot(-0.38, 0.84, 0.39);
+  var SUN = [-0.38 / sunLen, 0.84 / sunLen, 0.39 / sunLen];
+  var NEAR = 0.08;
+
+  function syncOrbitTargets() {
+    var p = orbitEye(state.targetYaw, state.targetPitch, state.targetDist, state.targetTx, state.targetTz);
+    state.targetCamX = p.cx;
+    state.targetCamY = p.cy;
+    state.targetCamZ = p.cz;
+    state.targetLookX = p.lx;
+    state.targetLookY = p.ly;
+    state.targetLookZ = p.lz;
+    state.targetFov = 44;
+    state.targetWallT = 0;
+  }
 
   function buildCamera(w, h) {
-    var cosP = Math.cos(state.pitch);
-    var sinP = Math.sin(state.pitch);
-    var sinY = Math.sin(state.yaw);
-    var cosY = Math.cos(state.yaw);
-    var cx = state.tx + state.dist * cosP * sinY;
-    var cy = 0.4 + state.dist * sinP;
-    var cz = state.tz + state.dist * cosP * cosY;
+    var cx = state.camX;
+    var cy = state.camY;
+    var cz = state.camZ;
 
-    var fx = state.tx - cx;
-    var fy = 0.35 - cy;
-    var fz = state.tz - cz;
+    var fx = state.lookX - cx;
+    var fy = state.lookY - cy;
+    var fz = state.lookZ - cz;
     var fl = Math.hypot(fx, fy, fz) || 1;
     fx /= fl; fy /= fl; fz /= fl;
 
@@ -236,7 +390,11 @@ export function mountFloorPlan3D(canvas, options) {
     var uy = rz * fx - rx * fz;
     var uz = rx * fy - ry * fx;
 
-    var focal = Math.min(w, h) * 1.18;
+    var focal =
+      state.wallT > 0.05
+        ? (h * 0.5) / Math.tan(((state.fov * Math.PI) / 180) * 0.5)
+        : Math.min(w, h) * 1.18;
+    var hhRatio = 0.52 - 0.02 * state.wallT;
     return {
       cx: cx, cy: cy, cz: cz,
       fx: fx, fy: fy, fz: fz,
@@ -244,27 +402,97 @@ export function mountFloorPlan3D(canvas, options) {
       ux: ux, uy: uy, uz: uz,
       focal: focal,
       hw: w * 0.5,
-      hh: h * 0.52,
+      hh: h * hhRatio,
+    };
+  }
+
+  function toView(cam, x, y, z) {
+    var dx = x - cam.cx;
+    var dy = y - cam.cy;
+    var dz = z - cam.cz;
+    return {
+      vx: dx * cam.rx + dy * cam.ry + dz * cam.rz,
+      vy: dx * cam.ux + dy * cam.uy + dz * cam.uz,
+      vz: dx * cam.fx + dy * cam.fy + dz * cam.fz,
     };
   }
 
   function project(cam, x, y, z) {
-    var dx = x - cam.cx;
-    var dy = y - cam.cy;
-    var dz = z - cam.cz;
-    var vz = dx * cam.fx + dy * cam.fy + dz * cam.fz;
-    if (vz < 0.35) return null;
-    var vx = dx * cam.rx + dy * cam.ry + dz * cam.rz;
-    var vy = dx * cam.ux + dy * cam.uy + dz * cam.uz;
-    var s = cam.focal / vz;
-    return { x: cam.hw + vx * s, y: cam.hh - vy * s, depth: vz };
+    var v = toView(cam, x, y, z);
+    if (v.vz < NEAR) return null;
+    var s = cam.focal / v.vz;
+    return { x: cam.hw + v.vx * s, y: cam.hh - v.vy * s, depth: v.vz };
   }
 
-  function pushSegmentedWall(boxes, x0, z0, x1, z1, y0, y1, color, stroke) {
+  function clipAndProjectPoly(cam, worldPts) {
+    var vpts = [];
+    for (var i = 0; i < worldPts.length; i++) {
+      vpts.push(toView(cam, worldPts[i][0], worldPts[i][1], worldPts[i][2]));
+    }
+    var clipped = [];
+    for (var j = 0; j < vpts.length; j++) {
+      var a = vpts[j];
+      var b = vpts[(j + 1) % vpts.length];
+      var aIn = a.vz >= NEAR;
+      var bIn = b.vz >= NEAR;
+      if (aIn && bIn) {
+        clipped.push(b);
+      } else if (aIn && !bIn) {
+        var t1 = (NEAR - a.vz) / (b.vz - a.vz);
+        clipped.push({
+          vx: a.vx + (b.vx - a.vx) * t1,
+          vy: a.vy + (b.vy - a.vy) * t1,
+          vz: NEAR,
+        });
+      } else if (!aIn && bIn) {
+        var t2 = (NEAR - a.vz) / (b.vz - a.vz);
+        clipped.push({
+          vx: a.vx + (b.vx - a.vx) * t2,
+          vy: a.vy + (b.vy - a.vy) * t2,
+          vz: NEAR,
+        });
+        clipped.push(b);
+      }
+    }
+    if (clipped.length < 3) return null;
+    var out = [];
+    var sumDepth = 0;
+    for (var k = 0; k < clipped.length; k++) {
+      var c = clipped[k];
+      var s = cam.focal / c.vz;
+      out.push({ x: cam.hw + c.vx * s, y: cam.hh - c.vy * s, depth: c.vz });
+      sumDepth += c.vz;
+    }
+    return { pts: out, avgDepth: sumDepth / clipped.length };
+  }
+
+  function clipAndProjectSeg(cam, x0, y0, z0, x1, y1, z1) {
+    var a = toView(cam, x0, y0, z0);
+    var b = toView(cam, x1, y1, z1);
+    if (a.vz < NEAR && b.vz < NEAR) return null;
+    if (a.vz < NEAR) {
+      var ta = (NEAR - a.vz) / (b.vz - a.vz);
+      a = { vx: a.vx + (b.vx - a.vx) * ta, vy: a.vy + (b.vy - a.vy) * ta, vz: NEAR };
+    } else if (b.vz < NEAR) {
+      var tb = (NEAR - b.vz) / (a.vz - b.vz);
+      b = { vx: b.vx + (a.vx - b.vx) * tb, vy: b.vy + (a.vy - b.vy) * tb, vz: NEAR };
+    }
+    var sa = cam.focal / a.vz;
+    var sb = cam.focal / b.vz;
+    return {
+      x0: cam.hw + a.vx * sa,
+      y0: cam.hh - a.vy * sa,
+      x1: cam.hw + b.vx * sb,
+      y1: cam.hh - b.vy * sb,
+    };
+  }
+
+  function pushSegmentedWall(boxes, x0, z0, x1, z1, y0, y1, color, stroke, segLen) {
     var dx = x1 - x0;
     var dz = z1 - z0;
     var len = Math.max(Math.abs(dx), Math.abs(dz));
-    var steps = Math.max(1, Math.ceil(len / 2.2));
+    var stepSize = segLen || (state.wallT > 0.3 ? 0.95 : 2.2);
+    var steps = Math.max(1, Math.ceil(len / stepSize));
     for (var i = 0; i < steps; i++) {
       var t0 = i / steps;
       var t1 = (i + 1) / steps;
@@ -283,6 +511,7 @@ export function mountFloorPlan3D(canvas, options) {
         topColor: '#FFFFFF',
         stroke: stroke || 'rgba(62,59,55,0.22)',
         alpha: 1,
+        bias: 0,
       });
     }
   }
@@ -299,6 +528,7 @@ export function mountFloorPlan3D(canvas, options) {
       glass: !!o.glass,
       dashed: !!o.dashed,
       bias: o.bias || 0,
+      depthBias: o.depthBias || 0,
       rotY: o.rotY || 0,
       pivX: o.pivX !== undefined ? o.pivX : (x0 + x1) * 0.5,
       pivZ: o.pivZ !== undefined ? o.pivZ : (z0 + z1) * 0.5,
@@ -306,10 +536,16 @@ export function mountFloorPlan3D(canvas, options) {
   }
 
   function buildScene() {
-    var WALL_H = 1.46;
+    var wallT = state.wallT;
+    var isFull = wallT > 0.45;
+    var WALL_H = 1.46 + (2.75 - 1.46) * wallT;
+    var WIN_TOP = isFull ? 2.42 : WALL_H - 0.06;
+    var BAL_WIN_TOP = isFull ? 2.52 : WALL_H - 0.05;
+    var DOOR_H = isFull ? 2.15 : WALL_H - 0.12;
+    var TALL_H = isFull ? 2.68 : WALL_H - 0.06;
     var EXT_T = 0.16;
     var WALL_C = '#F5F1EB';
-    var GLASS_C = '#C6DCE6';
+    var GLASS_C = isFull ? '#D7E8F2' : '#C6DCE6';
     var SHEER_C = '#FFFDF9';
     var FRAME_C = '#242220';
     var WALNUT = '#5D4433';
@@ -344,69 +580,96 @@ export function mountFloorPlan3D(canvas, options) {
       { roomId: 'master', x0: 6.68, z0: 6.98, x1: 10.43, z1: 12.10, color: '#E2D0BB', grid: 0.55, gridColor: 'rgba(110,83,62,0.11)', plank: true },
     ];
 
+    // 室内模式吊顶面（仅在第一人称室内视角绘制，含 3500K 回字形暖光灯槽提示）
+    var ceilings = [];
+    if (isFull) {
+      for (var cfi = 0; cfi < floors.length; cfi++) {
+        var fItem = floors[cfi];
+        ceilings.push({
+          x0: fItem.x0, z0: fItem.z0, x1: fItem.x1, z1: fItem.z1,
+          y: WALL_H,
+          color: '#F7F4EE',
+        });
+      }
+    }
+
     var boxes = [];
 
-    // 紧贴真实轮廓的建筑薄底座（分块贴合凹凸外廓，避免把电梯厅画进室内）
-    pushBox(boxes, 0.96, -0.22, -0.18, 4.28, 0, 3.60, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
-    pushBox(boxes, 4.05, -0.22, 0.54, 8.60, 0, 5.25, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
-    pushBox(boxes, 8.35, -0.22, 1.54, 11.74, 0, 5.30, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
-    pushBox(boxes, 2.70, -0.22, 3.30, 6.84, 0, 7.75, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
-    pushBox(boxes, 0.96, -0.22, 5.38, 3.00, 0, 7.22, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
-    pushBox(boxes, -0.18, -0.22, 7.42, 6.84, 0, 13.40, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
-    pushBox(boxes, 6.54, -0.22, 4.98, 10.60, 0, 12.28, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
+    // 紧贴真实轮廓的建筑薄底座（俯视模式显示，室内模式略过以减少绘制干扰）
+    if (!isFull) {
+      pushBox(boxes, 0.96, -0.22, -0.18, 4.28, 0, 3.60, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
+      pushBox(boxes, 4.05, -0.22, 0.54, 8.60, 0, 5.25, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
+      pushBox(boxes, 8.35, -0.22, 1.54, 11.74, 0, 5.30, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
+      pushBox(boxes, 2.70, -0.22, 3.30, 6.84, 0, 7.75, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
+      pushBox(boxes, 0.96, -0.22, 5.38, 3.00, 0, 7.22, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
+      pushBox(boxes, -0.18, -0.22, 7.42, 6.84, 0, 13.40, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
+      pushBox(boxes, 6.54, -0.22, 4.98, 10.60, 0, 12.28, '#E6E0D6', { topColor: '#F3EFE8', stroke: 'rgba(62,59,55,0.16)', bias: -200 });
+    }
 
-    // ---------- 外墙与门窗（严格对齐链家实测尺寸图） ----------
+    // ---------- 外墙与门窗（严格对齐实测尺寸图） ----------
     // 1) 卧室 A 北外墙（z = 0）& 西外墙（x = 1.13）
     pushSegmentedWall(boxes, 1.13, 0, 1.90, EXT_T, 0, WALL_H, WALL_C);
     pushBox(boxes, 1.90, 0, 0, 3.38, 0.42, EXT_T, WALL_C);
-    pushBox(boxes, 1.90, 0.42, 0.04, 3.38, WALL_H - 0.06, 0.12, GLASS_C, { alpha: 0.36, glass: true, stroke: FRAME_C });
-    pushBox(boxes, 2.62, 0.42, 0.03, 2.66, WALL_H - 0.04, 0.13, FRAME_C);
+    pushBox(boxes, 1.90, 0.42, 0.04, 3.38, WIN_TOP, 0.12, GLASS_C, { alpha: 0.34, glass: true, stroke: FRAME_C });
+    pushBox(boxes, 2.62, 0.42, 0.03, 2.66, WIN_TOP + 0.02, 0.13, FRAME_C);
+    if (isFull) pushSegmentedWall(boxes, 1.90, 0, 3.38, EXT_T, WIN_TOP, WALL_H, WALL_C);
     pushSegmentedWall(boxes, 3.38, 0, 4.13, EXT_T, 0, WALL_H, WALL_C);
     pushSegmentedWall(boxes, 1.13, 0, 1.13 + EXT_T, 3.44, 0, WALL_H, WALL_C);
     pushSegmentedWall(boxes, 4.00, 0, 4.16, 0.84, 0, WALL_H, WALL_C);
 
-    // 2) 厨房与公卫 B 正北外墙（z = 0.72，两者直接紧邻，无入户门）
-    pushSegmentedWall(boxes, 4.13, 0.72, 4.60, 0.72 + EXT_T, 0, WALL_H, WALL_C);
-    pushBox(boxes, 4.60, 0, 0.72, 6.18, 0.55, 0.72 + EXT_T, WALL_C);
-    pushBox(boxes, 4.60, 0.55, 0.76, 6.18, WALL_H - 0.06, 0.84, GLASS_C, { alpha: 0.36, glass: true, stroke: FRAME_C });
-    pushSegmentedWall(boxes, 6.18, 0.72, 7.08, 0.72 + EXT_T, 0, WALL_H, WALL_C);
+    // 2) 厨房与公卫 B 正北外墙（z = 0.72，两者直接紧邻）
+    pushSegmentedWall(boxes, 4.13, 0.72, 4.62, 0.72 + EXT_T, 0, WALL_H, WALL_C);
+    pushBox(boxes, 4.62, 0, 0.72, 6.16, 0.94, 0.72 + EXT_T, WALL_C); // 厨房北窗窗台齐平 94cm 洗切高台
+    pushBox(boxes, 4.62, 0.94, 0.76, 6.16, WIN_TOP, 0.84, GLASS_C, { alpha: 0.34, glass: true, stroke: FRAME_C });
+    pushBox(boxes, 5.37, 0.94, 0.75, 5.41, WIN_TOP, 0.85, FRAME_C);
+    if (isFull) pushSegmentedWall(boxes, 4.62, 0.72, 6.16, 0.72 + EXT_T, WIN_TOP, WALL_H, WALL_C);
+    pushSegmentedWall(boxes, 6.16, 0.72, 7.08, 0.72 + EXT_T, 0, WALL_H, WALL_C);
     pushBox(boxes, 7.08, 0, 0.72, 7.98, 0.60, 0.72 + EXT_T, WALL_C);
-    pushBox(boxes, 7.08, 0.60, 0.76, 7.98, WALL_H - 0.06, 0.84, GLASS_C, { alpha: 0.44, glass: true, stroke: FRAME_C });
+    pushBox(boxes, 7.08, 0.60, 0.76, 7.98, WIN_TOP, 0.84, GLASS_C, { alpha: 0.42, glass: true, stroke: FRAME_C });
+    if (isFull) pushSegmentedWall(boxes, 7.08, 0.72, 7.98, 0.72 + EXT_T, WIN_TOP, WALL_H, WALL_C);
     pushSegmentedWall(boxes, 7.98, 0.72, 8.43, 0.72 + EXT_T, 0, WALL_H, WALL_C);
     pushSegmentedWall(boxes, 8.27, 0.72, 8.43, 1.84, 0, WALL_H, WALL_C);
 
     // 3) 卧室 B 北窗 + 东侧山墙窗（双面采光）
     pushSegmentedWall(boxes, 8.43, 1.72, 9.20, 1.72 + EXT_T, 0, WALL_H, WALL_C);
     pushBox(boxes, 9.20, 0, 1.72, 10.76, 0.42, 1.72 + EXT_T, WALL_C);
-    pushBox(boxes, 9.20, 0.42, 1.76, 10.76, WALL_H - 0.06, 1.84, GLASS_C, { alpha: 0.36, glass: true, stroke: FRAME_C });
-    pushBox(boxes, 9.96, 0.42, 1.75, 10.00, WALL_H - 0.04, 1.85, FRAME_C);
+    pushBox(boxes, 9.20, 0.42, 1.76, 10.76, WIN_TOP, 1.84, GLASS_C, { alpha: 0.34, glass: true, stroke: FRAME_C });
+    pushBox(boxes, 9.96, 0.42, 1.75, 10.00, WIN_TOP, 1.85, FRAME_C);
+    if (isFull) pushSegmentedWall(boxes, 9.20, 1.72, 10.76, 1.72 + EXT_T, WIN_TOP, WALL_H, WALL_C);
     pushSegmentedWall(boxes, 10.76, 1.72, 11.56, 1.72 + EXT_T, 0, WALL_H, WALL_C);
     pushSegmentedWall(boxes, 11.40, 1.72, 11.56, 2.52, 0, WALL_H, WALL_C);
     pushBox(boxes, 11.40, 0, 2.52, 11.56, 0.42, 4.18, WALL_C);
-    pushBox(boxes, 11.44, 0.42, 2.52, 11.52, WALL_H - 0.06, 4.18, GLASS_C, { alpha: 0.36, glass: true, stroke: FRAME_C });
+    pushBox(boxes, 11.44, 0.42, 2.52, 11.52, WIN_TOP, 4.18, GLASS_C, { alpha: 0.34, glass: true, stroke: FRAME_C });
+    if (isFull) pushSegmentedWall(boxes, 11.40, 2.52, 11.56, 4.18, WIN_TOP, WALL_H, WALL_C);
     pushSegmentedWall(boxes, 11.40, 4.18, 11.56, 5.13, 0, WALL_H, WALL_C);
     pushSegmentedWall(boxes, 10.43, 4.97, 11.56, 5.13, 0, WALL_H, WALL_C);
 
     // 4) 主卫 A + 主卧 C 东外墙与南向 L 型转角大飘窗（x = 10.43, z = 12.10）
     pushSegmentedWall(boxes, 10.27, 5.13, 10.43, 5.62, 0, WALL_H, WALL_C);
     pushBox(boxes, 10.27, 0, 5.62, 10.43, 0.56, 6.56, WALL_C);
-    pushBox(boxes, 10.31, 0.56, 5.62, 10.39, WALL_H - 0.06, 6.56, GLASS_C, { alpha: 0.44, glass: true, stroke: FRAME_C });
+    pushBox(boxes, 10.31, 0.56, 5.62, 10.39, WIN_TOP, 6.56, GLASS_C, { alpha: 0.42, glass: true, stroke: FRAME_C });
+    if (isFull) pushSegmentedWall(boxes, 10.27, 5.62, 10.43, 6.56, WIN_TOP, WALL_H, WALL_C);
     pushSegmentedWall(boxes, 10.27, 6.56, 10.43, 10.25, 0, WALL_H, WALL_C);
     // 主卧南向 L 型转角大飘窗（东段 + 南段 + 飘窗台）
     pushBox(boxes, 9.90, 0, 10.25, 10.43, 0.46, 12.10, '#EFEAE2', { topColor: '#FAF8F5' });
     pushBox(boxes, 7.50, 0, 11.55, 10.43, 0.46, 12.10, '#EFEAE2', { topColor: '#FAF8F5' });
-    pushBox(boxes, 10.33, 0.46, 10.25, 10.41, WALL_H - 0.05, 12.06, GLASS_C, { alpha: 0.34, glass: true, stroke: FRAME_C });
-    pushBox(boxes, 7.50, 0.46, 12.00, 10.41, WALL_H - 0.05, 12.08, GLASS_C, { alpha: 0.34, glass: true, stroke: FRAME_C });
-    pushBox(boxes, 10.31, 0.46, 11.98, 10.42, WALL_H - 0.04, 12.09, FRAME_C);
+    pushBox(boxes, 10.33, 0.46, 10.25, 10.41, WIN_TOP, 12.06, GLASS_C, { alpha: 0.32, glass: true, stroke: FRAME_C });
+    pushBox(boxes, 7.50, 0.46, 12.00, 10.41, WIN_TOP, 12.08, GLASS_C, { alpha: 0.32, glass: true, stroke: FRAME_C });
+    pushBox(boxes, 10.31, 0.46, 11.98, 10.42, WIN_TOP, 12.09, FRAME_C);
+    if (isFull) {
+      pushSegmentedWall(boxes, 10.27, 10.25, 10.43, 12.10, WIN_TOP, WALL_H, WALL_C);
+      pushSegmentedWall(boxes, 7.50, 11.94, 10.43, 12.10, WIN_TOP, WALL_H, WALL_C);
+    }
     pushSegmentedWall(boxes, 6.68, 11.94, 7.50, 12.10, 0, WALL_H, WALL_C);
 
-    // 5) 中左侧西墙：餐厅凹口西墙 + 独立玄关入户门（宽约 1.49m）+ 卧室 D 西实墙
+    // 5) 中左侧西墙：餐厅西墙 2.11m 实墙（z: 3.44..5.55）+ 独立玄关入户门（宽约 1.49m）+ 卧室 D 西实墙
     pushSegmentedWall(boxes, 1.13, 3.28, 2.95, 3.44, 0, WALL_H, WALL_C);
     pushSegmentedWall(boxes, 2.80, 3.44, 2.96, 5.65, 0, WALL_H, WALL_C);
     // 独立玄关北墙、西侧入户防盗门（深胡桃木色）、南墙
     pushSegmentedWall(boxes, 1.13, 5.45, 2.96, 5.61, 0, WALL_H, WALL_C);
     pushSegmentedWall(boxes, 1.13, 5.55, 1.29, 5.76, 0, WALL_H, WALL_C);
-    pushBox(boxes, 1.15, 0, 5.76, 1.27, WALL_H - 0.08, 6.82, WALNUT, { topColor: WALNUT_L }); // 西侧入户门
+    pushBox(boxes, 1.15, 0, 5.76, 1.27, DOOR_H, 6.82, WALNUT, { topColor: WALNUT_L }); // 西侧入户门
+    if (isFull) pushSegmentedWall(boxes, 1.13, 5.76, 1.29, 6.82, DOOR_H, WALL_H, WALL_C);
     pushSegmentedWall(boxes, 1.13, 6.82, 1.29, 7.08, 0, WALL_H, WALL_C);
     pushSegmentedWall(boxes, 1.13, 6.96, 2.85, 7.10, 0, WALL_H, WALL_C);
     // 卧室 D 西北转角与整面西实墙（x = 0，z: 7.58 -> 13.22）
@@ -414,67 +677,95 @@ export function mountFloorPlan3D(canvas, options) {
     pushSegmentedWall(boxes, 1.13, 7.04, 1.29, 7.62, 0, WALL_H, WALL_C);
     pushSegmentedWall(boxes, 0, 7.58, EXT_T, 13.22, 0, WALL_H, WALL_C);
 
-    // 6) 封后南阳台（6.68m × 1.65m，x: 0..6.68, z = 13.22）：高透全景大玻璃 + 轻盈白纱帘（避开西端家政台盆与东端猫房）
+    // 6) 封后南阳台（6.68m × 1.65m，x: 0..6.68, z = 13.22）：高透全景大玻璃 + 轻盈白纱帘
     pushBox(boxes, 0.16, 0, 13.06, 6.68, 0.34, 13.22, '#EFECE6');
     var winSpan = [0.16, 1.55, 3.40, 5.20, 6.68];
     for (var wi = 0; wi < winSpan.length - 1; wi++) {
-      pushBox(boxes, winSpan[wi] + 0.03, 0.34, 13.10, winSpan[wi + 1] - 0.03, WALL_H - 0.05, 13.18, GLASS_C, { alpha: 0.25, glass: true, stroke: FRAME_C });
-      pushBox(boxes, winSpan[wi], 0.34, 13.08, winSpan[wi] + 0.045, WALL_H - 0.04, 13.20, FRAME_C);
+      pushBox(boxes, winSpan[wi] + 0.03, 0.34, 13.10, winSpan[wi + 1] - 0.03, BAL_WIN_TOP, 13.18, GLASS_C, { alpha: 0.24, glass: true, stroke: FRAME_C });
+      pushBox(boxes, winSpan[wi], 0.34, 13.08, winSpan[wi] + 0.045, BAL_WIN_TOP + 0.01, 13.20, FRAME_C);
     }
-    pushBox(boxes, 6.635, 0.34, 13.08, 6.68, WALL_H - 0.04, 13.20, FRAME_C);
-    pushBox(boxes, 0.16, WALL_H - 0.065, 13.08, 6.68, WALL_H - 0.02, 13.20, FRAME_C);
+    pushBox(boxes, 6.635, 0.34, 13.08, 6.68, BAL_WIN_TOP + 0.01, 13.20, FRAME_C);
+    pushBox(boxes, 0.16, BAL_WIN_TOP - 0.02, 13.08, 6.68, BAL_WIN_TOP + 0.03, 13.20, FRAME_C);
+    if (isFull) pushSegmentedWall(boxes, 0.16, 13.06, 6.68, 13.22, BAL_WIN_TOP + 0.03, WALL_H, WALL_C);
     pushSegmentedWall(boxes, 6.56, 11.57, 6.72, 13.22, 0, WALL_H, WALL_C);
     // 轻盈白纱帘（中段两侧 + 猫房南窗防晒白纱）
-    pushBox(boxes, 0.94, 0.04, 12.95, 1.48, WALL_H - 0.08, 13.04, SHEER_C, { alpha: 0.58, stroke: 'rgba(180,173,164,0.35)' });
-    pushBox(boxes, 4.86, 0.04, 12.95, 5.32, WALL_H - 0.08, 13.04, SHEER_C, { alpha: 0.58, stroke: 'rgba(180,173,164,0.35)' });
-    pushBox(boxes, 5.42, 0.34, 12.98, 6.46, WALL_H - 0.08, 13.04, SHEER_C, { alpha: 0.32, stroke: 'rgba(180,173,164,0.28)' });
+    pushBox(boxes, 0.94, 0.04, 12.95, 1.48, BAL_WIN_TOP - 0.02, 13.04, SHEER_C, { alpha: 0.56, stroke: 'rgba(180,173,164,0.35)' });
+    pushBox(boxes, 4.86, 0.04, 12.95, 5.32, BAL_WIN_TOP - 0.02, 13.04, SHEER_C, { alpha: 0.56, stroke: 'rgba(180,173,164,0.35)' });
+    pushBox(boxes, 5.42, 0.34, 12.98, 6.46, BAL_WIN_TOP - 0.02, 13.04, SHEER_C, { alpha: 0.30, stroke: 'rgba(180,173,164,0.28)' });
 
     // ---------- 内隔墙与房门 ----------
     var doorArcs = [];
+    // 卧室 A 南侧入户门洞与实心门扇（x: 2.95..4.07, z: 3.32..3.44，闭合态使餐厨背景整洁利落）
+    pushSegmentedWall(boxes, 2.95, 3.32, 3.14, 3.44, 0, WALL_H, WALL_C);
+    pushBox(boxes, 3.12, 0, 3.31, 3.17, DOOR_H + 0.04, 3.45, WALNUT, { topColor: WALNUT_L });
+    pushBox(boxes, 3.93, 0, 3.31, 3.98, DOOR_H + 0.04, 3.45, WALNUT, { topColor: WALNUT_L });
+    pushBox(boxes, 3.17, 0.02, 3.35, 3.93, DOOR_H - 0.02, 3.41, '#E6E0D7', { topColor: '#F2EEE8' });
+    if (isFull) pushSegmentedWall(boxes, 3.12, 3.32, 3.98, 3.44, DOOR_H, WALL_H, WALL_C);
+    pushSegmentedWall(boxes, 3.98, 3.32, 4.07, 3.44, 0, WALL_H, WALL_C);
     // 卧室 A 与厨房隔墙
     pushSegmentedWall(boxes, 4.07, 0.16, 4.19, 3.44, 0, WALL_H, WALL_C);
     // 厨房与公卫 B 隔墙（紧邻正北墙）
     pushSegmentedWall(boxes, 6.62, 0.84, 6.74, 3.44, 0, WALL_H, WALL_C);
-    // 厨房南侧短墙（留大口朝餐厅）
-    pushSegmentedWall(boxes, 5.95, 3.36, 6.68, 3.48, 0, WALL_H, WALL_C);
-    // 公卫 B 东墙 + 卧室 B 西墙与西南角约 0.85m 内开房门（z: 3.60..4.45，门后留 0.62m 门后轻衣柜位，零撞床零撞柜）
+    // 厨房南侧短墙（x: 5.98..6.68），西侧留 1.79m 宽口安装极窄黑框三联动玻璃移门
+    pushSegmentedWall(boxes, 5.98, 3.36, 6.68, 3.48, 0, WALL_H, WALL_C);
+    // 厨房南侧极窄黑框三联动玻璃移门（x: 4.19..5.98, z: 3.37..3.47）
+    var kDoorTop = isFull ? 2.38 : WALL_H - 0.04;
+    if (isFull) pushSegmentedWall(boxes, 4.19, 3.36, 5.98, 3.48, kDoorTop, WALL_H, WALL_C); // 门楣过梁
+    pushBox(boxes, 4.19, kDoorTop - 0.04, 3.36, 5.98, kDoorTop, 3.48, FRAME_C); // 三联动吊轨黑框
+    pushBox(boxes, 4.19, 0.01, 3.37, 4.23, kDoorTop, 3.47, FRAME_C); // 左竖框
+    pushBox(boxes, 5.94, 0.01, 3.37, 5.98, kDoorTop, 3.47, FRAME_C); // 右竖框
+    // 三扇极窄黑框联动玻璃（平时全推开收纳于东侧，保留清晰三联层次且透见中厨高低台面）
+    var kSlidePanels = [
+      { x0: 5.36, x1: 5.95, z: 3.38 },
+      { x0: 5.18, x1: 5.77, z: 3.415 },
+      { x0: 4.98, x1: 5.57, z: 3.45 },
+    ];
+    for (var ksi = 0; ksi < kSlidePanels.length; ksi++) {
+      var kp = kSlidePanels[ksi];
+      pushBox(boxes, kp.x0, 0.03, kp.z, kp.x1, kDoorTop - 0.04, kp.z + 0.018, GLASS_C, { alpha: 0.24, glass: true, stroke: FRAME_C });
+      pushBox(boxes, kp.x0, 0.02, kp.z - 0.004, kp.x0 + 0.024, kDoorTop - 0.04, kp.z + 0.022, FRAME_C);
+      pushBox(boxes, kp.x1 - 0.024, 0.02, kp.z - 0.004, kp.x1, kDoorTop - 0.04, kp.z + 0.022, FRAME_C);
+    }
+
+    // 公卫 B 东墙 + 卧室 B 西墙与西南角约 0.85m 内开房门
     pushSegmentedWall(boxes, 8.37, 0.84, 8.49, 3.60, 0, WALL_H, WALL_C);
-    pushBox(boxes, 8.36, 0, 3.58, 8.50, WALL_H - 0.06, 3.63, WALNUT, { topColor: WALNUT_L }); // 卧室 B 门北框
-    pushBox(boxes, 8.36, 0, 4.43, 8.50, WALL_H - 0.06, 4.48, WALNUT, { topColor: WALNUT_L }); // 卧室 B 门南框
-    pushBox(boxes, 8.36, WALL_H - 0.14, 3.58, 8.50, WALL_H, 4.48, WALL_C); // 门楣过梁
-    pushBox(boxes, 8.48, 0.02, 4.42, 9.30, WALL_H - 0.14, 4.48, '#A99079', { topColor: '#C2AA93', rotY: -0.78, pivX: 8.49, pivZ: 4.45 }); // 西南内开门扇
-    pushBox(boxes, 9.14, 0.62, 4.40, 9.22, 0.68, 4.50, FRAME_C, { rotY: -0.78, pivX: 8.49, pivZ: 4.45 }); // 门把手
+    pushBox(boxes, 8.36, 0, 3.58, 8.50, DOOR_H + 0.04, 3.63, WALNUT, { topColor: WALNUT_L }); // 卧室 B 门北框
+    pushBox(boxes, 8.36, 0, 4.43, 8.50, DOOR_H + 0.04, 4.48, WALNUT, { topColor: WALNUT_L }); // 卧室 B 门南框
+    pushBox(boxes, 8.36, DOOR_H, 3.58, 8.50, WALL_H, 4.48, WALL_C); // 门楣过梁
+    pushBox(boxes, 8.48, 0.02, 4.42, 9.30, DOOR_H - 0.02, 4.48, '#A99079', { topColor: '#C2AA93', rotY: -0.78, pivX: 8.49, pivZ: 4.45 }); // 西南内开门扇
+    pushBox(boxes, 9.14, 0.92, 4.40, 9.22, 0.98, 4.50, FRAME_C, { rotY: -0.78, pivX: 8.49, pivZ: 4.45 }); // 门把手
     pushSegmentedWall(boxes, 8.37, 4.46, 8.49, 5.13, 0, WALL_H, WALL_C);
-    doorArcs.push({ hx: 8.49, hz: 4.45, r: 0.84, a0: -Math.PI * 0.5, a1: 0 }); // 卧室 B 西南门开启弧线
+    doorArcs.push({ hx: 8.49, hz: 4.45, r: 0.84, a0: -Math.PI * 0.5, a1: 0 });
 
     // 公卫干湿二分离：磨砂/长虹玻璃隔断与门（z = 2.48..2.54）
-    pushBox(boxes, 6.74, 0.02, 2.48, 7.56, WALL_H - 0.08, 2.54, GLASS_C, { alpha: 0.42, glass: true, stroke: FRAME_C });
-    pushBox(boxes, 7.56, 0.02, 2.49, 8.36, WALL_H - 0.10, 2.53, '#DAE5EA', { alpha: 0.36, glass: true, stroke: FRAME_C });
-    pushBox(boxes, 7.54, 0.02, 2.47, 7.59, WALL_H - 0.06, 2.55, FRAME_C);
+    pushBox(boxes, 6.74, 0.02, 2.48, 7.56, TALL_H, 2.54, GLASS_C, { alpha: 0.42, glass: true, stroke: FRAME_C });
+    pushBox(boxes, 7.56, 0.02, 2.49, 8.36, TALL_H - 0.02, 2.53, '#DAE5EA', { alpha: 0.36, glass: true, stroke: FRAME_C });
+    pushBox(boxes, 7.54, 0.02, 2.47, 7.59, TALL_H, 2.55, FRAME_C);
 
     // 主卫 A 北墙（兼卧室 B 南墙）
     pushSegmentedWall(boxes, 6.68, 5.07, 10.43, 5.19, 0, WALL_H, WALL_C);
-    // 主卫/主卧隔墙：北墙中偏左留无遮挡内开主卫门洞+门框+半开木门扇（x=7.36..8.16），东侧 x=8.18..10.27 紧贴东北每日衣柜
+    // 主卫/主卧隔墙：北墙中偏左留无遮挡内开主卫门洞+门框+半开木门扇（x=7.36..8.16）
     pushSegmentedWall(boxes, 6.74, 6.92, 7.36, 7.04, 0, WALL_H, WALL_C);
-    pushBox(boxes, 7.34, 0, 6.91, 7.40, WALL_H - 0.06, 7.05, WALNUT, { topColor: WALNUT_L }); // 主卫门左框
-    pushBox(boxes, 8.14, 0, 6.91, 8.20, WALL_H - 0.06, 7.05, WALNUT, { topColor: WALNUT_L }); // 主卫门右框
-    pushBox(boxes, 7.34, WALL_H - 0.14, 6.91, 8.20, WALL_H, 7.05, WALL_C); // 主卫门过梁
-    pushBox(boxes, 7.39, 0.02, 6.93, 8.15, WALL_H - 0.14, 6.99, '#A99079', { topColor: '#C2AA93', rotY: -0.96, pivX: 7.39, pivZ: 6.96 }); // 主卫内开木门扇
-    pushBox(boxes, 7.98, 0.62, 6.91, 8.06, 0.68, 7.01, FRAME_C, { rotY: -0.96, pivX: 7.39, pivZ: 6.96 }); // 主卫门把手
+    pushBox(boxes, 7.34, 0, 6.91, 7.40, DOOR_H + 0.04, 7.05, WALNUT, { topColor: WALNUT_L });
+    pushBox(boxes, 8.14, 0, 6.91, 8.20, DOOR_H + 0.04, 7.05, WALNUT, { topColor: WALNUT_L });
+    pushBox(boxes, 7.34, DOOR_H, 6.91, 8.20, WALL_H, 7.05, WALL_C);
+    pushBox(boxes, 7.39, 0.02, 6.93, 8.15, DOOR_H - 0.02, 6.99, '#A99079', { topColor: '#C2AA93', rotY: -0.96, pivX: 7.39, pivZ: 6.96 });
+    pushBox(boxes, 7.98, 0.92, 6.91, 8.06, 0.98, 7.01, FRAME_C, { rotY: -0.96, pivX: 7.39, pivZ: 6.96 });
     pushSegmentedWall(boxes, 8.18, 6.92, 10.27, 7.04, 0, WALL_H, WALL_C);
-    doorArcs.push({ hx: 7.39, hz: 6.96, r: 0.76, a0: -Math.PI * 0.5, a1: 0 }); // 主卫门内开弧线
+    doorArcs.push({ hx: 7.39, hz: 6.96, r: 0.76, a0: -Math.PI * 0.5, a1: 0 });
 
-    // 主卫/主卧西总隔墙（也是客厅东侧电视墙背墙，留主卧闭合实心门洞，南段背面加做隔音层）
+    // 主卫/主卧西总隔墙（也是客厅东侧电视墙背墙，留主卧闭合实心门洞）
     pushSegmentedWall(boxes, 6.62, 5.13, 6.74, 7.12, 0, WALL_H, WALL_C);
-    pushBox(boxes, 6.63, 0, 7.10, 6.73, WALL_H - 0.06, 7.14, WALNUT);
-    pushBox(boxes, 6.63, 0, 7.88, 6.73, WALL_H - 0.06, 7.92, WALNUT);
-    pushBox(boxes, 6.64, 0, 7.14, 6.72, WALL_H - 0.12, 7.88, '#9A826E', { topColor: '#B39C88' }); // 主卧实心门（不让猫进）
+    pushBox(boxes, 6.63, 0, 7.10, 6.73, DOOR_H + 0.04, 7.14, WALNUT);
+    pushBox(boxes, 6.63, 0, 7.88, 6.73, DOOR_H + 0.04, 7.92, WALNUT);
+    pushBox(boxes, 6.64, 0, 7.14, 6.72, DOOR_H - 0.02, 7.88, '#9A826E', { topColor: '#B39C88' });
+    if (isFull) pushSegmentedWall(boxes, 6.62, 7.12, 6.74, 7.90, DOOR_H, WALL_H, WALL_C);
     pushSegmentedWall(boxes, 6.62, 7.90, 6.74, 11.96, 0, WALL_H, WALL_C);
 
     // ---------- 可选预留：极窄黑框隐藏轨道移门（默认完全敞开不挡大横厅） ----------
     var p = state.doorProgress;
     if (p > 0.02) {
-      pushBox(boxes, 2.94, WALL_H - 0.07, 7.58, 3.01, WALL_H - 0.02, 11.55, FRAME_C);
+      pushBox(boxes, 2.94, TALL_H - 0.03, 7.58, 3.01, TALL_H + 0.02, 11.55, FRAME_C);
       var openZ0 = 7.62;
       var openZ1 = 11.52;
       var span = openZ1 - openZ0;
@@ -485,22 +776,30 @@ export function mountFloorPlan3D(canvas, options) {
         var pz0 = openStart + (closedStart - openStart) * p;
         var pz1 = pz0 + (0.28 + (panelW - 0.28) * Math.min(1, p * 1.15));
         var px = 2.91 + pi * 0.032;
-        pushBox(boxes, px, 0.04, pz0, px + 0.026, WALL_H - 0.08, pz1, GLASS_C, { alpha: 0.32 * p + 0.08, glass: true, stroke: FRAME_C });
-        pushBox(boxes, px - 0.005, 0.02, pz0, px + 0.032, WALL_H - 0.07, pz0 + 0.032, FRAME_C);
-        pushBox(boxes, px - 0.005, 0.02, pz1 - 0.032, px + 0.032, WALL_H - 0.07, pz1, FRAME_C);
-        pushBox(boxes, px - 0.005, WALL_H - 0.1, pz0, px + 0.032, WALL_H - 0.07, pz1, FRAME_C);
+        pushBox(boxes, px, 0.04, pz0, px + 0.026, TALL_H - 0.04, pz1, GLASS_C, { alpha: 0.32 * p + 0.08, glass: true, stroke: FRAME_C });
+        pushBox(boxes, px - 0.005, 0.02, pz0, px + 0.032, TALL_H - 0.03, pz0 + 0.032, FRAME_C);
+        pushBox(boxes, px - 0.005, 0.02, pz1 - 0.032, px + 0.032, TALL_H - 0.03, pz1, FRAME_C);
+        pushBox(boxes, px - 0.005, TALL_H - 0.06, pz0, px + 0.032, TALL_H - 0.03, pz1, FRAME_C);
         pushBox(boxes, px - 0.005, 0.01, pz0, px + 0.032, 0.04, pz1, FRAME_C);
       }
     }
 
     // ---------- 63.0㎡ 南向大横厅家具（东墙大电视 + 沙发 + 紧贴沙发背后平行长电竞桌 + 西墙通顶收纳柜） ----------
-    // 1) 东墙（x = 6.62 靠主卧侧）：暖白/深胡桃木背景墙 + 嵌入式哑光黑框大电视 + 悬浮深灰/黑色低地台（配 3500K 底灯带）
-    pushBox(boxes, 6.50, 0.02, 8.05, 6.62, WALL_H - 0.04, 11.15, CREAM, { topColor: '#FFFFFF' });
-    pushBox(boxes, 6.47, 0.02, 8.10, 6.54, WALL_H - 0.06, 8.85, WALNUT, { topColor: WALNUT_L });
-    pushBox(boxes, 6.47, 0.02, 10.45, 6.54, WALL_H - 0.06, 11.10, WALNUT, { topColor: WALNUT_L });
-    pushBox(boxes, 6.10, 0.14, 8.15, 6.50, 0.36, 11.05, '#2E2D2B', { topColor: '#3E3C39' });
-    pushBox(boxes, 6.14, 0.11, 8.20, 6.48, 0.14, 11.00, '#F0D9B1', { stroke: 'rgba(240,217,177,0.4)' });
-    pushBox(boxes, 6.44, 0.56, 8.72, 6.51, 1.38, 10.52, '#1B1A18', { topColor: '#2C2A27', stroke: '#141311' });
+    // 1) 东墙（x = 6.62 靠主卧侧）：分段暖白/深胡桃木背景墙 + 嵌入式哑光黑框大电视 + 悬浮深灰/黑色低地台（配 3500K 底灯带）
+    pushBox(boxes, 6.55, 0.02, 8.05, 6.62, TALL_H, 8.85, CREAM, { topColor: '#FFFFFF' });
+    pushBox(boxes, 6.55, 0.02, 8.85, 6.62, TALL_H, 10.45, CREAM, { topColor: '#FFFFFF' });
+    pushBox(boxes, 6.55, 0.02, 10.45, 6.62, TALL_H, 11.15, CREAM, { topColor: '#FFFFFF' });
+    pushBox(boxes, 6.47, 0.02, 8.10, 6.55, TALL_H - 0.02, 8.85, WALNUT, { topColor: WALNUT_L, depthBias: -0.04 });
+    pushBox(boxes, 6.47, 0.02, 10.45, 6.55, TALL_H - 0.02, 11.10, WALNUT, { topColor: WALNUT_L, depthBias: -0.04 });
+    pushBox(boxes, 6.10, 0.14, 8.15, 6.52, 0.36, 11.05, '#2E2D2B', { topColor: '#3E3C39', depthBias: -0.05 });
+    pushBox(boxes, 6.14, 0.11, 8.20, 6.50, 0.14, 11.00, '#F0D9B1', { stroke: 'rgba(240,217,177,0.4)', depthBias: -0.06 });
+    pushBox(boxes, 6.42, 0.62, 8.70, 6.52, isFull ? 1.66 : 1.38, 10.55, '#1B1A18', { topColor: '#2C2A27', stroke: '#141311', depthBias: -0.08 });
+    if (isFull) {
+      // 3500K 客厅吊顶回字形灯带槽
+      pushBox(boxes, 0.45, WALL_H - 0.07, 7.90, 6.35, WALL_H - 0.03, 7.98, '#F3DAB0', { stroke: 'rgba(243,218,176,0.45)' });
+      pushBox(boxes, 0.45, WALL_H - 0.07, 11.35, 6.35, WALL_H - 0.03, 11.43, '#F3DAB0', { stroke: 'rgba(243,218,176,0.45)' });
+      pushBox(boxes, 6.27, WALL_H - 0.07, 7.98, 6.35, WALL_H - 0.03, 11.35, '#F3DAB0', { stroke: 'rgba(243,218,176,0.45)' });
+    }
 
     // 2) 客厅中轴：低矮宽大意式极简模块大沙发（面向东墙电视）+ 低矮石材茶几 + 地毯
     pushBox(boxes, 3.25, 0.01, 8.00, 5.85, 0.03, 11.05, '#E4DED5', { stroke: 'rgba(110,83,62,0.12)' });
@@ -525,221 +824,300 @@ export function mountFloorPlan3D(canvas, options) {
     pushBox(boxes, 1.42, 0.46, 9.80, 1.56, 1.04, 10.26, '#262422');
 
     // 4) 卧室 D 最左侧西墙（x = 0.18..0.70, z = 7.68..11.36，整面 3.68m 通顶收纳展示柜，拉通统一顶底收口）
-    pushBox(boxes, 0.18, 0.02, 7.68, 0.70, 0.08, 11.36, WALNUT, { topColor: WALNUT_L }); // 贯通胡桃木踢脚收口
-    pushBox(boxes, 0.18, 0.08, 7.68, 0.70, WALL_H - 0.08, 8.86, CREAM, { topColor: '#FFFFFF' }); // 北段暖白高柜
-    pushBox(boxes, 0.18, 0.08, 8.86, 0.70, 0.62, 10.20, WALNUT, { topColor: WALNUT_L }); // 中段下柜
-    pushBox(boxes, 0.18, 0.62, 8.86, 0.34, WALL_H - 0.16, 10.20, '#E8CFA6', { stroke: 'rgba(110,83,62,0.35)' }); // 3500K 暖光背板
-    pushBox(boxes, 0.18, 0.96, 8.86, 0.66, 1.01, 10.20, WALNUT, { topColor: WALNUT_L }); // 开放格层板
-    pushBox(boxes, 0.18, WALL_H - 0.18, 8.86, 0.70, WALL_H - 0.08, 10.20, WALNUT, { topColor: WALNUT_L });
-    pushBox(boxes, 0.18, 0.08, 10.20, 0.70, WALL_H - 0.08, 11.36, CREAM, { topColor: '#FFFFFF' }); // 南段暖白高柜
-    pushBox(boxes, 0.18, WALL_H - 0.08, 7.68, 0.70, WALL_H - 0.04, 11.36, WALNUT, { topColor: WALNUT_L }); // 统一贯通胡桃木顶收口
+    pushBox(boxes, 0.18, 0.02, 7.68, 0.70, 0.08, 11.36, WALNUT, { topColor: WALNUT_L });
+    pushBox(boxes, 0.18, 0.08, 7.68, 0.70, TALL_H - 0.04, 8.86, CREAM, { topColor: '#FFFFFF' });
+    pushBox(boxes, 0.18, 0.08, 8.86, 0.70, 0.72, 10.20, WALNUT, { topColor: WALNUT_L });
+    pushBox(boxes, 0.18, 0.72, 8.86, 0.34, isFull ? 2.02 : WALL_H - 0.16, 10.20, '#E8CFA6', { stroke: 'rgba(110,83,62,0.35)' });
+    pushBox(boxes, 0.18, 1.12, 8.86, 0.66, 1.17, 10.20, WALNUT, { topColor: WALNUT_L });
+    if (isFull) {
+      pushBox(boxes, 0.18, 1.56, 8.86, 0.66, 1.61, 10.20, WALNUT, { topColor: WALNUT_L });
+      pushBox(boxes, 0.18, 2.02, 8.86, 0.70, TALL_H - 0.04, 10.20, CREAM, { topColor: '#FFFFFF' });
+    } else {
+      pushBox(boxes, 0.18, WALL_H - 0.18, 8.86, 0.70, WALL_H - 0.08, 10.20, WALNUT, { topColor: WALNUT_L });
+    }
+    pushBox(boxes, 0.18, 0.08, 10.20, 0.70, TALL_H - 0.04, 11.36, CREAM, { topColor: '#FFFFFF' });
+    pushBox(boxes, 0.18, TALL_H - 0.04, 7.68, 0.70, TALL_H, 11.36, WALNUT, { topColor: WALNUT_L });
 
-    // 5) 餐厅 6 人位岩板胡桃木餐桌 + 餐椅（紧邻北侧厨房与西侧入户玄关）
-    pushBox(boxes, 3.85, 0.7, 4.55, 5.85, 0.78, 5.55, '#F6F3EE', { topColor: '#FFFFFF' });
-    pushBox(boxes, 4.05, 0.02, 4.72, 4.25, 0.7, 5.38, WALNUT);
-    pushBox(boxes, 5.45, 0.02, 4.72, 5.65, 0.7, 5.38, WALNUT);
-    for (var ci = 0; ci < 3; ci++) {
-      var cxChair = 4.02 + ci * 0.64;
-      pushBox(boxes, cxChair, 0.02, 4.15, cxChair + 0.40, 0.46, 4.49, STONE);
-      pushBox(boxes, cxChair, 0.02, 5.61, cxChair + 0.40, 0.46, 5.95, STONE);
+    // 5) 餐厅方案 A：西墙 2.11m 咖啡水吧餐边柜 + 正中「紧凑岛台 + 深胡桃木餐桌一体」
+    // 5a) 西墙咖啡水吧餐边柜（贴 x = 2.96 黄金实墙，z: 3.48..5.52 宽 2.04m × 深 0.54m，台面高 85–86cm 照顾 159cm 冲咖啡）
+    pushBox(boxes, 2.97, 0.02, 3.48, 3.44, 0.09, 5.52, '#3C2D22'); // 踢脚内收
+    pushBox(boxes, 2.97, 0.09, 3.48, 3.50, 0.82, 5.52, WALNUT, { topColor: WALNUT_L }); // 深胡桃木下柜体
+    pushBox(boxes, 2.97, 0.82, 3.48, 3.51, 0.86, 5.52, '#F4F1EC', { topColor: '#FFFFFF' }); // 86cm 微水泥/岩板水吧台面
+    // 中空操作台（高 58cm，y: 0.86..1.44）+ 深胡桃木背板 + 电力轨道插座 + 3500K 隐藏灯带
+    pushBox(boxes, 2.97, 0.86, 3.48, 3.04, isFull ? 1.46 : WALL_H - 0.06, 5.52, '#513B2C', { topColor: WALNUT_L });
+    pushBox(boxes, 3.04, 0.98, 3.62, 3.08, 1.04, 4.92, FRAME_C, { depthBias: -0.02 }); // 独立 4㎡ 专线哑光黑电力轨道插座
+    pushBox(boxes, 3.04, isFull ? 1.42 : WALL_H - 0.10, 3.54, 3.46, isFull ? 1.46 : WALL_H - 0.06, 5.46, '#F3DAB0', { stroke: 'rgba(243,218,176,0.5)' }); // 3500K 隐藏灯带
+    // 水吧台面核心器具：意式半自动咖啡机 + 磨豆机/直饮管线机 + 28cm 迷你洗杯槽
+    pushBox(boxes, 3.08, 0.86, 3.72, 3.44, 1.24, 4.10, '#2B2927', { topColor: '#484542' }); // 意式咖啡机机身
+    pushBox(boxes, 3.42, 0.94, 3.82, 3.48, 1.12, 4.00, '#8C8780'); // 冲煮头与压力表
+    pushBox(boxes, 3.12, 0.86, 4.24, 3.36, 1.18, 4.46, '#3B3936', { topColor: '#56524E' }); // 磨豆机/管线机
+    pushBox(boxes, 3.10, 0.85, 4.74, 3.42, 0.89, 5.08, '#DCD9D3', { topColor: '#FFFFFF', stroke: 'rgba(62,59,55,0.38)' }); // 28cm 迷你洗杯槽
+    pushBox(boxes, 3.04, 0.89, 4.89, 3.11, 1.08, 4.94, FRAME_C); // 极简黑直饮龙头
+    // 西墙水吧柜上柜（室内模式全高暖白无拉手通顶吊柜；俯视模式保留轻薄胡桃木收口框以免遮挡水吧台面）
+    if (isFull) {
+      pushBox(boxes, 2.97, 1.46, 3.48, 3.48, TALL_H - 0.04, 4.16, CREAM, { topColor: '#FFFFFF' });
+      pushBox(boxes, 2.97, 1.46, 4.16, 3.48, TALL_H - 0.04, 4.84, CREAM, { topColor: '#FFFFFF' });
+      pushBox(boxes, 2.97, 1.46, 4.84, 3.48, TALL_H - 0.04, 5.52, CREAM, { topColor: '#FFFFFF' });
+      pushBox(boxes, 2.97, TALL_H - 0.04, 3.48, 3.50, TALL_H, 5.52, WALNUT, { topColor: WALNUT_L });
+    } else {
+      pushBox(boxes, 2.97, WALL_H - 0.07, 3.48, 3.50, WALL_H - 0.03, 5.52, WALNUT, { topColor: WALNUT_L });
+    }
+
+    // 5b) 餐厅正中「紧凑岛台 + 深胡桃木餐桌一体」（总长 2.30m × 宽 0.85m，x: 4.68..5.53, z: 4.52..6.82，四周过道 1.08–1.18m+）
+    // 北端紧凑岛台：0.85m × 0.85m，高 87cm（z: 4.52..5.37）
+    pushBox(boxes, 4.72, 0.02, 4.56, 5.49, 0.08, 5.35, '#3C2D22'); // 岛台踢脚内收
+    pushBox(boxes, 4.68, 0.08, 4.52, 5.53, 0.82, 5.37, WALNUT, { topColor: WALNUT_L }); // 深胡桃木岛台主体
+    pushBox(boxes, 4.66, 0.82, 4.50, 5.55, 0.87, 5.39, '#F4F1EC', { topColor: '#FFFFFF' }); // 87cm 浅石材/微水泥岛台台面
+    pushBox(boxes, 4.84, 0.24, 4.50, 5.37, 0.72, 4.55, '#262422', { stroke: '#4A4743', depthBias: -0.02 }); // 岛台内嵌蒸烤箱/咖啡豆收纳门面
+    pushBox(boxes, 5.52, 0.68, 4.68, 5.56, 0.74, 5.20, FRAME_C, { depthBias: -0.02 }); // 岛台侧面哑光黑轨道插座
+    // 南端顺接 1.45m × 0.85m 深胡桃木餐桌（高 75cm，z: 5.37..6.82）
+    pushBox(boxes, 4.68, 0.70, 5.37, 5.53, 0.75, 6.82, WALNUT, { topColor: WALNUT_L }); // 深胡桃木实木桌面
+    pushBox(boxes, 4.80, 0.02, 6.56, 5.41, 0.70, 6.72, '#3C2D22'); // 南端建筑感板式桌脚
+    // 4 把意式极简餐椅（西侧 2 把 + 东侧 2 把，不挡玄关与公卫动线）
+    var dChairsZ = [5.56, 6.22];
+    for (var dci = 0; dci < dChairsZ.length; dci++) {
+      var czChair = dChairsZ[dci];
+      // 西侧餐椅（面向东）
+      pushBox(boxes, 4.24, 0.04, czChair, 4.64, 0.45, czChair + 0.42, STONE, { topColor: '#E8E3DB' });
+      pushBox(boxes, 4.22, 0.45, czChair + 0.02, 4.30, 0.82, czChair + 0.40, WALNUT, { topColor: WALNUT_L });
+      // 东侧餐椅（面向西）
+      pushBox(boxes, 5.57, 0.04, czChair, 5.97, 0.45, czChair + 0.42, STONE, { topColor: '#E8E3DB' });
+      pushBox(boxes, 5.91, 0.45, czChair + 0.02, 5.99, 0.82, czChair + 0.40, WALNUT, { topColor: WALNUT_L });
+    }
+    if (isFull) {
+      // 餐厅一字极简暖光吊灯（悬吊在餐岛正上方 y = 1.92m）
+      pushBox(boxes, 5.06, 1.92, 4.95, 5.15, 1.97, 6.45, WALNUT, { topColor: WALNUT_L });
+      pushBox(boxes, 5.08, 1.90, 5.00, 5.13, 1.92, 6.40, '#F5DFAF', { stroke: 'rgba(245,223,175,0.5)' });
+      pushBox(boxes, 5.10, 1.97, 5.15, 5.115, WALL_H, 5.165, FRAME_C);
+      pushBox(boxes, 5.10, 1.97, 6.22, 5.115, WALL_H, 6.235, FRAME_C);
     }
 
     // 6) 封后南阳台三段式重构（6.68m × 1.65m）
-    // 6a) 最西端（约 1.30m × 1.65m）：一体式封闭暖白防晒家政区（叠放洗烘 + 洗衣台盆 + 台盆下悬空嵌入式扫地机基站）
-    // 叠放洗烘暖白防晒壳体（宽 68cm，x: 0.18..0.86, z: 11.60..12.28）
-    pushBox(boxes, 0.18, 0.02, 11.60, 0.84, WALL_H - 0.06, 12.28, CREAM, { topColor: '#FFFFFF', stroke: 'rgba(110,83,62,0.32)' });
-    pushBox(boxes, 0.24, 0.06, 11.65, 0.86, 0.70, 12.23, '#E8E3DC', { topColor: '#F3EFE9' }); // 下层洗衣机机身
-    pushBox(boxes, 0.84, 0.20, 11.77, 0.89, 0.54, 12.11, '#2C2B29', { stroke: '#1A1918' }); // 洗衣机滚筒门框
-    pushBox(boxes, 0.88, 0.26, 11.83, 0.90, 0.48, 12.05, '#7E94A0', { alpha: 0.78, glass: true, stroke: '#1F1E1C' }); // 洗衣机视窗
-    pushBox(boxes, 0.24, 0.72, 11.65, 0.86, 1.34, 12.23, '#E8E3DC', { topColor: '#F3EFE9' }); // 上层烘干机机身
-    pushBox(boxes, 0.84, 0.86, 11.77, 0.89, 1.18, 12.11, '#2C2B29', { stroke: '#1A1918' }); // 烘干机滚筒门框
-    pushBox(boxes, 0.88, 0.92, 11.83, 0.90, 1.12, 12.05, '#7E94A0', { alpha: 0.78, glass: true, stroke: '#1F1E1C' }); // 烘干机视窗
-    pushBox(boxes, 0.18, 1.34, 11.60, 0.88, WALL_H - 0.06, 12.28, CREAM, { topColor: '#FFFFFF' }); // 顶部防晒吊柜盖板
-    // 紧邻洗衣台盆（宽 62cm，x: 0.18..0.82, z: 12.28..12.92，底悬空 22cm 嵌扫地机基站）
-    pushBox(boxes, 0.18, 0.24, 12.28, 0.82, 0.80, 12.92, CREAM, { topColor: '#F5F2EC' }); // 悬空台盆柜体
-    pushBox(boxes, 0.18, 0.80, 12.28, 0.84, 0.86, 12.92, '#F5F2EC', { topColor: '#FFFFFF' }); // 洗衣台面
-    pushBox(boxes, 0.28, 0.85, 12.38, 0.74, 0.89, 12.82, '#DCD9D3', { topColor: '#FFFFFF', stroke: 'rgba(62,59,55,0.36)' }); // 洗衣台盆
-    pushBox(boxes, 0.22, 0.86, 12.58, 0.30, 1.08, 12.63, FRAME_C); // 哑光黑洗衣龙头
-    pushBox(boxes, 0.18, 1.16, 12.28, 0.62, WALL_H - 0.06, 12.92, CREAM, { topColor: '#FFFFFF' }); // 台盆上方吊柜
-    // 扫地机器人上下水基站（内嵌于洗衣台盆下方悬空 18–20cm 处）
-    pushBox(boxes, 0.28, 0.02, 12.42, 0.76, 0.22, 12.80, '#363431', { topColor: '#4A4743' }); // 上下水基站主体
-    pushBox(boxes, 0.62, 0.02, 12.46, 0.94, 0.11, 12.76, '#232220', { topColor: '#3E3C38' }); // 扫地机器人机身
+    // 6a) 最西端（约 1.30m × 1.65m）：一体式封闭暖白防晒家政区
+    pushBox(boxes, 0.18, 0.02, 11.60, 0.84, TALL_H, 12.28, CREAM, { topColor: '#FFFFFF', stroke: 'rgba(110,83,62,0.32)' });
+    pushBox(boxes, 0.24, 0.06, 11.65, 0.86, 0.70, 12.23, '#E8E3DC', { topColor: '#F3EFE9' });
+    pushBox(boxes, 0.84, 0.20, 11.77, 0.89, 0.54, 12.11, '#2C2B29', { stroke: '#1A1918' });
+    pushBox(boxes, 0.88, 0.26, 11.83, 0.90, 0.48, 12.05, '#7E94A0', { alpha: 0.78, glass: true, stroke: '#1F1E1C' });
+    pushBox(boxes, 0.24, 0.72, 11.65, 0.86, 1.34, 12.23, '#E8E3DC', { topColor: '#F3EFE9' });
+    pushBox(boxes, 0.84, 0.86, 11.77, 0.89, 1.18, 12.11, '#2C2B29', { stroke: '#1A1918' });
+    pushBox(boxes, 0.88, 0.92, 11.83, 0.90, 1.12, 12.05, '#7E94A0', { alpha: 0.78, glass: true, stroke: '#1F1E1C' });
+    pushBox(boxes, 0.18, 1.34, 11.60, 0.88, TALL_H, 12.28, CREAM, { topColor: '#FFFFFF' });
+    pushBox(boxes, 0.18, 0.24, 12.28, 0.82, 0.80, 12.92, CREAM, { topColor: '#F5F2EC' });
+    pushBox(boxes, 0.18, 0.80, 12.28, 0.84, 0.86, 12.92, '#F5F2EC', { topColor: '#FFFFFF' });
+    pushBox(boxes, 0.28, 0.85, 12.38, 0.74, 0.89, 12.82, '#DCD9D3', { topColor: '#FFFFFF', stroke: 'rgba(62,59,55,0.36)' });
+    pushBox(boxes, 0.22, 0.86, 12.58, 0.30, 1.08, 12.63, FRAME_C);
+    pushBox(boxes, 0.18, isFull ? 1.56 : 1.16, 12.28, 0.62, TALL_H, 12.92, CREAM, { topColor: '#FFFFFF' });
+    pushBox(boxes, 0.28, 0.02, 12.42, 0.76, 0.22, 12.80, '#363431', { topColor: '#4A4743' });
+    pushBox(boxes, 0.62, 0.02, 12.46, 0.94, 0.11, 12.76, '#232220', { topColor: '#3E3C38' });
 
-    // 6b) 中偏西开阔段（x ≈ 1.75m ~ 3.65m）：哑光黑跑步机正面朝东（微偏东北约 15°）直对东墙 85 寸大电视（视距 3.4m–3.8m）
+    // 6b) 中偏西开阔段：哑光黑跑步机正面朝东（微偏东北约 15°）直对东墙 85 寸大电视
     var tmPivotX = 2.70, tmPivotZ = 12.36, tmRot = -0.26;
-    pushBox(boxes, 1.76, 0.01, 11.88, 3.64, 0.04, 12.84, '#3D3B38', { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ }); // 减振静音垫
-    pushBox(boxes, 1.90, 0.04, 12.02, 3.50, 0.22, 12.70, '#242321', { topColor: '#353431', rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ }); // 跑台
-    pushBox(boxes, 3.24, 0.22, 12.06, 3.36, 1.15, 12.16, FRAME_C, { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ }); // 左立柱
-    pushBox(boxes, 3.24, 0.22, 12.56, 3.36, 1.15, 12.66, FRAME_C, { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ }); // 右立柱
-    pushBox(boxes, 3.16, 1.04, 12.04, 3.48, 1.24, 12.68, '#1C1B19', { topColor: '#383633', rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ }); // 东向表头控制台
+    pushBox(boxes, 1.76, 0.01, 11.88, 3.64, 0.04, 12.84, '#3D3B38', { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ });
+    pushBox(boxes, 1.90, 0.04, 12.02, 3.50, 0.22, 12.70, '#242321', { topColor: '#353431', rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ });
+    pushBox(boxes, 3.24, 0.22, 12.06, 3.36, 1.15, 12.16, FRAME_C, { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ });
+    pushBox(boxes, 3.24, 0.22, 12.56, 3.36, 1.15, 12.66, FRAME_C, { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ });
+    pushBox(boxes, 3.16, 1.04, 12.04, 3.48, 1.24, 12.68, '#1C1B19', { topColor: '#383633', rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ });
 
-    // 6c) 最东端（约 1.20m × 1.65m，x: 5.36..6.56, z: 11.55..13.06）：意式极简深胡桃木 + 极窄黑框玻璃猫房（不挡跑步机视线）
-    pushBox(boxes, 6.46, 0.02, 11.56, 6.56, WALL_H - 0.04, 13.04, WALNUT, { topColor: WALNUT_L }); // 东侧深胡桃木饰面背板（与电视墙同色呼应）
-    pushBox(boxes, 6.38, WALL_H - 0.10, 11.60, 6.46, WALL_H - 0.06, 13.00, '#F3DAB0', { stroke: 'rgba(243,218,176,0.5)' }); // 顶面暖光灯带
-    // 内置自动猫砂盆 + 自动饮水机 + 上墙实木猫跳台/太空舱/猫窝
-    pushBox(boxes, 5.92, 0.02, 11.66, 6.42, 0.56, 12.14, '#FAF8F4', { topColor: '#FFFFFF', stroke: 'rgba(62,59,55,0.28)' }); // 内置自动猫砂盆
-    pushBox(boxes, 5.89, 0.16, 11.76, 5.94, 0.44, 12.02, '#3A3835'); // 猫砂盆圆口
-    pushBox(boxes, 6.10, 0.02, 12.24, 6.40, 0.18, 12.50, '#EFECE6', { topColor: '#C6DCE6' }); // 自动饮水机
-    pushBox(boxes, 6.12, 0.42, 12.56, 6.46, 0.47, 12.92, WALNUT_L, { topColor: '#8B6B54' }); // 低位实木猫跳台
-    pushBox(boxes, 6.12, 0.74, 12.12, 6.46, 0.79, 12.54, WALNUT_L, { topColor: '#8B6B54' }); // 中位悬空跳台/吊床
-    pushBox(boxes, 6.10, 1.02, 11.68, 6.46, 1.32, 12.08, WALNUT, { topColor: WALNUT_L }); // 高位实木猫窝盒
-    // 预埋式极窄哑光黑框高透玻璃隔断（西面 x=5.36 + 北面 z=11.55，带底部猫洞黑框与全高平开门）
-    pushBox(boxes, 5.36, 0.02, 11.55, 6.56, 0.05, 11.60, FRAME_C); // 北面预埋底槽
-    pushBox(boxes, 5.36, WALL_H - 0.08, 11.55, 6.56, WALL_H - 0.04, 11.60, FRAME_C); // 北面预埋顶槽
-    pushBox(boxes, 5.36, 0.05, 11.56, 6.56, WALL_H - 0.08, 11.59, GLASS_C, { alpha: 0.28, glass: true, stroke: FRAME_C }); // 北面高透玻璃
-    pushBox(boxes, 5.94, 0.02, 11.55, 5.98, WALL_H - 0.04, 11.60, FRAME_C); // 北面极窄竖框
-    pushBox(boxes, 5.36, 0.02, 11.55, 5.41, 0.05, 13.05, FRAME_C); // 西面预埋底槽
-    pushBox(boxes, 5.36, WALL_H - 0.08, 11.55, 5.41, WALL_H - 0.04, 13.05, FRAME_C); // 西面预埋顶槽
-    pushBox(boxes, 5.36, 0.02, 11.55, 5.41, WALL_H - 0.04, 11.60, FRAME_C); // 转角黑框立柱
-    pushBox(boxes, 5.36, 0.02, 12.22, 5.41, WALL_H - 0.04, 12.26, FRAME_C); // 平开门竖框
-    pushBox(boxes, 5.37, 0.05, 11.60, 5.40, WALL_H - 0.08, 13.04, GLASS_C, { alpha: 0.28, glass: true, stroke: FRAME_C }); // 西面高透玻璃门
-    pushBox(boxes, 5.34, 0.10, 12.40, 5.42, 0.34, 12.64, FRAME_C); // 底部进出猫洞黑框
+    // 6c) 最东端（约 1.20m × 1.65m，x: 5.36..6.56, z: 11.55..13.06）：意式极简深胡桃木 + 极窄黑框玻璃猫房
+    var catH = isFull ? 2.66 : WALL_H - 0.04;
+    pushBox(boxes, 6.46, 0.02, 11.56, 6.56, catH, 13.04, WALNUT, { topColor: WALNUT_L });
+    pushBox(boxes, 6.36, catH - 0.08, 11.60, 6.46, catH - 0.03, 13.00, '#F3DAB0', { stroke: 'rgba(243,218,176,0.5)' });
+    pushBox(boxes, 5.92, 0.02, 11.66, 6.42, 0.56, 12.14, '#FAF8F4', { topColor: '#FFFFFF', stroke: 'rgba(62,59,55,0.28)' });
+    pushBox(boxes, 5.89, 0.16, 11.76, 5.94, 0.44, 12.02, '#3A3835');
+    pushBox(boxes, 6.10, 0.02, 12.24, 6.40, 0.18, 12.50, '#EFECE6', { topColor: '#C6DCE6' });
+    pushBox(boxes, 6.12, 0.46, 12.56, 6.46, 0.51, 12.92, WALNUT_L, { topColor: '#8B6B54' });
+    pushBox(boxes, 6.12, 0.92, 12.12, 6.46, 0.97, 12.54, WALNUT_L, { topColor: '#8B6B54' });
+    pushBox(boxes, 6.10, isFull ? 1.46 : 1.02, 11.68, 6.46, isFull ? 1.84 : 1.32, 12.08, WALNUT, { topColor: WALNUT_L });
+    if (isFull) {
+      pushBox(boxes, 6.12, 1.98, 12.30, 6.46, 2.04, 12.82, WALNUT_L, { topColor: '#8B6B54' }); // 高位观景猫跳板
+    }
+    pushBox(boxes, 5.36, 0.02, 11.55, 6.56, 0.05, 11.60, FRAME_C);
+    pushBox(boxes, 5.36, catH - 0.04, 11.55, 6.56, catH, 11.60, FRAME_C);
+    pushBox(boxes, 5.36, 0.05, 11.56, 6.56, catH - 0.04, 11.59, GLASS_C, { alpha: 0.24, glass: true, stroke: FRAME_C });
+    pushBox(boxes, 5.94, 0.02, 11.55, 5.98, catH, 11.60, FRAME_C);
+    pushBox(boxes, 5.36, 0.02, 11.55, 5.41, 0.05, 13.05, FRAME_C);
+    pushBox(boxes, 5.36, catH - 0.04, 11.55, 5.41, catH, 13.05, FRAME_C);
+    pushBox(boxes, 5.36, 0.02, 11.55, 5.41, catH, 11.60, FRAME_C);
+    pushBox(boxes, 5.36, 0.02, 12.22, 5.41, catH, 12.26, FRAME_C);
+    pushBox(boxes, 5.37, 0.05, 11.60, 5.40, catH - 0.04, 13.04, GLASS_C, { alpha: 0.24, glass: true, stroke: FRAME_C });
+    pushBox(boxes, 5.34, 0.10, 12.40, 5.42, 0.34, 12.64, FRAME_C);
 
     // ---------- 独立玄关家具（中左西墙） ----------
-    pushBox(boxes, 1.48, 0.02, 5.62, 2.74, WALL_H - 0.10, 6.04, CREAM, { topColor: '#FFFFFF' }); // 玄关通顶鞋柜
+    pushBox(boxes, 1.48, 0.16, 5.62, 2.74, TALL_H, 6.04, CREAM, { topColor: '#FFFFFF' }); // 玄关通顶鞋柜（底留空 16cm）
     pushBox(boxes, 1.56, 0.02, 6.62, 2.52, 0.45, 6.94, WALNUT, { topColor: WALNUT_L }); // 换鞋凳
 
-    // ---------- 右上角卧室 B（10.7㎡，3.13m × 3.41m）方案 A1 对角错位：东南床 + 西北桌 + 西南门后轻衣柜 ----------
-    // 1) 东南角南北向 1.5m×2.0m 齐边窄框床（床头稳靠南墙偏东，东侧距东窗留 18cm 窗帘位）
-    pushBox(boxes, 9.72, 0.04, 3.05, 11.22, 0.42, 5.04, '#D4CBC0', { topColor: '#F5F1EB' }); // 1.5m × 2.0m 窄框床
-    pushBox(boxes, 9.72, 0.42, 4.90, 11.22, 0.96, 5.05, '#B8AEA2', { topColor: '#CBC2B7' }); // 靠南实墙软包床头
-    pushBox(boxes, 9.84, 0.42, 4.50, 10.42, 0.54, 4.88, '#FFFFFF'); // 左侧枕头
-    pushBox(boxes, 10.52, 0.42, 4.50, 11.10, 0.54, 4.88, '#FFFFFF'); // 右侧枕头
-    pushBox(boxes, 9.74, 0.42, 3.07, 11.20, 0.46, 3.68, '#C9BFB2'); // 床尾搭毯
-    // 2) 西北角紧贴西墙北半段 1.45m×0.65m 深胡桃木办公桌（人面朝西实墙，东侧留足 0.90m+ 椅撤空间）
-    pushBox(boxes, 8.50, 0.68, 1.92, 9.15, 0.75, 3.37, WALNUT, { topColor: WALNUT_L }); // 1.45m×0.65m 深胡桃木办公桌
+    // ---------- 右上角卧室 B（10.7㎡，3.13m × 3.41m）方案 A1 对角错位 ----------
+    pushBox(boxes, 9.72, 0.04, 2.92, 11.22, 0.42, 4.92, '#D4CBC0', { topColor: '#F5F1EB' });
+    pushBox(boxes, 9.72, 0.42, 4.78, 11.22, 0.98, 4.92, '#B8AEA2', { topColor: '#CBC2B7', depthBias: -0.08 });
+    pushBox(boxes, 9.84, 0.42, 4.40, 10.42, 0.54, 4.76, '#FFFFFF', { depthBias: -0.08 });
+    pushBox(boxes, 10.52, 0.42, 4.40, 11.10, 0.54, 4.76, '#FFFFFF', { depthBias: -0.08 });
+    pushBox(boxes, 9.74, 0.42, 2.94, 11.20, 0.46, 3.56, '#C9BFB2');
+    // 西北角 1.45m×0.65m 深胡桃木办公桌
+    pushBox(boxes, 8.50, 0.68, 1.92, 9.15, 0.75, 3.37, WALNUT, { topColor: WALNUT_L });
     pushBox(boxes, 8.54, 0.02, 1.96, 9.10, 0.68, 2.02, '#3C2D22');
     pushBox(boxes, 8.54, 0.02, 3.27, 9.10, 0.68, 3.33, '#3C2D22');
-    pushBox(boxes, 8.56, 0.75, 2.38, 8.62, 1.14, 2.94, '#1D1C1A'); // 显示器（人朝西面向实墙）
-    pushBox(boxes, 9.26, 0.04, 2.44, 9.68, 0.46, 2.86, '#32302E'); // 办公椅座垫
-    pushBox(boxes, 9.56, 0.46, 2.46, 9.70, 1.00, 2.84, '#262422'); // 办公椅靠背
-    // 3) 南墙床左 / 西南门后约 0.95m 宽窄衣柜（避开西南房门开启半径）
-    pushBox(boxes, 8.51, 0.02, 4.50, 9.46, WALL_H - 0.08, 5.05, CREAM, { topColor: '#FFFFFF' }); // 0.95m 轻衣柜
+    pushBox(boxes, 8.56, 0.75, 2.38, 8.62, 1.18, 2.94, '#1D1C1A');
+    pushBox(boxes, 9.26, 0.04, 2.44, 9.68, 0.46, 2.86, '#32302E');
+    pushBox(boxes, 9.56, 0.46, 2.46, 9.70, 1.00, 2.84, '#262422');
+    // 西南门后约 0.95m 轻衣柜（双门分缝）
+    pushBox(boxes, 8.51, 0.02, 4.50, 8.98, TALL_H, 5.04, CREAM, { topColor: '#FFFFFF' });
+    pushBox(boxes, 8.98, 0.02, 4.50, 9.46, TALL_H, 5.04, CREAM, { topColor: '#FFFFFF' });
 
-    // ---------- 左上角卧室 A · 独立力量健身房（无跑步机） ----------
+    // ---------- 左上角卧室 A · 独立力量健身房（无梁平顶 + 深蹲架 + 哑铃架 + 胡桃木洞洞板 + 整墙镜） ----------
     var rx0 = 1.42, rx1 = 2.52, rz0 = 0.42, rz1 = 1.46;
-    pushBox(boxes, rx0, 0.02, rz0, rx0 + 0.09, 1.38, rz0 + 0.09, FRAME_C);
-    pushBox(boxes, rx1 - 0.09, 0.02, rz0, rx1, 1.38, rz0 + 0.09, FRAME_C);
-    pushBox(boxes, rx0, 0.02, rz1 - 0.09, rx0 + 0.09, 1.38, rz1, FRAME_C);
-    pushBox(boxes, rx1 - 0.09, 0.02, rz1 - 0.09, rx1, 1.38, rz1, FRAME_C);
-    pushBox(boxes, rx0, 1.3, rz0, rx1, 1.38, rz0 + 0.09, FRAME_C);
-    pushBox(boxes, rx0, 1.3, rz1 - 0.09, rx1, 1.38, rz1, FRAME_C);
-    pushBox(boxes, rx0, 1.3, rz0, rx0 + 0.09, 1.38, rz1, FRAME_C);
-    pushBox(boxes, rx1 - 0.09, 1.3, rz0, rx1, 1.38, rz1, FRAME_C);
-    pushBox(boxes, rx0 - 0.16, 0.88, rz1 - 0.07, rx1 + 0.16, 0.93, rz1 - 0.02, '#4A4845');
-    pushBox(boxes, 2.75, 0.04, 1.25, 3.65, 0.42, 1.68, '#2B2927', { topColor: '#3C3A37' });
-    pushBox(boxes, 1.34, 0.04, 2.02, 1.78, 0.68, 3.12, '#2F2D2B', { topColor: '#45423F' });
-    pushBox(boxes, 3.98, 0.08, 0.65, 4.05, 1.36, 2.65, '#C8D6DF', { alpha: 0.72, glass: true, stroke: '#EED6AA' });
+    var rackH = isFull ? 2.15 : 1.38;
+    pushBox(boxes, rx0, 0.02, rz0, rx0 + 0.09, rackH, rz0 + 0.09, FRAME_C);
+    pushBox(boxes, rx1 - 0.09, 0.02, rz0, rx1, rackH, rz0 + 0.09, FRAME_C);
+    pushBox(boxes, rx0, 0.02, rz1 - 0.09, rx0 + 0.09, rackH, rz1, FRAME_C);
+    pushBox(boxes, rx1 - 0.09, 0.02, rz1 - 0.09, rx1, rackH, rz1, FRAME_C);
+    pushBox(boxes, rx0, rackH - 0.08, rz0, rx1, rackH, rz0 + 0.09, FRAME_C);
+    pushBox(boxes, rx0, rackH - 0.08, rz1 - 0.09, rx1, rackH, rz1, FRAME_C);
+    pushBox(boxes, rx0, rackH - 0.08, rz0, rx0 + 0.09, rackH, rz1, FRAME_C);
+    pushBox(boxes, rx1 - 0.09, rackH - 0.08, rz0, rx1, rackH, rz1, FRAME_C);
+    pushBox(boxes, rx0 - 0.16, 0.92, rz1 - 0.07, rx1 + 0.16, 0.97, rz1 - 0.02, '#4A4845'); // 杠铃杆
+    pushBox(boxes, 2.75, 0.04, 1.25, 3.65, 0.44, 1.68, '#2B2927', { topColor: '#3C3A37' }); // 卧推凳
+    pushBox(boxes, 1.34, 0.04, 2.02, 1.78, 0.72, 3.12, '#2F2D2B', { topColor: '#45423F' }); // 哑铃架
+    // 西墙胡桃木配件洞洞板（哑铃架上方）
+    pushBox(boxes, 1.30, 0.98, 2.00, 1.35, isFull ? 1.98 : 1.38, 3.10, WALNUT, { topColor: WALNUT_L, depthBias: -0.02 });
+    pushBox(boxes, 3.98, 0.08, 0.65, 4.05, isFull ? 2.35 : 1.36, 2.65, '#C8D6DF', { alpha: 0.72, glass: true, stroke: '#EED6AA' }); // 东墙灯带整墙镜
 
-    // ---------- 右下角主卧套房 19.2㎡（3.75m × 5.12m）：方案 B（北段 L 型更衣+东墙悬空梳妆及上方吊柜闭环 + 轻量柔性隔断 + 南段纯睡眠区彻底零衣柜、西墙真隔音无厚床头高脚床 + 保留干净飘窗） ----------
-    // 1) 北段 1.90–1.95m 更衣+梳妆区（L 型单排布局，不做南北双排柜，柜前留足 1.30–1.35m 净通道）
-    // 1a) 东北实墙通顶每日衣柜（主卫门以东约 1.75m × 深 0.60m）：全封闭哑光暖白柜门做到天花板（顶柜放冬被/压缩袋）+ 内嵌 50–60cm 深胡桃木次净衣挂区与下置抽拉脏衣篮
-    pushBox(boxes, 8.22, 0.02, 7.05, 10.25, 0.07, 7.62, WALNUT, { topColor: WALNUT_L }); // 贯通踢脚收口
-    pushBox(boxes, 8.22, 0.07, 7.05, 8.82, WALL_H - 0.06, 7.63, CREAM, { topColor: '#FFFFFF' }); // 封闭暖白每日衣柜（左扇）
-    pushBox(boxes, 8.82, 0.07, 7.05, 9.42, WALL_H - 0.06, 7.63, CREAM, { topColor: '#FFFFFF' }); // 封闭暖白每日衣柜（中扇）
-    // 独立 50–60cm 深胡桃木次净衣挂区 + 下置抽拉脏衣篮（x: 9.42..10.00）
-    pushBox(boxes, 9.42, 0.07, 7.05, 10.00, WALL_H - 0.06, 7.12, '#4A3628', { topColor: WALNUT_L }); // 深胡桃木背板
-    pushBox(boxes, 9.42, 0.07, 7.05, 9.46, WALL_H - 0.06, 7.63, WALNUT, { topColor: WALNUT_L }); // 左侧板
-    pushBox(boxes, 9.96, 0.07, 7.05, 10.00, WALL_H - 0.06, 7.63, WALNUT, { topColor: WALNUT_L }); // 右侧板
-    pushBox(boxes, 9.42, 1.24, 7.05, 10.00, WALL_H - 0.06, 7.63, WALNUT, { topColor: WALNUT_L }); // 顶层隔板
-    pushBox(boxes, 9.46, 1.20, 7.12, 9.96, 1.24, 7.56, '#F3DAB0', { stroke: 'rgba(243,218,176,0.5)' }); // 3500K 挂衣灯带
-    pushBox(boxes, 9.46, 1.12, 7.34, 9.96, 1.15, 7.38, FRAME_C); // 哑光黑挂衣杆
-    pushBox(boxes, 9.54, 0.60, 7.20, 9.71, 1.11, 7.46, '#EFECE6', { topColor: '#FFFFFF' }); // 次净衣挂件 1
-    pushBox(boxes, 9.75, 0.56, 7.22, 9.91, 1.11, 7.46, '#BDB6AC', { topColor: '#D0C9BF' }); // 次净衣挂件 2
-    pushBox(boxes, 9.47, 0.08, 7.16, 9.95, 0.44, 7.67, '#6E533E', { topColor: '#8B6D56' }); // 下置抽拉脏衣篮抽屉（微探出示意）
-    pushBox(boxes, 9.64, 0.34, 7.66, 9.78, 0.38, 7.70, FRAME_C); // 脏衣篮拉手
-    pushBox(boxes, 10.00, 0.07, 7.05, 10.25, WALL_H - 0.06, 7.63, CREAM, { topColor: '#FFFFFF' }); // 东北转角封板高柜
+    // ---------- 右下角主卧套房 19.2㎡（3.75m × 5.12m）：方案 B ----------
+    // 1a) 东北实墙通顶每日衣柜 + 次净衣挂区 + 下置抽拉脏衣篮
+    pushBox(boxes, 8.22, 0.02, 7.05, 10.25, 0.07, 7.62, WALNUT, { topColor: WALNUT_L });
+    pushBox(boxes, 8.22, 0.07, 7.05, 8.82, TALL_H, 7.63, CREAM, { topColor: '#FFFFFF' });
+    pushBox(boxes, 8.82, 0.07, 7.05, 9.42, TALL_H, 7.63, CREAM, { topColor: '#FFFFFF' });
+    var nicheTop = isFull ? 2.12 : WALL_H - 0.06;
+    pushBox(boxes, 9.42, 0.07, 7.05, 10.00, nicheTop, 7.12, '#4A3628', { topColor: WALNUT_L });
+    pushBox(boxes, 9.42, 0.07, 7.05, 9.46, TALL_H, 7.63, WALNUT, { topColor: WALNUT_L });
+    pushBox(boxes, 9.96, 0.07, 7.05, 10.00, TALL_H, 7.63, WALNUT, { topColor: WALNUT_L });
+    if (isFull) {
+      pushBox(boxes, 9.42, nicheTop, 7.05, 10.00, TALL_H, 7.63, CREAM, { topColor: '#FFFFFF' }); // 55cm 顶柜
+    } else {
+      pushBox(boxes, 9.42, 1.24, 7.05, 10.00, WALL_H - 0.06, 7.63, WALNUT, { topColor: WALNUT_L });
+    }
+    pushBox(boxes, 9.46, isFull ? 1.98 : 1.20, 7.12, 9.96, isFull ? 2.02 : 1.24, 7.56, '#F3DAB0', { stroke: 'rgba(243,218,176,0.5)' });
+    pushBox(boxes, 9.46, isFull ? 1.88 : 1.12, 7.34, 9.96, isFull ? 1.91 : 1.15, 7.38, FRAME_C);
+    pushBox(boxes, 9.54, 0.60, 7.20, 9.71, isFull ? 1.86 : 1.11, 7.46, '#EFECE6', { topColor: '#FFFFFF' });
+    pushBox(boxes, 9.75, 0.56, 7.22, 9.91, isFull ? 1.86 : 1.11, 7.46, '#BDB6AC', { topColor: '#D0C9BF' });
+    pushBox(boxes, 9.47, 0.08, 7.16, 9.95, 0.44, 7.67, '#6E533E', { topColor: '#8B6D56' });
+    pushBox(boxes, 9.64, 0.34, 7.66, 9.78, 0.38, 7.70, FRAME_C);
+    pushBox(boxes, 10.00, 0.07, 7.05, 10.25, TALL_H, 7.63, CREAM, { topColor: '#FFFFFF' });
 
-    // 1b) 东墙北段悬空深胡桃木梳妆台（1.05m × 0.48m，高 72–75cm，面朝东绝不向床反光，椅后净宽 > 1.60m）+ 上方轻薄通顶吊柜 + 侧装全身镜
-    pushBox(boxes, 9.79, 0.67, 7.72, 10.26, 0.75, 8.76, WALNUT, { topColor: WALNUT_L }); // 1.05m×0.48m 悬空深胡桃木梳妆台
-    pushBox(boxes, 9.79, 0.62, 7.76, 10.24, 0.67, 8.72, '#4A3628'); // 悬空薄抽屉（下方完全净空）
-    pushBox(boxes, 10.20, 0.79, 7.90, 10.26, 1.18, 8.58, '#DCE4E8', { alpha: 0.88, glass: true, stroke: '#F0D5A3' }); // CRI≥95 高显色补光镜（面朝西不向床反光）
-    // 梳妆台上方 60cm 处轻薄通顶暖白吊柜（深约 40cm，不占地面通道，扩充包包与叠衣收纳）
-    pushBox(boxes, 9.90, 1.20, 7.76, 10.24, 1.23, 8.72, '#F3DAB0', { stroke: 'rgba(243,218,176,0.5)' }); // 吊柜底 3500K 暖光灯带
-    pushBox(boxes, 9.86, 1.23, 7.72, 10.26, WALL_H - 0.06, 8.24, CREAM, { topColor: '#FFFFFF' }); // 梳妆台上方通顶吊柜（北扇）
-    pushBox(boxes, 9.86, 1.23, 8.24, 10.26, WALL_H - 0.06, 8.76, CREAM, { topColor: '#FFFFFF' }); // 梳妆台上方通顶吊柜（南扇）
-    pushBox(boxes, 9.28, 0.04, 8.04, 9.66, 0.44, 8.42, '#B8AEA2', { topColor: '#CFC6BA' }); // 梳妆椅座垫（人面朝东）
-    pushBox(boxes, 9.26, 0.44, 8.06, 9.34, 0.78, 8.40, WALNUT, { topColor: WALNUT_L }); // 梳妆椅低靠背
-    pushBox(boxes, 9.78, 0.08, 8.91, 10.24, 1.34, 8.95, '#DCE4E8', { alpha: 0.86, glass: true, stroke: FRAME_C }); // 侧装单扇全身镜（朝北面更衣区，不照床）
+    // 1b) 东墙北段悬空深胡桃木梳妆台 + 上方轻薄通顶吊柜 + 侧装全身镜
+    pushBox(boxes, 9.79, 0.67, 7.72, 10.26, 0.75, 8.76, WALNUT, { topColor: WALNUT_L });
+    pushBox(boxes, 9.79, 0.62, 7.76, 10.24, 0.67, 8.72, '#4A3628');
+    pushBox(boxes, 10.20, 0.80, 7.90, 10.26, isFull ? 1.44 : 1.18, 8.58, '#DCE4E8', { alpha: 0.88, glass: true, stroke: '#F0D5A3', depthBias: -0.02 });
+    // 梳妆台上方通顶吊柜（北扇 + 南扇）
+    var vanCabY0 = isFull ? 1.54 : 1.23;
+    pushBox(boxes, 9.90, vanCabY0 - 0.03, 7.76, 10.24, vanCabY0, 8.72, '#F3DAB0', { stroke: 'rgba(243,218,176,0.5)' });
+    pushBox(boxes, 9.86, vanCabY0, 7.72, 10.26, TALL_H, 8.24, CREAM, { topColor: '#FFFFFF' }); // 梳妆台上方通顶吊柜（北扇）
+    pushBox(boxes, 9.86, vanCabY0, 8.24, 10.26, TALL_H, 8.76, CREAM, { topColor: '#FFFFFF' }); // 梳妆台上方通顶吊柜（南扇）
+    pushBox(boxes, 9.28, 0.04, 8.04, 9.66, 0.44, 8.42, '#B8AEA2', { topColor: '#CFC6BA' });
+    pushBox(boxes, 9.26, 0.44, 8.06, 9.34, 0.78, 8.40, WALNUT, { topColor: WALNUT_L });
+    // 侧装单扇全身镜（贴每日衣柜西侧端板面向更衣过道，绝不朝床反光且不遮挡东墙梳妆台视线）
+    pushBox(boxes, 8.19, 0.10, 7.08, 8.22, isFull ? 2.12 : 1.34, 7.60, '#DCE4E8', { alpha: 0.86, glass: true, stroke: FRAME_C, depthBias: -0.08 });
 
     // 2) 南北交界处：预埋顶轨轻量柔性隔断（西侧厚遮光帘 + 中偏西极窄黑框长虹/茶玻移门 + 东侧开敞通行口）
-    pushBox(boxes, 6.74, WALL_H - 0.07, 8.87, 10.27, WALL_H - 0.03, 8.92, FRAME_C); // 预埋顶轨
-    // 西侧收拢态厚遮光帘（x: 6.76..7.24）
-    pushBox(boxes, 6.76, 0.03, 8.84, 6.89, WALL_H - 0.07, 8.95, '#A79F95', { topColor: '#BBB4AA' });
-    pushBox(boxes, 6.89, 0.03, 8.84, 7.01, WALL_H - 0.07, 8.95, '#9A9288', { topColor: '#AEA79D' });
-    pushBox(boxes, 7.01, 0.03, 8.84, 7.13, WALL_H - 0.07, 8.95, '#A79F95', { topColor: '#BBB4AA' });
-    pushBox(boxes, 7.13, 0.03, 8.84, 7.25, WALL_H - 0.07, 8.95, '#9A9288', { topColor: '#AEA79D' });
-    // 中偏西极窄哑黑长虹/茶玻移门扇（x: 7.26..8.34，右侧 x: 8.34..9.74 保持宽敞通行口）
-    pushBox(boxes, 7.26, 0.03, 8.87, 7.30, WALL_H - 0.07, 8.92, FRAME_C); // 移门左竖框
-    pushBox(boxes, 8.30, 0.03, 8.87, 8.34, WALL_H - 0.07, 8.92, FRAME_C); // 移门右竖框
-    pushBox(boxes, 7.26, 0.03, 8.87, 8.34, 0.06, 8.92, FRAME_C); // 移门下框
-    pushBox(boxes, 7.26, WALL_H - 0.10, 8.87, 8.34, WALL_H - 0.07, 8.92, FRAME_C); // 移门上框
-    pushBox(boxes, 7.30, 0.06, 8.88, 8.30, WALL_H - 0.10, 8.91, '#B8AEA2', { alpha: 0.34, glass: true, stroke: FRAME_C }); // 长虹/茶玻半透面
-    pushBox(boxes, 7.62, 0.06, 8.885, 7.64, WALL_H - 0.10, 8.905, '#7E766D', { alpha: 0.45 }); // 长虹竖纹 1
-    pushBox(boxes, 7.96, 0.06, 8.885, 7.98, WALL_H - 0.10, 8.905, '#7E766D', { alpha: 0.45 }); // 长虹竖纹 2
-    pushBox(boxes, 8.24, 0.56, 8.86, 8.29, 0.78, 8.93, FRAME_C); // 极窄哑黑拉手
+    pushBox(boxes, 6.74, TALL_H - 0.01, 8.87, 10.27, TALL_H + 0.03, 8.92, FRAME_C);
+    pushBox(boxes, 6.76, 0.03, 8.84, 6.89, TALL_H - 0.01, 8.95, '#A79F95', { topColor: '#BBB4AA' });
+    pushBox(boxes, 6.89, 0.03, 8.84, 7.01, TALL_H - 0.01, 8.95, '#9A9288', { topColor: '#AEA79D' });
+    pushBox(boxes, 7.01, 0.03, 8.84, 7.13, TALL_H - 0.01, 8.95, '#A79F95', { topColor: '#BBB4AA' });
+    pushBox(boxes, 7.13, 0.03, 8.84, 7.25, TALL_H - 0.01, 8.95, '#9A9288', { topColor: '#AEA79D' });
+    pushBox(boxes, 7.26, 0.03, 8.87, 7.30, TALL_H - 0.01, 8.92, FRAME_C);
+    pushBox(boxes, 8.30, 0.03, 8.87, 8.34, TALL_H - 0.01, 8.92, FRAME_C);
+    pushBox(boxes, 7.26, 0.03, 8.87, 8.34, 0.06, 8.92, FRAME_C);
+    pushBox(boxes, 7.26, TALL_H - 0.04, 8.87, 8.34, TALL_H - 0.01, 8.92, FRAME_C);
+    pushBox(boxes, 7.30, 0.06, 8.88, 8.30, TALL_H - 0.04, 8.91, '#B8AEA2', { alpha: 0.34, glass: true, stroke: FRAME_C });
+    pushBox(boxes, 7.62, 0.06, 8.885, 7.64, TALL_H - 0.04, 8.905, '#7E766D', { alpha: 0.45 });
+    pushBox(boxes, 7.96, 0.06, 8.885, 7.98, TALL_H - 0.04, 8.905, '#7E766D', { alpha: 0.45 });
+    pushBox(boxes, 8.24, 0.88, 8.86, 8.29, 1.12, 8.93, FRAME_C);
 
-    // 3) 南侧纯睡眠区：西墙 5–7cm 真隔音构造 + 深胡桃木半墙护墙板 + 无厚床头极简高脚架空床（无床尾凳，扫地机友好）
-    pushBox(boxes, 6.74, 0.02, 8.96, 6.80, WALL_H - 0.06, 11.88, '#DDD7CE', { topColor: '#ECE7DF' }); // 西墙 5–7cm 真隔音构造（隔音棉+减震龙骨+隔音板）
-    pushBox(boxes, 6.80, 0.02, 8.96, 6.86, 1.04, 11.86, WALNUT, { topColor: WALNUT_L }); // 外饰深胡桃木半墙护墙板
-    pushBox(boxes, 6.81, 1.04, 9.00, 6.86, 1.08, 11.82, '#F3DAB0', { stroke: 'rgba(243,218,176,0.5)' }); // 3500K 隐藏灯带
-    // 1.8m×2.0m 简化无厚床头高脚架空床（x: 6.86..8.80, z: 9.42..11.22，4 支高脚下留清晰 18cm 扫地机净空，不配床尾凳）
-    pushBox(boxes, 6.90, 0.02, 9.46, 6.97, 0.18, 9.53, FRAME_C); // 床架西北高脚
-    pushBox(boxes, 8.70, 0.02, 9.46, 8.77, 0.18, 9.53, FRAME_C); // 床架东北高脚
-    pushBox(boxes, 6.90, 0.02, 11.11, 6.97, 0.18, 11.18, FRAME_C); // 床架西南高脚
-    pushBox(boxes, 8.70, 0.02, 11.11, 8.77, 0.18, 11.18, FRAME_C); // 床架东南高脚
-    pushBox(boxes, 6.86, 0.18, 9.42, 8.80, 0.27, 11.22, '#3C2F26', { topColor: '#524034' }); // 极简薄床架（无厚床头）
-    pushBox(boxes, 6.89, 0.27, 9.45, 8.77, 0.45, 11.19, '#D8D0C6', { topColor: '#F7F4EE' }); // 床垫与床品
-    pushBox(boxes, 6.96, 0.45, 9.56, 7.36, 0.58, 10.24, '#FFFFFF'); // 北侧枕头
-    pushBox(boxes, 6.96, 0.45, 10.40, 7.36, 0.58, 11.08, '#FFFFFF'); // 南侧枕头
-    pushBox(boxes, 8.16, 0.45, 9.47, 8.75, 0.49, 11.17, '#C5BCB0'); // 床尾搭毯
-    // 两侧悬浮深胡桃木床头柜（底部完全架空便于扫地机通行）
-    pushBox(boxes, 6.86, 0.30, 9.00, 7.26, 0.44, 9.38, WALNUT, { topColor: WALNUT_L }); // 北侧悬浮床头柜
-    pushBox(boxes, 6.86, 0.30, 11.26, 7.26, 0.44, 11.66, WALNUT, { topColor: WALNUT_L }); // 南侧悬浮床头柜
+    // 3) 南侧纯睡眠区：西墙 5–7cm 真隔音构造 + 下半段深胡桃木半墙护墙板（y: 0.02..1.12）+ 上半段隔音暖白墙面（y: 1.16..TALL_H）+ 无厚床头极简高脚架空床（睡眠区零衣柜）
+    for (var mwi = 0; mwi < 6; mwi++) {
+      var mwz0 = 8.96 + mwi * ((11.86 - 8.96) / 6);
+      var mwz1 = 8.96 + (mwi + 1) * ((11.86 - 8.96) / 6);
+      pushBox(boxes, 6.74, 1.16, mwz0, 6.84, TALL_H, mwz1, '#ECE7DF', { topColor: '#F5F1EB' });
+      pushBox(boxes, 6.74, 0.02, mwz0, 6.86, 1.12, mwz1, WALNUT, { topColor: WALNUT_L, depthBias: -0.05 });
+    }
+    pushBox(boxes, 6.76, 1.12, 9.00, 6.86, 1.16, 11.82, '#F3DAB0', { stroke: 'rgba(243,218,176,0.5)', depthBias: -0.06 });
+    pushBox(boxes, 6.90, 0.02, 9.46, 6.97, 0.18, 9.53, FRAME_C);
+    pushBox(boxes, 8.70, 0.02, 9.46, 8.77, 0.18, 9.53, FRAME_C);
+    pushBox(boxes, 6.90, 0.02, 11.11, 6.97, 0.18, 11.18, FRAME_C);
+    pushBox(boxes, 8.70, 0.02, 11.11, 8.77, 0.18, 11.18, FRAME_C);
+    pushBox(boxes, 6.86, 0.18, 9.42, 8.80, 0.27, 11.22, '#3C2F26', { topColor: '#524034' });
+    pushBox(boxes, 6.89, 0.27, 9.45, 8.77, 0.45, 11.19, '#D8D0C6', { topColor: '#F7F4EE' });
+    pushBox(boxes, 6.96, 0.45, 9.56, 7.36, 0.58, 10.24, '#FFFFFF');
+    pushBox(boxes, 6.96, 0.45, 10.40, 7.36, 0.58, 11.08, '#FFFFFF');
+    pushBox(boxes, 8.16, 0.45, 9.47, 8.75, 0.49, 11.17, '#C5BCB0');
+    pushBox(boxes, 6.86, 0.30, 9.00, 7.26, 0.44, 9.38, WALNUT, { topColor: WALNUT_L });
+    pushBox(boxes, 6.86, 0.30, 11.26, 7.26, 0.44, 11.66, WALNUT, { topColor: WALNUT_L });
+    // 5) 东南 L 型保留飘窗
+    pushBox(boxes, 7.54, 0.46, 11.58, 10.30, 0.51, 11.98, '#DDD5CA', { topColor: '#EAE3D9', stroke: 'rgba(110,83,62,0.22)' });
+    pushBox(boxes, 9.93, 0.46, 10.28, 10.30, 0.51, 11.58, '#DDD5CA', { topColor: '#EAE3D9', stroke: 'rgba(110,83,62,0.22)' });
+    pushBox(boxes, 9.96, 0.51, 11.62, 10.24, 0.74, 11.90, '#C8BEB2');
+    pushBox(boxes, 10.22, 0.46, 10.30, 10.31, WIN_TOP, 10.52, '#A79F95', { alpha: 0.85 });
+    pushBox(boxes, 7.54, 0.46, 11.88, 7.78, WIN_TOP, 11.98, '#A79F95', { alpha: 0.85 });
 
-    // 4) 南侧纯睡眠区东墙：彻底零衣柜，保持干净暖白实墙留白（床尾至东墙净宽约 1.60m、100% 可逆，换季大件全屋分流）
-
-    // 5) 东南 L 型保留飘窗（干净留白不再放梳妆台）：极简薄坐垫 + L 型电动双轨纱帘与遮光帘
-    pushBox(boxes, 7.54, 0.46, 11.58, 10.30, 0.51, 11.98, '#DDD5CA', { topColor: '#EAE3D9', stroke: 'rgba(110,83,62,0.22)' }); // 南飘窗极简薄坐垫
-    pushBox(boxes, 9.93, 0.46, 10.28, 10.30, 0.51, 11.58, '#DDD5CA', { topColor: '#EAE3D9', stroke: 'rgba(110,83,62,0.22)' }); // 东飘窗极简薄坐垫
-    pushBox(boxes, 9.96, 0.51, 11.62, 10.24, 0.74, 11.90, '#C8BEB2'); // 飘窗转角抱枕
-    pushBox(boxes, 10.22, 0.46, 10.30, 10.31, WALL_H - 0.08, 10.52, '#A79F95', { alpha: 0.85 }); // 东飘窗收拢遮光帘
-    pushBox(boxes, 7.54, 0.46, 11.88, 7.78, WALL_H - 0.08, 11.98, '#A79F95', { alpha: 0.85 }); // 南飘窗收拢遮光帘
-
-    // ---------- 主卫 A 7.0㎡（3.75m × 1.85m）：1.75m 双台盆 + 独立马桶 + 独立玻璃淋浴区 ----------
-    // 1) 1.75m 悬空双台盆长台面（清晰两个台盆 + 双哑光黑龙头 + 通长除雾灯光镜柜）
-    pushBox(boxes, 6.84, 0.42, 5.20, 8.62, 0.80, 5.74, WALNUT, { topColor: '#F5F2EC' }); // 双台盆柜体+浅石材台面
-    pushBox(boxes, 7.00, 0.79, 5.30, 7.58, 0.84, 5.66, '#E4E2DE', { topColor: '#FFFFFF', stroke: 'rgba(62,59,55,0.38)' }); // 左台盆
-    pushBox(boxes, 7.08, 0.80, 5.36, 7.50, 0.845, 5.60, '#C5C2BC', { stroke: 'rgba(62,59,55,0.28)' }); // 左盆内凹
-    pushBox(boxes, 7.88, 0.79, 5.30, 8.46, 0.84, 5.66, '#E4E2DE', { topColor: '#FFFFFF', stroke: 'rgba(62,59,55,0.38)' }); // 右台盆
-    pushBox(boxes, 7.96, 0.80, 5.36, 8.38, 0.845, 5.60, '#C5C2BC', { stroke: 'rgba(62,59,55,0.28)' }); // 右盆内凹
-    pushBox(boxes, 7.26, 0.84, 5.24, 7.32, 0.98, 5.31, FRAME_C); // 左黑龙头
-    pushBox(boxes, 8.14, 0.84, 5.24, 8.20, 0.98, 5.31, FRAME_C); // 右黑龙头
-    pushBox(boxes, 6.84, 0.96, 5.19, 8.62, 1.38, 5.30, '#DCE4E8', { alpha: 0.84, glass: true, stroke: '#EED6AA' }); // 通长背光镜柜
-    // 2) 独立智能马桶区（南中段）
+    // ---------- 主卫 A 7.0㎡（1.75m 双台盆 + 独立马桶 + 淋浴） ----------
+    pushBox(boxes, 6.84, 0.42, 5.20, 8.62, 0.80, 5.74, WALNUT, { topColor: '#F5F2EC' });
+    pushBox(boxes, 7.00, 0.79, 5.30, 7.58, 0.84, 5.66, '#E4E2DE', { topColor: '#FFFFFF', stroke: 'rgba(62,59,55,0.38)' });
+    pushBox(boxes, 7.08, 0.80, 5.36, 7.50, 0.845, 5.60, '#C5C2BC', { stroke: 'rgba(62,59,55,0.28)' });
+    pushBox(boxes, 7.88, 0.79, 5.30, 8.46, 0.84, 5.66, '#E4E2DE', { topColor: '#FFFFFF', stroke: 'rgba(62,59,55,0.38)' });
+    pushBox(boxes, 7.96, 0.80, 5.36, 8.38, 0.845, 5.60, '#C5C2BC', { stroke: 'rgba(62,59,55,0.28)' });
+    pushBox(boxes, 7.26, 0.84, 5.24, 7.32, 0.98, 5.31, FRAME_C);
+    pushBox(boxes, 8.14, 0.84, 5.24, 8.20, 0.98, 5.31, FRAME_C);
+    pushBox(boxes, 6.84, 0.96, 5.19, 8.62, isFull ? 1.80 : 1.38, 5.30, '#DCE4E8', { alpha: 0.84, glass: true, stroke: '#EED6AA' });
     pushBox(boxes, 8.76, 0.02, 6.46, 9.22, 0.44, 6.88, '#F6F4F0', { topColor: '#FFFFFF' });
     pushBox(boxes, 8.76, 0.44, 6.72, 9.22, 0.76, 6.88, '#EFECE6', { topColor: '#FFFFFF' });
-    // 3) 独立淋浴区（东侧明窗段）
     pushBox(boxes, 9.42, 0.01, 5.20, 10.26, 0.05, 6.88, '#D5D0C8', { topColor: '#DFDAD2' });
-    pushBox(boxes, 9.38, 0.04, 5.20, 9.43, WALL_H - 0.12, 6.32, GLASS_C, { alpha: 0.34, glass: true, stroke: FRAME_C }); // 极窄黑框淋浴屏
-    pushBox(boxes, 10.14, 0.85, 5.95, 10.22, 1.36, 6.03, FRAME_C); // 恒温花洒立杆
+    pushBox(boxes, 9.38, 0.04, 5.20, 9.43, isFull ? 2.15 : WALL_H - 0.12, 6.32, GLASS_C, { alpha: 0.34, glass: true, stroke: FRAME_C });
+    pushBox(boxes, 10.14, 0.85, 5.95, 10.22, isFull ? 2.10 : 1.36, 6.03, FRAME_C);
 
-    // ---------- 厨房 6.8㎡ + 公卫 B 4.7㎡（干湿二分离：南端外置洗手台干区 + 北端独立湿区） ----------
-    // 厨房 U/L 型橱柜 + 嵌入式冰箱位
-    pushBox(boxes, 4.24, 0.02, 0.92, 6.54, 0.84, 1.52, CREAM, { topColor: '#FFFFFF' });
-    pushBox(boxes, 4.24, 0.02, 1.52, 4.86, 0.84, 3.28, CREAM, { topColor: '#FFFFFF' });
-    pushBox(boxes, 5.92, 0.02, 2.38, 6.56, WALL_H - 0.10, 3.16, '#D7D2CA', { topColor: '#EAE6DF' });
-    // 公卫 B 南端外置干区（z: 2.54..3.44）：悬空洗手台 + 防雾镜柜（面向过道，与湿区完全隔离）
-    pushBox(boxes, 6.76, 0.42, 2.60, 7.36, 0.80, 3.36, WALNUT, { topColor: '#F5F2EC' }); // 外置悬空洗手台
-    pushBox(boxes, 6.84, 0.79, 2.74, 7.26, 0.84, 3.22, '#E4E2DE', { topColor: '#FFFFFF', stroke: 'rgba(62,59,55,0.38)' }); // 干区台盆
-    pushBox(boxes, 6.75, 0.94, 2.62, 6.85, 1.38, 3.34, '#DCE4E8', { alpha: 0.84, glass: true, stroke: '#EED6AA' }); // 干区灯光镜柜
-    // 公卫 B 北端湿区（z: 0.72..2.48）：智能马桶 + 独立淋浴区
-    pushBox(boxes, 6.78, 0.02, 1.72, 7.28, 0.44, 2.16, '#F6F4F0', { topColor: '#FFFFFF' }); // 智能马桶
+    // ---------- 厨房 6.8㎡（2.55m × 2.65m）：179cm 人体工学 L/U 型高低台面 + 吊柜 + 油烟机 + 嵌入式冰箱 ----------
+    // 1) 北段洗菜水槽 + 切菜高区（高 94cm，x: 4.21..6.58, z: 0.90..1.52，踢脚线内收 9cm）
+    pushBox(boxes, 4.21, 0.02, 0.90, 6.56, 0.10, 1.43, '#3C2D22'); // 踢脚内收 9cm
+    pushBox(boxes, 4.21, 0.10, 0.90, 6.58, 0.90, 1.52, CREAM, { topColor: '#F5F2EC' }); // 高区地柜
+    pushBox(boxes, 4.21, 0.90, 0.90, 6.59, 0.94, 1.53, '#F6F4F0', { topColor: '#FFFFFF', stroke: 'rgba(62,59,55,0.34)' }); // 94cm 高区石材台面
+    // 大单槽（x: 4.96..5.70）+ 哑光黑抽拉龙头 + 旁侧 13-16 套全嵌洗碗机面板缝示意
+    pushBox(boxes, 4.96, 0.93, 0.98, 5.70, 0.955, 1.44, '#CFCBC4', { topColor: '#DFDCD6', stroke: 'rgba(46,43,39,0.42)', depthBias: -0.02 }); // 大单槽
+    pushBox(boxes, 5.31, 0.94, 0.93, 5.36, 1.24, 0.98, FRAME_C); // 抽拉黑龙头立柱
+    pushBox(boxes, 5.31, 1.22, 0.93, 5.36, 1.26, 1.12, FRAME_C); // 龙头弯臂
+    pushBox(boxes, 4.30, 0.12, 1.51, 4.90, 0.88, 1.54, '#EDEAE3', { stroke: 'rgba(110,83,62,0.45)', depthBias: -0.02 }); // 13-16 套全嵌洗碗机位
+    // 2) 西段灶台炒菜低区（高 84.5cm，落差 9.5cm 肉眼清晰可辨！x: 4.21..4.84, z: 1.53..3.18）
+    pushBox(boxes, 4.21, 0.02, 1.53, 4.75, 0.10, 3.16, '#3C2D22'); // 踢脚内收 9cm
+    pushBox(boxes, 4.21, 0.10, 1.53, 4.84, 0.805, 3.18, CREAM, { topColor: '#F5F2EC' }); // 低区地柜
+    pushBox(boxes, 4.21, 0.805, 1.53, 4.85, 0.845, 3.19, '#F6F4F0', { topColor: '#FFFFFF', stroke: 'rgba(62,59,55,0.34)' }); // 84.5cm 低区台面
+    // 哑光黑钢化玻璃双灶（x: 4.30..4.74, z: 2.00..2.74）
+    pushBox(boxes, 4.30, 0.845, 2.00, 4.74, 0.87, 2.74, '#1F1E1C', { topColor: '#2E2C2A', stroke: '#141311', depthBias: -0.02 });
+    pushBox(boxes, 4.44, 0.87, 2.12, 4.62, 0.89, 2.30, '#4A4743', { depthBias: -0.03 }); // 左炉头
+    pushBox(boxes, 4.44, 0.87, 2.46, 4.62, 0.89, 2.64, '#4A4743', { depthBias: -0.03 }); // 右炉头
+    // 3) 162–165cm 抬高吊柜（深 34cm）+ 7 字型/顶侧双吸超薄黑油烟机（室内全高模式呈现，绝不挡俯视操作台）
+    if (isFull) {
+      pushBox(boxes, 4.21, 1.63, 1.52, 4.55, TALL_H, 1.94, CREAM, { topColor: '#FFFFFF' }); // 西墙北段高吊柜
+      pushBox(boxes, 4.21, 1.63, 2.80, 4.55, TALL_H, 3.18, CREAM, { topColor: '#FFFFFF' }); // 西墙南段高吊柜
+      pushBox(boxes, 4.21, 1.61, 1.54, 4.52, 1.63, 1.92, '#F3DAB0', { stroke: 'rgba(243,218,176,0.5)' });
+      // 超薄 7 字型 / 顶侧双吸哑光黑油烟机（x: 4.21..4.62, z: 1.94..2.80, y: 1.56..2.68）
+      pushBox(boxes, 4.21, 1.56, 1.96, 4.42, 2.24, 2.78, '#232220', { topColor: '#363431' }); // 侧吸面板
+      pushBox(boxes, 4.21, 2.18, 1.96, 4.64, 2.30, 2.78, '#1E1D1B', { topColor: '#33312E' }); // 7 字顶吸罩
+      pushBox(boxes, 4.21, 2.30, 2.22, 4.48, TALL_H, 2.54, '#2B2A28'); // 烟管包覆
+      // 北窗两侧短吊柜
+      pushBox(boxes, 4.21, 1.63, 0.90, 4.60, TALL_H, 1.24, CREAM, { topColor: '#FFFFFF' });
+      pushBox(boxes, 6.18, 1.63, 0.90, 6.58, TALL_H, 1.24, CREAM, { topColor: '#FFFFFF' });
+    }
+    // 4) 东侧嵌入式大冰箱位（x: 5.96..6.58, z: 2.32..3.22）
+    pushBox(boxes, 5.96, 0.02, 2.32, 6.58, isFull ? 2.15 : WALL_H - 0.10, 3.22, '#D7D2CA', { topColor: '#EAE6DF' });
+    if (isFull) pushBox(boxes, 5.96, 2.15, 2.32, 6.58, TALL_H, 3.22, CREAM, { topColor: '#FFFFFF' }); // 冰箱上方吊柜
+
+    // ---------- 公卫 B 4.7㎡（干湿二分离：南端外置洗手台干区 + 北端独立湿区） ----------
+    pushBox(boxes, 6.76, 0.42, 2.60, 7.36, 0.80, 3.36, WALNUT, { topColor: '#F5F2EC' });
+    pushBox(boxes, 6.84, 0.79, 2.74, 7.26, 0.84, 3.22, '#E4E2DE', { topColor: '#FFFFFF', stroke: 'rgba(62,59,55,0.38)' });
+    pushBox(boxes, 6.75, 0.94, 2.62, 6.85, isFull ? 1.80 : 1.38, 3.34, '#DCE4E8', { alpha: 0.84, glass: true, stroke: '#EED6AA' });
+    pushBox(boxes, 6.78, 0.02, 1.72, 7.28, 0.44, 2.16, '#F6F4F0', { topColor: '#FFFFFF' });
     pushBox(boxes, 6.78, 0.44, 1.72, 6.94, 0.74, 2.16, '#EFECE6', { topColor: '#FFFFFF' });
-    pushBox(boxes, 7.46, 0.01, 0.90, 8.34, 0.05, 1.88, '#D5D0C8', { topColor: '#DFDAD2' }); // 淋浴底盘
-    pushBox(boxes, 7.44, 0.04, 0.90, 7.49, WALL_H - 0.14, 1.88, GLASS_C, { alpha: 0.34, glass: true, stroke: FRAME_C }); // 淋浴屏风
+    pushBox(boxes, 7.46, 0.01, 0.90, 8.34, 0.05, 1.88, '#D5D0C8', { topColor: '#DFDAD2' });
+    pushBox(boxes, 7.44, 0.04, 0.90, 7.49, isFull ? 2.15 : WALL_H - 0.14, 1.88, GLASS_C, { alpha: 0.34, glass: true, stroke: FRAME_C });
 
-    return { floors: floors, boxes: boxes, doorArcs: doorArcs };
+    return { floors: floors, ceilings: ceilings, boxes: boxes, doorArcs: doorArcs, isFull: isFull };
   }
 
   function pointInPoly(px, py, pts) {
@@ -767,14 +1145,22 @@ export function mountFloorPlan3D(canvas, options) {
     var w = rect.width;
     var h = rect.height;
 
-    var bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#FBF9F6');
-    bg.addColorStop(1, '#F3EEE7');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-
     var cam = buildCamera(w, h);
     var scene = buildScene();
+    var isFull = scene.isFull;
+
+    // 背景：俯视用暖白渐变；室内第一人称用柔和窗外日光天空过渡，让窗户透亮清晰
+    var bg = ctx.createLinearGradient(0, 0, 0, h);
+    if (isFull) {
+      bg.addColorStop(0, '#EBF2F7');
+      bg.addColorStop(0.55, '#F6F3EE');
+      bg.addColorStop(1, '#EDE7DE');
+    } else {
+      bg.addColorStop(0, '#FBF9F6');
+      bg.addColorStop(1, '#F3EEE7');
+    }
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
 
     var baseFaces = [];
     var solidFaces = [];
@@ -784,7 +1170,11 @@ export function mountFloorPlan3D(canvas, options) {
       { idx: [0, 4, 7, 3], n: [-1, 0, 0] },
       { idx: [1, 2, 6, 5], n: [1, 0, 0] },
       { idx: [3, 2, 6, 7], n: [0, 1, 0] },
+      { idx: [0, 1, 5, 4], n: [0, -1, 0] }, // 底面（室内抬头看吊柜/吊灯底部时可见）
     ];
+
+    var ambientMin = isFull || state.cleanExport ? 0.84 : 0.80;
+    var ambientDiff = 1 - ambientMin;
 
     for (var bi = 0; bi < scene.boxes.length; bi++) {
       var b = scene.boxes[bi];
@@ -803,38 +1193,46 @@ export function mountFloorPlan3D(canvas, options) {
           corners[rci0][2] = b.pivZ + rx0 * sinR + rz0 * cosR;
         }
       }
-      var proj = [];
-      var ok = true;
-      for (var ci = 0; ci < 8; ci++) {
-        var pr = project(cam, corners[ci][0], corners[ci][1], corners[ci][2]);
-        if (!pr) { ok = false; break; }
-        proj.push(pr);
-      }
-      if (!ok) continue;
 
-      for (var fi = 0; fi < FACE_DEFS.length; fi++) {
+      var faceCount = isFull ? 6 : 5;
+      for (var fi = 0; fi < faceCount; fi++) {
         var fd = FACE_DEFS[fi];
-        var fpts = [proj[fd.idx[0]], proj[fd.idx[1]], proj[fd.idx[2]], proj[fd.idx[3]]];
-        var mx = 0, my = 0, mz = 0;
-        for (var k = 0; k < 4; k++) {
-          mx += corners[fd.idx[k]][0];
-          my += corners[fd.idx[k]][1];
-          mz += corners[fd.idx[k]][2];
-        }
-        mx *= 0.25; my *= 0.25; mz *= 0.25;
+        var wPts = [
+          corners[fd.idx[0]],
+          corners[fd.idx[1]],
+          corners[fd.idx[2]],
+          corners[fd.idx[3]],
+        ];
+        var mx = (wPts[0][0] + wPts[1][0] + wPts[2][0] + wPts[3][0]) * 0.25;
+        var my = (wPts[0][1] + wPts[1][1] + wPts[2][1] + wPts[3][1]) * 0.25;
+        var mz = (wPts[0][2] + wPts[1][2] + wPts[2][2] + wPts[3][2]) * 0.25;
+
         var nx = b.rotY ? fd.n[0] * cosR - fd.n[2] * sinR : fd.n[0];
         var ny = fd.n[1];
         var nz = b.rotY ? fd.n[0] * sinR + fd.n[2] * cosR : fd.n[2];
         var facing = (cam.cx - mx) * nx + (cam.cy - my) * ny + (cam.cz - mz) * nz;
         if (!b.glass && facing <= 0) continue;
 
+        var clipped = clipAndProjectPoly(cam, wPts);
+        if (!clipped) continue;
+
         var diff = Math.max(0, nx * SUN[0] + ny * SUN[1] + nz * SUN[2]);
-        var shade = 0.80 + 0.20 * diff;
+        var shade = ambientMin + ambientDiff * diff;
+        if (ny === -1) shade = 0.88;
         var baseColor = ny === 1 && b.topColor ? b.topColor : b.color;
         var fill = ny === 1 && b.topColor ? shadeHex(baseColor, 0.99, b.alpha) : shadeHex(baseColor, shade, b.alpha);
-        var depth = (fpts[0].depth + fpts[1].depth + fpts[2].depth + fpts[3].depth) * 0.25;
+        var dyWeight = Math.abs(ny) < 0.5 ? 0.25 : 1.0;
+        var dist3 = Math.hypot(mx - cam.cx, (my - cam.cy) * dyWeight, mz - cam.cz);
+        var depth = (isFull ? dist3 : clipped.avgDepth) + (b.depthBias || 0);
 
-        var faceObj = { pts: fpts, depth: depth, fill: fill, stroke: b.stroke, glass: b.glass, dashed: b.dashed };
+        var faceObj = {
+          pts: clipped.pts,
+          depth: depth,
+          fill: fill,
+          stroke: b.stroke,
+          glass: b.glass,
+          dashed: b.dashed,
+        };
         if (b.bias < 0) baseFaces.push(faceObj);
         else solidFaces.push(faceObj);
       }
@@ -843,27 +1241,27 @@ export function mountFloorPlan3D(canvas, options) {
     function drawFace(f) {
       ctx.beginPath();
       ctx.moveTo(f.pts[0].x, f.pts[0].y);
-      ctx.lineTo(f.pts[1].x, f.pts[1].y);
-      ctx.lineTo(f.pts[2].x, f.pts[2].y);
-      ctx.lineTo(f.pts[3].x, f.pts[3].y);
+      for (var pIdx = 1; pIdx < f.pts.length; pIdx++) {
+        ctx.lineTo(f.pts[pIdx].x, f.pts[pIdx].y);
+      }
       ctx.closePath();
       ctx.fillStyle = f.fill;
       ctx.fill();
-      if (f.glass) {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255,255,255,0.42)';
-        ctx.lineWidth = 0.85;
-        ctx.beginPath();
-        ctx.moveTo(f.pts[0].x * 0.7 + f.pts[1].x * 0.3, f.pts[0].y * 0.7 + f.pts[1].y * 0.3);
-        ctx.lineTo(f.pts[3].x * 0.3 + f.pts[2].x * 0.7, f.pts[3].y * 0.3 + f.pts[2].y * 0.7);
-        ctx.stroke();
-        ctx.restore();
-      }
       if (f.stroke) {
         ctx.save();
         if (f.dashed) ctx.setLineDash([4, 3]);
         ctx.strokeStyle = f.stroke;
-        ctx.lineWidth = f.glass ? 1.1 : 0.75;
+        ctx.lineWidth = f.glass ? 0.9 : (state.cleanExport ? 0.85 : 0.75);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (f.glass && f.pts.length >= 4 && !state.cleanExport) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(f.pts[0].x * 0.7 + f.pts[1].x * 0.3, f.pts[0].y * 0.7 + f.pts[1].y * 0.3);
+        ctx.lineTo(f.pts[3].x * 0.3 + f.pts[2].x * 0.7, f.pts[3].y * 0.3 + f.pts[2].y * 0.7);
         ctx.stroke();
         ctx.restore();
       }
@@ -872,24 +1270,28 @@ export function mountFloorPlan3D(canvas, options) {
     baseFaces.sort(function (a, b) { return b.depth - a.depth; });
     for (var i = 0; i < baseFaces.length; i++) drawFace(baseFaces[i]);
 
+    // 地面绘制（支持近平面裁剪，室内人眼视角零缺失）
     floorHitPolys = [];
     for (var fli = 0; fli < scene.floors.length; fli++) {
       var fl = scene.floors[fli];
-      var p0 = project(cam, fl.x0, 0.005, fl.z0);
-      var p1 = project(cam, fl.x1, 0.005, fl.z0);
-      var p2 = project(cam, fl.x1, 0.005, fl.z1);
-      var p3 = project(cam, fl.x0, 0.005, fl.z1);
-      if (!p0 || !p1 || !p2 || !p3) continue;
-      var poly = [p0, p1, p2, p3];
+      var flClip = clipAndProjectPoly(cam, [
+        [fl.x0, 0.005, fl.z0],
+        [fl.x1, 0.005, fl.z0],
+        [fl.x1, 0.005, fl.z1],
+        [fl.x0, 0.005, fl.z1],
+      ]);
+      if (!flClip) continue;
+      var poly = flClip.pts;
       floorHitPolys.push({ roomId: fl.roomId, pts: poly });
 
       ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
+      ctx.moveTo(poly[0].x, poly[0].y);
+      for (var pi0 = 1; pi0 < poly.length; pi0++) ctx.lineTo(poly[pi0].x, poly[pi0].y);
       ctx.closePath();
       ctx.fillStyle = fl.color;
       ctx.fill();
 
-      var isActive = state.selectedRoom === fl.roomId || state.hoveredRoom === fl.roomId;
+      var isActive = !state.cleanExport && (state.selectedRoom === fl.roomId || state.hoveredRoom === fl.roomId);
       if (isActive) {
         ctx.fillStyle = state.selectedRoom === fl.roomId ? 'rgba(110,83,62,0.14)' : 'rgba(110,83,62,0.08)';
         ctx.fill();
@@ -900,35 +1302,44 @@ export function mountFloorPlan3D(canvas, options) {
         ctx.strokeStyle = fl.gridColor;
         ctx.lineWidth = 0.65;
         for (var gx = fl.x0 + fl.grid; gx < fl.x1 - 0.05; gx += fl.grid) {
-          var ga = project(cam, gx, 0.008, fl.z0);
-          var gb = project(cam, gx, 0.008, fl.z1);
-          if (ga && gb) { ctx.beginPath(); ctx.moveTo(ga.x, ga.y); ctx.lineTo(gb.x, gb.y); ctx.stroke(); }
+          var sg1 = clipAndProjectSeg(cam, gx, 0.008, fl.z0, gx, 0.008, fl.z1);
+          if (sg1) { ctx.beginPath(); ctx.moveTo(sg1.x0, sg1.y0); ctx.lineTo(sg1.x1, sg1.y1); ctx.stroke(); }
         }
         if (!fl.plank) {
           for (var gz = fl.z0 + fl.grid; gz < fl.z1 - 0.05; gz += fl.grid) {
-            var gc = project(cam, fl.x0, 0.008, gz);
-            var gd = project(cam, fl.x1, 0.008, gz);
-            if (gc && gd) { ctx.beginPath(); ctx.moveTo(gc.x, gc.y); ctx.lineTo(gd.x, gd.y); ctx.stroke(); }
+            var sg2 = clipAndProjectSeg(cam, fl.x0, 0.008, gz, fl.x1, 0.008, gz);
+            if (sg2) { ctx.beginPath(); ctx.moveTo(sg2.x0, sg2.y0); ctx.lineTo(sg2.x1, sg2.y1); ctx.stroke(); }
           }
         }
         ctx.restore();
       }
+    }
 
-      if (fl.dashedBorder) {
-        ctx.save();
-        ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = 'rgba(110,83,62,0.55)';
-        ctx.lineWidth = 1.1;
+    // 室内吊顶绘制（仅在室内模式且相机低于吊顶时绘制，位于所有墙体/家具之前）
+    if (isFull && cam.cy < 2.74) {
+      for (var ci0 = 0; ci0 < scene.ceilings.length; ci0++) {
+        var ce = scene.ceilings[ci0];
+        var ceClip = clipAndProjectPoly(cam, [
+          [ce.x0, ce.y, ce.z0],
+          [ce.x1, ce.y, ce.z0],
+          [ce.x1, ce.y, ce.z1],
+          [ce.x0, ce.y, ce.z1],
+        ]);
+        if (!ceClip) continue;
         ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
+        ctx.moveTo(ceClip.pts[0].x, ceClip.pts[0].y);
+        for (var cpi = 1; cpi < ceClip.pts.length; cpi++) ctx.lineTo(ceClip.pts[cpi].x, ceClip.pts[cpi].y);
         ctx.closePath();
+        ctx.fillStyle = ce.color;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(110,83,62,0.12)';
+        ctx.lineWidth = 0.7;
         ctx.stroke();
-        ctx.restore();
       }
     }
 
-    // 地面门扇开启弧线（主卫门 + 卧室 B 西南门）
-    if (scene.doorArcs && scene.doorArcs.length) {
+    // 地面门扇开启弧线（仅俯视非导出态显示）
+    if (!isFull && !state.cleanExport && scene.doorArcs && scene.doorArcs.length) {
       ctx.save();
       ctx.strokeStyle = 'rgba(110,83,62,0.58)';
       ctx.lineWidth = 1.15;
@@ -952,280 +1363,381 @@ export function mountFloorPlan3D(canvas, options) {
     solidFaces.sort(function (a, b) { return b.depth - a.depth; });
     for (var sfi = 0; sfi < solidFaces.length; sfi++) drawFace(solidFaces[sfi]);
 
-    // 跑步机 -> 东墙大电视正面视线提示（柔和虚线 + 箭头，视距约 3.4m–3.8m，零遮挡且不碰东端玻璃猫房）
-    var sightFrom = project(cam, 3.22, 1.18, 12.16);
-    var sightTo = project(cam, 6.42, 0.98, 9.65);
-    if (sightFrom && sightTo) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(110,83,62,0.72)';
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      ctx.moveTo(sightFrom.x, sightFrom.y);
-      ctx.lineTo(sightTo.x, sightTo.y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      var ang = Math.atan2(sightTo.y - sightFrom.y, sightTo.x - sightFrom.x);
-      var aLen = 7.5;
-      ctx.fillStyle = 'rgba(110,83,62,0.85)';
-      ctx.beginPath();
-      ctx.moveTo(sightTo.x, sightTo.y);
-      ctx.lineTo(sightTo.x - aLen * Math.cos(ang - 0.42), sightTo.y - aLen * Math.sin(ang - 0.42));
-      ctx.lineTo(sightTo.x - aLen * Math.cos(ang + 0.42), sightTo.y - aLen * Math.sin(ang + 0.42));
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(sightFrom.x, sightFrom.y, 2.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Step D: 带防重叠避让的中文空间标注与关键细节微标
+    // 纯净导出模式或室内透视模式：隐藏所有 2D 文字浮层/标签/箭头，保持纯粹建筑透视
     labelHitBoxes = [];
-    ctx.textBaseline = 'middle';
-    var placed = [];
-    function resolveCollision(box) {
-      var bw = box.x1 - box.x0;
-      var bh = box.y1 - box.y0;
-      var minX = 10, maxX = Math.max(10, w - 68 - bw);
-      var minY = 46, maxY = Math.max(46, h - 14 - bh);
+    pinHitBoxes = [];
+    if (state.cleanExport) return;
 
-      function clampBox(x0, y0) {
-        var cx0 = Math.max(minX, Math.min(maxX, x0));
-        var cy0 = Math.max(minY, Math.min(maxY, y0));
-        return { x0: cx0, y0: cy0, x1: cx0 + bw, y1: cy0 + bh };
+    if (!isFull) {
+      // 跑步机 -> 东墙大电视正面视线提示
+      var sightFrom = project(cam, 3.22, 1.18, 12.16);
+      var sightTo = project(cam, 6.42, 0.98, 9.65);
+      if (sightFrom && sightTo) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(110,83,62,0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(sightFrom.x, sightFrom.y);
+        ctx.lineTo(sightTo.x, sightTo.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        var ang = Math.atan2(sightTo.y - sightFrom.y, sightTo.x - sightFrom.x);
+        var aLen = 7.5;
+        ctx.fillStyle = 'rgba(110,83,62,0.85)';
+        ctx.beginPath();
+        ctx.moveTo(sightTo.x, sightTo.y);
+        ctx.lineTo(sightTo.x - aLen * Math.cos(ang - 0.42), sightTo.y - aLen * Math.sin(ang - 0.42));
+        ctx.lineTo(sightTo.x - aLen * Math.cos(ang + 0.42), sightTo.y - aLen * Math.sin(ang + 0.42));
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(sightFrom.x, sightFrom.y, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
 
-      function overlapsAny(cand) {
-        for (var pi = 0; pi < placed.length; pi++) {
-          var o = placed[pi];
-          var ox = Math.min(cand.x1, o.x1) - Math.max(cand.x0, o.x0);
-          var oy = Math.min(cand.y1, o.y1) - Math.max(cand.y0, o.y0);
-          if (ox > -6 && oy > -5) return true;
+      // Step D: 带防重叠避让的中文空间标注与关键细节微标
+      ctx.textBaseline = 'middle';
+      var placed = [];
+      function resolveCollision(box) {
+        var bw = box.x1 - box.x0;
+        var bh = box.y1 - box.y0;
+        var minX = 10, maxX = Math.max(10, w - 68 - bw);
+        var minY = 46, maxY = Math.max(46, h - 14 - bh);
+
+        function clampBox(x0, y0) {
+          var cx0 = Math.max(minX, Math.min(maxX, x0));
+          var cy0 = Math.max(minY, Math.min(maxY, y0));
+          return { x0: cx0, y0: cy0, x1: cx0 + bw, y1: cy0 + bh };
         }
-        return false;
-      }
 
-      var base = clampBox(box.x0, box.y0);
-      if (!overlapsAny(base)) {
-        placed.push(base);
-        return base;
-      }
+        function overlapsAny(cand) {
+          for (var pi = 0; pi < placed.length; pi++) {
+            var o = placed[pi];
+            var ox = Math.min(cand.x1, o.x1) - Math.max(cand.x0, o.x0);
+            var oy = Math.min(cand.y1, o.y1) - Math.max(cand.y0, o.y0);
+            if (ox > -6 && oy > -5) return true;
+          }
+          return false;
+        }
 
-      var best = null;
-      var bestScore = Infinity;
-      var dySteps = [0, -24, 24, -48, 48, -72, 72, -96, 96];
-      var dxSteps = [0, -34, 34, -68, 68, -104, 104, -140, 140];
-      for (var di = 0; di < dySteps.length; di++) {
-        for (var xi = 0; xi < dxSteps.length; xi++) {
-          var cand = clampBox(base.x0 + dxSteps[xi], base.y0 + dySteps[di]);
-          if (!overlapsAny(cand)) {
-            var distSq = (cand.x0 - base.x0) * (cand.x0 - base.x0) + (cand.y0 - base.y0) * (cand.y0 - base.y0) * 1.15;
-            if (distSq < bestScore) {
-              bestScore = distSq;
-              best = cand;
+        var base = clampBox(box.x0, box.y0);
+        if (!overlapsAny(base)) {
+          placed.push(base);
+          return base;
+        }
+
+        var best = null;
+        var bestScore = Infinity;
+        var dySteps = [0, -24, 24, -48, 48, -72, 72, -96, 96];
+        var dxSteps = [0, -34, 34, -68, 68, -104, 104, -140, 140];
+        for (var di = 0; di < dySteps.length; di++) {
+          for (var xi = 0; xi < dxSteps.length; xi++) {
+            var cand = clampBox(base.x0 + dxSteps[xi], base.y0 + dySteps[di]);
+            if (!overlapsAny(cand)) {
+              var distSq = (cand.x0 - base.x0) * (cand.x0 - base.x0) + (cand.y0 - base.y0) * (cand.y0 - base.y0) * 1.15;
+              if (distSq < bestScore) {
+                bestScore = distSq;
+                best = cand;
+              }
             }
           }
         }
+
+        var chosen = best || base;
+        placed.push(chosen);
+        return chosen;
       }
 
-      var chosen = best || base;
-      placed.push(chosen);
-      return chosen;
-    }
+      // 先为可见 📷 相机锚点预留碰撞框，确保房间标签与微标自动避让绝不重叠
+      if (state.showPins && cameras.length > 0) {
+        for (var pkci = 0; pkci < cameras.length; pkci++) {
+          var pCam = cameras[pkci];
+          var ppp = project(cam, pCam.pinPos[0], pCam.pinPos[1] + 0.65, pCam.pinPos[2]);
+          if (!ppp || ppp.x < 12 || ppp.x > w - 12 || ppp.y < 36 || ppp.y > h - 12) continue;
+          ctx.font = '600 10.5px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
+          var pW = ctx.measureText('📷 ' + pCam.code).width + 16;
+          placed.push({ x0: ppp.x - pW * 0.5, y0: ppp.y - 13, x1: ppp.x + pW * 0.5, y1: ppp.y + 13 });
+        }
+      }
 
-    var isMasterView = state.activeView === 'master';
-    var roomCards = [];
-    for (var ri = 0; ri < rooms.length; ri++) {
-      var rm = rooms[ri];
-      if (isMasterView && rm.id !== 'master') continue;
-      var cardX = isMasterView && rm.id === 'master' ? 7.30 : rm.cx;
-      var cardZ = isMasterView && rm.id === 'master' ? 11.65 : rm.cz;
-      var rp = project(cam, cardX, 1.52, cardZ);
-      if (!rp) continue;
-      if (state.dist < 13.5 && (rp.x < -30 || rp.x > w + 30 || rp.y < 10 || rp.y > h + 30)) continue;
-      ctx.font = '600 11px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
-      var titleW = ctx.measureText(rm.label).width;
-      ctx.font = '500 9.5px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
-      var areaW = ctx.measureText(rm.area).width;
-      var padX = 7;
-      var pillW = titleW + areaW + padX * 2 + 6;
-      var pillH = 21;
-      var box = resolveCollision({
-        x0: rp.x - pillW * 0.5,
-        y0: rp.y - pillH * 0.5,
-        x1: rp.x + pillW * 0.5,
-        y1: rp.y + pillH * 0.5,
-      });
-      roomCards.push({ rm: rm, anchor: rp, box: box, titleW: titleW, padX: padX });
-    }
+      var isMasterView = state.activeView === 'master';
+      var isDiningView = state.activeView === 'dining-kitchen';
+      var roomCards = [];
+      for (var ri = 0; ri < rooms.length; ri++) {
+        var rm = rooms[ri];
+        if (isMasterView && rm.id !== 'master') continue;
+        if (isDiningView && rm.id !== 'kitchen' && rm.id !== 'entry' && rm.id !== 'bath') continue;
+        var cardX = isMasterView && rm.id === 'master' ? 7.30 : rm.cx;
+        var cardZ = isMasterView && rm.id === 'master' ? 11.65 : rm.cz;
+        var rp = project(cam, cardX, 1.52, cardZ);
+        if (!rp) continue;
+        if (state.dist < 13.5 && (rp.x < -30 || rp.x > w + 30 || rp.y < 10 || rp.y > h + 30)) continue;
+        ctx.font = '600 11px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
+        var titleW = ctx.measureText(rm.label).width;
+        ctx.font = '500 9.5px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
+        var areaW = ctx.measureText(rm.area).width;
+        var padX = 7;
+        var pillW = titleW + areaW + padX * 2 + 6;
+        var pillH = 21;
+        var box = resolveCollision({
+          x0: rp.x - pillW * 0.5,
+          y0: rp.y - pillH * 0.5,
+          x1: rp.x + pillW * 0.5,
+          y1: rp.y + pillH * 0.5,
+        });
+        roomCards.push({ rm: rm, anchor: rp, box: box, titleW: titleW, padX: padX });
+      }
 
-    var microTags = isMasterView
-      ? [
-          { text: '主卫 7.0㎡ · 双台盆', x: 7.75, y: 1.15, z: 5.45, accent: true },
-          { text: '主卫门（内开）', x: 7.55, y: 1.38, z: 6.96, accent: true },
-          { text: '每日衣柜 + 次净衣/脏衣位', x: 9.45, y: 1.44, z: 7.28, accent: true },
-          { text: '悬空梳妆台 + 到顶吊柜', x: 10.06, y: 1.24, z: 8.22, accent: true },
-          { text: '轻量柔性隔断（帘+长虹移门）', x: 7.75, y: 1.42, z: 8.88, accent: true },
-          { text: '西墙真隔音 + 无厚床头高脚床', x: 7.35, y: 0.72, z: 10.22, accent: false },
-          { text: '睡眠区零衣柜 · 东墙留白约 1.60m', x: 9.58, y: 0.30, z: 9.75, accent: false },
-          { text: '保留干净东南 L 型飘窗', x: 9.45, y: 0.65, z: 11.78, accent: false },
-        ]
-      : [
-          { text: '沙发背长电竞桌', x: 2.58, y: 1.04, z: 8.15, accent: true },
-          { text: '卧室D西墙通顶收纳柜', x: 0.44, y: 1.48, z: 9.55, accent: false },
-          { text: '西端一体家政区（洗烘+台盆+扫地机）', x: 0.54, y: 1.32, z: 12.28, accent: true },
-          { text: '正面看电视 · 视距 3.4–3.8m', x: 4.32, y: 1.08, z: 11.40, accent: true },
-          { text: '阳台极简玻璃猫房', x: 5.96, y: 1.46, z: 12.32, accent: true },
-          { text: '东墙嵌入大电视', x: 6.45, y: 1.42, z: 8.35, accent: false },
-          { text: '公卫干区（外置洗手台）', x: 7.08, y: 1.05, z: 3.08, accent: true },
-          { text: '主卫 7.0㎡ · 双台盆', x: 7.95, y: 1.15, z: 5.55, accent: true },
-          { text: '主卫门', x: 7.70, y: 1.38, z: 6.96, accent: true },
-          { text: '北段更衣 + 东墙梳妆', x: 9.55, y: 1.34, z: 7.70, accent: false },
-          { text: '轻量柔性隔断', x: 8.05, y: 1.30, z: 8.92, accent: true },
-          { text: '保留干净飘窗', x: 9.35, y: 0.72, z: 11.78, accent: false },
-        ];
-    var microCards = [];
-    for (var mi = 0; mi < microTags.length; mi++) {
-      var mt = microTags[mi];
-      var mp = project(cam, mt.x, mt.y, mt.z);
-      if (!mp) continue;
-      if (mp.x < -12 || mp.x > w + 12 || mp.y < 24 || mp.y > h + 12) continue;
-      ctx.font = '500 10px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
-      var tw = ctx.measureText(mt.text).width + 10;
-      var th = 17;
-      var mbox = resolveCollision({
-        x0: mp.x - tw * 0.5,
-        y0: mp.y - th * 0.5,
-        x1: mp.x + tw * 0.5,
-        y1: mp.y + th * 0.5,
-      });
-      microCards.push({ mt: mt, anchor: mp, box: mbox });
-    }
+      var microTags = isMasterView
+        ? [
+            { text: '主卫 7.0㎡ · 双台盆', x: 7.75, y: 1.15, z: 5.45, accent: true },
+            { text: '主卫门（内开）', x: 7.55, y: 1.38, z: 6.96, accent: true },
+            { text: '每日衣柜 + 次净衣/脏衣位', x: 9.45, y: 1.44, z: 7.28, accent: true },
+            { text: '悬空梳妆台 + 到顶吊柜', x: 10.06, y: 1.24, z: 8.22, accent: true },
+            { text: '轻量柔性隔断（帘+长虹移门）', x: 7.75, y: 1.42, z: 8.88, accent: true },
+            { text: '西墙真隔音 + 无厚床头高脚床', x: 7.35, y: 0.72, z: 10.22, accent: false },
+            { text: '睡眠区零衣柜 · 东墙留白约 1.60m', x: 9.58, y: 0.30, z: 9.75, accent: false },
+            { text: '保留干净东南 L 型飘窗', x: 9.45, y: 0.65, z: 11.78, accent: false },
+          ]
+        : isDiningView
+          ? [
+              { text: '高低台厨房（93–95 / 84–85cm）', x: 5.15, y: 1.18, z: 1.45, accent: true },
+              { text: '洗切高区 93–95cm + 全嵌洗碗机', x: 5.35, y: 1.08, z: 1.05, accent: false },
+              { text: '灶台低区 84–85cm', x: 4.52, y: 0.96, z: 2.38, accent: false },
+              { text: '极窄黑框三联动玻璃移门', x: 5.25, y: 1.42, z: 3.42, accent: true },
+              { text: '西墙咖啡水吧柜（2.11m · 85–86cm）', x: 3.25, y: 1.38, z: 4.50, accent: true },
+              { text: '居中餐岛一体（0.85m 岛台 + 1.45m 餐桌）', x: 5.12, y: 0.92, z: 5.55, accent: true },
+              { text: '公卫干区（外置洗手台）', x: 7.08, y: 1.05, z: 3.08, accent: false },
+            ]
+          : [
+              { text: '高低台厨房（93–95 / 84–85cm）', x: 5.10, y: 1.22, z: 1.65, accent: true },
+              { text: '西墙咖啡水吧柜', x: 3.25, y: 1.36, z: 4.45, accent: true },
+              { text: '居中餐岛一体', x: 5.12, y: 0.96, z: 5.50, accent: true },
+              { text: '沙发背长电竞桌', x: 2.58, y: 1.04, z: 8.15, accent: true },
+              { text: '卧室D西墙通顶收纳柜', x: 0.44, y: 1.48, z: 9.55, accent: false },
+              { text: '西端一体家政区（洗烘+台盆+扫地机）', x: 0.54, y: 1.32, z: 12.28, accent: true },
+              { text: '正面看电视 · 视距 3.4–3.8m', x: 4.32, y: 1.08, z: 11.40, accent: true },
+              { text: '阳台极简玻璃猫房', x: 5.96, y: 1.46, z: 12.32, accent: true },
+              { text: '东墙嵌入大电视', x: 6.45, y: 1.42, z: 8.35, accent: false },
+              { text: '公卫干区（外置洗手台）', x: 7.08, y: 1.05, z: 3.08, accent: true },
+              { text: '主卫 7.0㎡ · 双台盆', x: 7.95, y: 1.15, z: 5.55, accent: true },
+              { text: '北段更衣 + 东墙梳妆', x: 9.55, y: 1.34, z: 7.70, accent: false },
+              { text: '轻量柔性隔断', x: 8.05, y: 1.30, z: 8.92, accent: true },
+            ];
+      var microCards = [];
+      for (var mi = 0; mi < microTags.length; mi++) {
+        var mt = microTags[mi];
+        var mp = project(cam, mt.x, mt.y, mt.z);
+        if (!mp) continue;
+        if (mp.x < -12 || mp.x > w + 12 || mp.y < 24 || mp.y > h + 12) continue;
+        ctx.font = '500 10px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
+        var tw = ctx.measureText(mt.text).width + 10;
+        var th = 17;
+        var mbox = resolveCollision({
+          x0: mp.x - tw * 0.5,
+          y0: mp.y - th * 0.5,
+          x1: mp.x + tw * 0.5,
+          y1: mp.y + th * 0.5,
+        });
+        microCards.push({ mt: mt, anchor: mp, box: mbox });
+      }
 
-    for (var mci = 0; mci < microCards.length; mci++) {
-      var mc = microCards[mci];
-      var mb = mc.box;
-      var mcx = (mb.x0 + mb.x1) * 0.5;
-      var mcy = (mb.y0 + mb.y1) * 0.5;
-      if (Math.hypot(mcx - mc.anchor.x, mcy - mc.anchor.y) > 12) {
+      for (var mci = 0; mci < microCards.length; mci++) {
+        var mc = microCards[mci];
+        var mb = mc.box;
+        var mcx = (mb.x0 + mb.x1) * 0.5;
+        var mcy = (mb.y0 + mb.y1) * 0.5;
+        if (Math.hypot(mcx - mc.anchor.x, mcy - mc.anchor.y) > 12) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(110,83,62,0.35)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(mc.anchor.x, mc.anchor.y);
+          ctx.lineTo(mcx, mcy);
+          ctx.stroke();
+          ctx.fillStyle = '#6E533E';
+          ctx.beginPath();
+          ctx.arc(mc.anchor.x, mc.anchor.y, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
         ctx.save();
-        ctx.strokeStyle = 'rgba(110,83,62,0.35)';
+        ctx.fillStyle = mc.mt.accent ? 'rgba(242,236,228,0.95)' : 'rgba(255,255,255,0.92)';
+        ctx.strokeStyle = mc.mt.accent ? 'rgba(110,83,62,0.58)' : 'rgba(165,158,149,0.58)';
         ctx.lineWidth = 0.8;
         ctx.beginPath();
-        ctx.moveTo(mc.anchor.x, mc.anchor.y);
-        ctx.lineTo(mcx, mcy);
-        ctx.stroke();
-        ctx.fillStyle = '#6E533E';
-        ctx.beginPath();
-        ctx.arc(mc.anchor.x, mc.anchor.y, 1.8, 0, Math.PI * 2);
+        rrect(ctx, mb.x0, mb.y0, mb.x1 - mb.x0, mb.y1 - mb.y0, 4);
         ctx.fill();
+        ctx.stroke();
+        ctx.font = '500 10px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
+        ctx.fillStyle = mc.mt.accent ? '#4F3A2A' : '#3E3B37';
+        ctx.textAlign = 'center';
+        ctx.fillText(mc.mt.text, mcx, mcy + 0.5);
         ctx.restore();
       }
-      ctx.save();
-      ctx.fillStyle = mc.mt.accent ? 'rgba(242,236,228,0.95)' : 'rgba(255,255,255,0.92)';
-      ctx.strokeStyle = mc.mt.accent ? 'rgba(110,83,62,0.58)' : 'rgba(165,158,149,0.58)';
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      rrect(ctx, mb.x0, mb.y0, mb.x1 - mb.x0, mb.y1 - mb.y0, 4);
-      ctx.fill();
-      ctx.stroke();
-      ctx.font = '500 10px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
-      ctx.fillStyle = mc.mt.accent ? '#4F3A2A' : '#3E3B37';
-      ctx.textAlign = 'center';
-      ctx.fillText(mc.mt.text, mcx, mcy + 0.5);
-      ctx.restore();
-    }
 
-    for (var rci = 0; rci < roomCards.length; rci++) {
-      var rc = roomCards[rci];
-      var rb = rc.box;
-      var rcx = (rb.x0 + rb.x1) * 0.5;
-      var rcy = (rb.y0 + rb.y1) * 0.5;
-      var active = state.selectedRoom === rc.rm.id || state.hoveredRoom === rc.rm.id;
-      labelHitBoxes.push({ roomId: rc.rm.id, x0: rb.x0, y0: rb.y0, x1: rb.x1, y1: rb.y1 });
+      for (var rci = 0; rci < roomCards.length; rci++) {
+        var rc = roomCards[rci];
+        var rb = rc.box;
+        var rcx = (rb.x0 + rb.x1) * 0.5;
+        var rcy = (rb.y0 + rb.y1) * 0.5;
+        var active = state.selectedRoom === rc.rm.id || state.hoveredRoom === rc.rm.id;
+        labelHitBoxes.push({ roomId: rc.rm.id, x0: rb.x0, y0: rb.y0, x1: rb.x1, y1: rb.y1 });
 
-      if (Math.hypot(rcx - rc.anchor.x, rcy - rc.anchor.y) > 16) {
+        if (Math.hypot(rcx - rc.anchor.x, rcy - rc.anchor.y) > 16) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(110,83,62,0.32)';
+          ctx.lineWidth = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(rc.anchor.x, rc.anchor.y);
+          ctx.lineTo(rcx, rcy);
+          ctx.stroke();
+          ctx.fillStyle = '#6E533E';
+          ctx.beginPath();
+          ctx.arc(rc.anchor.x, rc.anchor.y, 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
         ctx.save();
-        ctx.strokeStyle = 'rgba(110,83,62,0.32)';
-        ctx.lineWidth = 0.85;
+        ctx.fillStyle = active ? '#1F1E1C' : 'rgba(250,248,245,0.96)';
+        ctx.strokeStyle = active ? '#1F1E1C' : rc.rm.id === 'master' ? 'rgba(110,83,62,0.58)' : 'rgba(206,198,187,0.95)';
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(rc.anchor.x, rc.anchor.y);
-        ctx.lineTo(rcx, rcy);
-        ctx.stroke();
-        ctx.fillStyle = '#6E533E';
-        ctx.beginPath();
-        ctx.arc(rc.anchor.x, rc.anchor.y, 2, 0, Math.PI * 2);
+        rrect(ctx, rb.x0, rb.y0, rb.x1 - rb.x0, rb.y1 - rb.y0, 6);
         ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.font = '600 11px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
+        ctx.fillStyle = active ? '#FAF8F5' : '#1F1E1C';
+        ctx.fillText(rc.rm.label, rb.x0 + rc.padX, rcy + 0.5);
+
+        ctx.font = '500 9.5px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
+        ctx.fillStyle = active ? '#EED6AA' : '#6E533E';
+        ctx.fillText(rc.rm.area, rb.x0 + rc.padX + rc.titleW + 5, rcy + 0.5);
         ctx.restore();
       }
 
+      // 📷 室内人眼机位相机锚点（克制圆角徽章，点击直接飞入人眼视角并弹出效果图对照）
+      if (state.showPins && cameras.length > 0) {
+        for (var kci = 0; kci < cameras.length; kci++) {
+          var camPin = cameras[kci];
+          var pp = project(cam, camPin.pinPos[0], camPin.pinPos[1] + 0.65, camPin.pinPos[2]);
+          var pf = project(cam, camPin.pinPos[0], 0.02, camPin.pinPos[2]);
+          if (!pp || pp.x < 12 || pp.x > w - 12 || pp.y < 36 || pp.y > h - 12) continue;
+          var isPinHot = state.hoveredPin === camPin.id || state.activeCamera === camPin.id;
+          var pinText = '📷 ' + camPin.code;
+          ctx.font = '600 10.5px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
+          var pinW = ctx.measureText(pinText).width + 12;
+          var pinH = 22;
+          var px0 = pp.x - pinW * 0.5;
+          var py0 = pp.y - pinH * 0.5;
+          pinHitBoxes.push({ camId: camPin.id, x0: px0 - 2, y0: py0 - 2, x1: px0 + pinW + 2, y1: py0 + pinH + 2 });
+
+          ctx.save();
+          if (pf) {
+            ctx.strokeStyle = isPinHot ? 'rgba(31,30,28,0.75)' : 'rgba(110,83,62,0.55)';
+            ctx.lineWidth = 1.1;
+            ctx.setLineDash([3, 2]);
+            ctx.beginPath();
+            ctx.moveTo(pf.x, pf.y);
+            ctx.lineTo(pp.x, py0 + pinH);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = isPinHot ? '#1F1E1C' : '#6E533E';
+            ctx.beginPath();
+            ctx.arc(pf.x, pf.y, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = isPinHot ? '#1F1E1C' : 'rgba(110,83,62,0.92)';
+          ctx.strokeStyle = isPinHot ? '#EED6AA' : '#FAF8F5';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          rrect(ctx, px0, py0, pinW, pinH, 11);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#FAF8F5';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(pinText, pp.x, pp.y + 0.5);
+
+          if (state.hoveredPin === camPin.id) {
+            var tip = camPin.shortLabel || camPin.label;
+            ctx.font = '500 10.5px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
+            var tipW = ctx.measureText(tip).width + 14;
+            var tx0 = Math.max(10, Math.min(w - tipW - 10, pp.x - tipW * 0.5));
+            var ty0 = Math.max(44, py0 - 25);
+            ctx.fillStyle = 'rgba(31,30,28,0.92)';
+            ctx.beginPath();
+            rrect(ctx, tx0, ty0, tipW, 20, 5);
+            ctx.fill();
+            ctx.fillStyle = '#FAF8F5';
+            ctx.fillText(tip, tx0 + tipW * 0.5, ty0 + 10.5);
+          }
+          ctx.restore();
+        }
+      }
+    }
+
+    // 指北针（俯视模式显示）
+    if (!isFull) {
+      var compX = w - 34;
+      var compY = 34;
       ctx.save();
-      ctx.fillStyle = active ? '#1F1E1C' : 'rgba(250,248,245,0.96)';
-      ctx.strokeStyle = active ? '#1F1E1C' : rc.rm.id === 'master' ? 'rgba(110,83,62,0.58)' : 'rgba(206,198,187,0.95)';
-      ctx.lineWidth = 1;
+      ctx.translate(compX, compY);
       ctx.beginPath();
-      rrect(ctx, rb.x0, rb.y0, rb.x1 - rb.x0, rb.y1 - rb.y0, 6);
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.strokeStyle = '#E7E2DA';
+      ctx.lineWidth = 1;
       ctx.fill();
       ctx.stroke();
-
-      ctx.textAlign = 'left';
-      ctx.font = '600 11px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
-      ctx.fillStyle = active ? '#FAF8F5' : '#1F1E1C';
-      ctx.fillText(rc.rm.label, rb.x0 + rc.padX, rcy + 0.5);
-
-      ctx.font = '500 9.5px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
-      ctx.fillStyle = active ? '#EED6AA' : '#6E533E';
-      ctx.fillText(rc.rm.area, rb.x0 + rc.padX + rc.titleW + 5, rcy + 0.5);
+      ctx.rotate(-state.yaw);
+      ctx.beginPath();
+      ctx.moveTo(0, -11); ctx.lineTo(4, 2); ctx.lineTo(0, -1); ctx.lineTo(-4, 2);
+      ctx.closePath();
+      ctx.fillStyle = '#6E533E';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0, 11); ctx.lineTo(3.5, 2); ctx.lineTo(-3.5, 2);
+      ctx.closePath();
+      ctx.fillStyle = '#D6CFC6';
+      ctx.fill();
+      ctx.rotate(state.yaw);
+      ctx.font = '600 9.5px system-ui,sans-serif';
+      ctx.fillStyle = '#4F3A2A';
+      ctx.textAlign = 'center';
+      ctx.fillText('北 N', 0, 27);
       ctx.restore();
     }
 
-    // 指北针（上北下南左西右东）
-    var compX = w - 34;
-    var compY = 34;
-    ctx.save();
-    ctx.translate(compX, compY);
-    ctx.beginPath();
-    ctx.arc(0, 0, 18, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.88)';
-    ctx.strokeStyle = '#E7E2DA';
-    ctx.lineWidth = 1;
-    ctx.fill();
-    ctx.stroke();
-    ctx.rotate(-state.yaw);
-    ctx.beginPath();
-    ctx.moveTo(0, -11); ctx.lineTo(4, 2); ctx.lineTo(0, -1); ctx.lineTo(-4, 2);
-    ctx.closePath();
-    ctx.fillStyle = '#6E533E';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(0, 11); ctx.lineTo(3.5, 2); ctx.lineTo(-3.5, 2);
-    ctx.closePath();
-    ctx.fillStyle = '#D6CFC6';
-    ctx.fill();
-    ctx.rotate(state.yaw);
-    ctx.font = '600 9.5px system-ui,sans-serif';
-    ctx.fillStyle = '#4F3A2A';
-    ctx.textAlign = 'center';
-    ctx.fillText('北 N', 0, 27);
-    ctx.restore();
-
-    var modeBadge = state.glassDoor
-      ? '可选预留预览：极窄黑框隐藏轨道移门（闭合态）'
-      : '默认完全敞开：63.0㎡ 南向大横厅 · 沙发背后平行长电竞桌';
+    // 左上角轻提示条
+    var activeCamObj = state.activeCamera
+      ? cameras.find(function (c) { return c.id === state.activeCamera; })
+      : null;
+    var modeBadge = activeCamObj
+      ? '📷 室内人眼透视 · ' + activeCamObj.label + '（可拖拽环视）'
+      : state.glassDoor
+        ? '可选预留预览：极窄黑框隐藏轨道移门（闭合态）'
+        : '默认完全敞开：63.0㎡ 大横厅 · 餐厨方案 A 咖啡水吧与餐岛一体';
     ctx.save();
     ctx.font = '500 11px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
-    var mbW = ctx.measureText(modeBadge).width + 18;
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    ctx.strokeStyle = '#E7E2DA';
+    var mbW = Math.min(w - 92, ctx.measureText(modeBadge).width + 18);
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.strokeStyle = activeCamObj ? 'rgba(110,83,62,0.55)' : '#E7E2DA';
     ctx.lineWidth = 1;
     ctx.beginPath();
     rrect(ctx, 14, 14, mbW, 24, 6);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = state.glassDoor ? '#1F1E1C' : '#6E533E';
+    ctx.fillStyle = activeCamObj ? '#4F3A2A' : state.glassDoor ? '#1F1E1C' : '#6E533E';
     ctx.textAlign = 'left';
-    ctx.fillText(modeBadge, 23, 26.5);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(modeBadge, 23, 26.5, mbW - 16);
     ctx.restore();
   }
 
@@ -1234,29 +1746,69 @@ export function mountFloorPlan3D(canvas, options) {
     rafId = 0;
     var k = 0.16;
     var targetDoor = state.glassDoor ? 1 : 0;
-    var diff =
-      Math.abs(state.yaw - state.targetYaw) +
-      Math.abs(state.pitch - state.targetPitch) +
-      Math.abs(state.dist - state.targetDist) +
-      Math.abs(state.tx - state.targetTx) +
-      Math.abs(state.tz - state.targetTz) +
-      Math.abs(state.doorProgress - targetDoor);
 
-    if (diff > 0.002) {
+    if (state.mode === 'orbit') {
       state.yaw += (state.targetYaw - state.yaw) * k;
       state.pitch += (state.targetPitch - state.pitch) * k;
       state.dist += (state.targetDist - state.dist) * k;
       state.tx += (state.targetTx - state.tx) * k;
       state.tz += (state.targetTz - state.tz) * k;
+      var op = orbitEye(state.yaw, state.pitch, state.dist, state.tx, state.tz);
+      state.targetCamX = op.cx;
+      state.targetCamY = op.cy;
+      state.targetCamZ = op.cz;
+      state.targetLookX = op.lx;
+      state.targetLookY = op.ly;
+      state.targetLookZ = op.lz;
+    }
+
+    var diff =
+      Math.abs(state.camX - state.targetCamX) +
+      Math.abs(state.camY - state.targetCamY) +
+      Math.abs(state.camZ - state.targetCamZ) +
+      Math.abs(state.lookX - state.targetLookX) +
+      Math.abs(state.lookY - state.targetLookY) +
+      Math.abs(state.lookZ - state.targetLookZ) +
+      Math.abs(state.fov - state.targetFov) * 0.05 +
+      Math.abs(state.wallT - state.targetWallT) * 2 +
+      Math.abs(state.doorProgress - targetDoor) +
+      (state.mode === 'orbit'
+        ? Math.abs(state.yaw - state.targetYaw) +
+          Math.abs(state.pitch - state.targetPitch) +
+          Math.abs(state.dist - state.targetDist) +
+          Math.abs(state.tx - state.targetTx) +
+          Math.abs(state.tz - state.targetTz)
+        : 0);
+
+    if (diff > 0.004) {
+      state.camX += (state.targetCamX - state.camX) * k;
+      state.camY += (state.targetCamY - state.camY) * k;
+      state.camZ += (state.targetCamZ - state.camZ) * k;
+      state.lookX += (state.targetLookX - state.lookX) * k;
+      state.lookY += (state.targetLookY - state.lookY) * k;
+      state.lookZ += (state.targetLookZ - state.lookZ) * k;
+      state.fov += (state.targetFov - state.fov) * k;
+      state.wallT += (state.targetWallT - state.wallT) * 0.2;
       state.doorProgress += (targetDoor - state.doorProgress) * 0.18;
       draw();
       rafId = requestAnimationFrame(step);
     } else {
-      state.yaw = state.targetYaw;
-      state.pitch = state.targetPitch;
-      state.dist = state.targetDist;
-      state.tx = state.targetTx;
-      state.tz = state.targetTz;
+      if (state.mode === 'orbit') {
+        state.yaw = state.targetYaw;
+        state.pitch = state.targetPitch;
+        state.dist = state.targetDist;
+        state.tx = state.targetTx;
+        state.tz = state.targetTz;
+        syncOrbitTargets();
+      }
+      state.camX = state.targetCamX;
+      state.camY = state.targetCamY;
+      state.camZ = state.targetCamZ;
+      state.lookX = state.targetLookX;
+      state.lookY = state.targetLookY;
+      state.lookZ = state.targetLookZ;
+      state.fov = state.targetFov;
+      state.wallT = state.targetWallT;
       state.doorProgress = targetDoor;
       draw();
     }
@@ -1266,7 +1818,18 @@ export function mountFloorPlan3D(canvas, options) {
     if (!destroyed && !rafId) rafId = requestAnimationFrame(step);
   }
 
-  function hitTest(clientX, clientY) {
+  function hitTestPin(clientX, clientY) {
+    var r = canvas.getBoundingClientRect();
+    var x = clientX - r.left;
+    var y = clientY - r.top;
+    for (var i = pinHitBoxes.length - 1; i >= 0; i--) {
+      var b = pinHitBoxes[i];
+      if (x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1) return b.camId;
+    }
+    return null;
+  }
+
+  function hitTestRoom(clientX, clientY) {
     var r = canvas.getBoundingClientRect();
     var x = clientX - r.left;
     var y = clientY - r.top;
@@ -1299,10 +1862,33 @@ export function mountFloorPlan3D(canvas, options) {
       if (Math.abs(dx) + Math.abs(dy) > 2) pointerMoved = true;
       lastX = e.clientX;
       lastY = e.clientY;
+
+      if (state.mode === 'interior') {
+        state.fpYaw -= dx * 0.005;
+        state.fpPitch = Math.max(-0.42, Math.min(0.42, state.fpPitch + dy * 0.004));
+        var lookDist = 3.2;
+        var cosFp = Math.cos(state.fpPitch);
+        state.targetLookX = state.camX + Math.sin(state.fpYaw) * cosFp * lookDist;
+        state.targetLookY = state.camY + Math.sin(state.fpPitch) * lookDist;
+        state.targetLookZ = state.camZ + Math.cos(state.fpYaw) * cosFp * lookDist;
+        state.lookX = state.targetLookX;
+        state.lookY = state.targetLookY;
+        state.lookZ = state.targetLookZ;
+        draw();
+        return;
+      }
+
       state.targetYaw -= dx * 0.008;
       state.targetPitch = Math.max(0.28, Math.min(1.36, state.targetPitch + dy * 0.0065));
       state.yaw = state.targetYaw;
       state.pitch = state.targetPitch;
+      var op = orbitEye(state.yaw, state.pitch, state.dist, state.tx, state.tz);
+      state.camX = state.targetCamX = op.cx;
+      state.camY = state.targetCamY = op.cy;
+      state.camZ = state.targetCamZ = op.cz;
+      state.lookX = state.targetLookX = op.lx;
+      state.lookY = state.targetLookY = op.ly;
+      state.lookZ = state.targetLookZ = op.lz;
       if (state.activeView !== null) {
         state.activeView = null;
         onViewChange(null);
@@ -1310,20 +1896,36 @@ export function mountFloorPlan3D(canvas, options) {
       draw();
       return;
     }
-    var hit = hitTest(e.clientX, e.clientY);
-    if (hit !== state.hoveredRoom) {
-      state.hoveredRoom = hit;
-      canvas.style.cursor = hit ? 'pointer' : 'grab';
-      draw();
+
+    if (state.mode === 'orbit') {
+      var pinHit = hitTestPin(e.clientX, e.clientY);
+      if (pinHit !== state.hoveredPin) {
+        state.hoveredPin = pinHit;
+        canvas.style.cursor = pinHit ? 'pointer' : (state.hoveredRoom ? 'pointer' : 'grab');
+        draw();
+        if (pinHit) return;
+      }
+      if (pinHit) return;
+      var hit = hitTestRoom(e.clientX, e.clientY);
+      if (hit !== state.hoveredRoom) {
+        state.hoveredRoom = hit;
+        canvas.style.cursor = hit ? 'pointer' : 'grab';
+        draw();
+      }
     }
   }
 
   function onPointerUp(e) {
     if (!dragging) return;
     dragging = false;
-    canvas.style.cursor = state.hoveredRoom ? 'pointer' : 'grab';
-    if (!pointerMoved) {
-      var hit = hitTest(e.clientX, e.clientY);
+    canvas.style.cursor = state.hoveredPin || state.hoveredRoom ? 'pointer' : 'grab';
+    if (!pointerMoved && state.mode === 'orbit') {
+      var pinHit = hitTestPin(e.clientX, e.clientY);
+      if (pinHit) {
+        controller.setInteriorCamera(pinHit);
+        return;
+      }
+      var hit = hitTestRoom(e.clientX, e.clientY);
       state.selectedRoom = hit === state.selectedRoom ? null : hit;
       onSelectRoom(state.selectedRoom);
       draw();
@@ -1333,7 +1935,13 @@ export function mountFloorPlan3D(canvas, options) {
   function onWheel(e) {
     e.preventDefault();
     var factor = e.deltaY > 0 ? 1.08 : 0.92;
-    state.targetDist = Math.max(7.2, Math.min(28, state.targetDist * factor));
+    if (state.mode === 'interior') {
+      state.targetFov = Math.max(40, Math.min(68, state.targetFov * factor));
+      schedule();
+      return;
+    }
+    state.targetDist = Math.max(6.8, Math.min(28, state.targetDist * factor));
+    syncOrbitTargets();
     schedule();
   }
 
@@ -1354,7 +1962,12 @@ export function mountFloorPlan3D(canvas, options) {
         e.touches[0].clientY - e.touches[1].clientY,
       );
       if (next > 0) {
-        state.targetDist = Math.max(7.2, Math.min(28, state.targetDist * (pinchDist / next)));
+        if (state.mode === 'interior') {
+          state.targetFov = Math.max(40, Math.min(68, state.targetFov * (pinchDist / next)));
+        } else {
+          state.targetDist = Math.max(6.8, Math.min(28, state.targetDist * (pinchDist / next)));
+          syncOrbitTargets();
+        }
         pinchDist = next;
         schedule();
       }
@@ -1362,6 +1975,12 @@ export function mountFloorPlan3D(canvas, options) {
   }
   function onTouchEnd() { pinchDist = 0; }
   function onResize() { draw(); }
+
+  var ro = null;
+  if (typeof ResizeObserver === 'function') {
+    ro = new ResizeObserver(function () { if (!destroyed) draw(); });
+    ro.observe(canvas);
+  }
 
   canvas.style.cursor = 'grab';
   canvas.style.touchAction = 'none';
@@ -1374,21 +1993,27 @@ export function mountFloorPlan3D(canvas, options) {
   canvas.addEventListener('touchend', onTouchEnd);
   window.addEventListener('resize', onResize);
 
-  draw();
-
-  return {
-    setView: function (viewId) {
+  var controller = {
+    setView: function (viewId, instant) {
       var v = views.find(function (x) { return x.id === viewId; }) || views[0];
+      state.mode = 'orbit';
+      state.activeCamera = null;
+      state.hoveredPin = null;
       state.targetYaw = v.yaw;
       state.targetPitch = v.pitch;
       state.targetDist = v.dist;
       state.targetTx = v.tx;
       state.targetTz = v.tz;
       state.activeView = v.id;
+      syncOrbitTargets();
+      onSelectCamera(null);
       onViewChange(v.id);
       if (v.id === 'master') {
         state.selectedRoom = 'master';
         onSelectRoom('master');
+      } else if (v.id === 'dining-kitchen') {
+        state.selectedRoom = 'kitchen';
+        onSelectRoom('kitchen');
       } else if (v.id === 'esports') {
         state.selectedRoom = 'bedroom-d';
         onSelectRoom('bedroom-d');
@@ -1405,7 +2030,75 @@ export function mountFloorPlan3D(canvas, options) {
         state.selectedRoom = null;
         onSelectRoom(null);
       }
-      schedule();
+      if (instant) {
+        state.yaw = state.targetYaw;
+        state.pitch = state.targetPitch;
+        state.dist = state.targetDist;
+        state.tx = state.targetTx;
+        state.tz = state.targetTz;
+        state.camX = state.targetCamX;
+        state.camY = state.targetCamY;
+        state.camZ = state.targetCamZ;
+        state.lookX = state.targetLookX;
+        state.lookY = state.targetLookY;
+        state.lookZ = state.targetLookZ;
+        state.fov = state.targetFov;
+        state.wallT = 0;
+        draw();
+      } else {
+        schedule();
+      }
+    },
+    setInteriorCamera: function (camId, instant) {
+      var camDef = cameras.find(function (c) { return c.id === camId; });
+      if (!camDef) return;
+      state.mode = 'interior';
+      state.activeCamera = camDef.id;
+      state.activeView = null;
+      state.hoveredPin = null;
+      state.targetCamX = camDef.cameraPos[0];
+      state.targetCamY = camDef.cameraPos[1];
+      state.targetCamZ = camDef.cameraPos[2];
+      state.targetLookX = camDef.targetPos[0];
+      state.targetLookY = camDef.targetPos[1];
+      state.targetLookZ = camDef.targetPos[2];
+      state.targetFov = camDef.fov || 55;
+      state.targetWallT = 1;
+      var ldx = state.targetLookX - state.targetCamX;
+      var ldy = state.targetLookY - state.targetCamY;
+      var ldz = state.targetLookZ - state.targetCamZ;
+      state.fpYaw = Math.atan2(ldx, ldz);
+      state.fpPitch = Math.atan2(ldy, Math.hypot(ldx, ldz) || 1);
+      if (camDef.roomId) {
+        state.selectedRoom = camDef.roomId;
+        onSelectRoom(camDef.roomId);
+      }
+      onViewChange(null);
+      onSelectCamera(camDef.id);
+      if (instant) {
+        state.camX = state.targetCamX;
+        state.camY = state.targetCamY;
+        state.camZ = state.targetCamZ;
+        state.lookX = state.targetLookX;
+        state.lookY = state.targetLookY;
+        state.lookZ = state.targetLookZ;
+        state.fov = state.targetFov;
+        state.wallT = 1;
+        draw();
+      } else {
+        schedule();
+      }
+    },
+    exitInteriorCamera: function (instant) {
+      controller.setView(views[0].id, instant);
+    },
+    setShowPins: function (show) {
+      state.showPins = !!show;
+      draw();
+    },
+    setCleanExportMode: function (clean) {
+      state.cleanExport = !!clean;
+      draw();
     },
     setGlassDoor: function (closed, instant) {
       state.glassDoor = !!closed;
@@ -1417,20 +2110,30 @@ export function mountFloorPlan3D(canvas, options) {
       }
     },
     zoomBy: function (factor) {
-      state.targetDist = Math.max(7.2, Math.min(28, state.targetDist * factor));
+      if (state.mode === 'interior') {
+        state.targetFov = Math.max(40, Math.min(68, state.targetFov * factor));
+        schedule();
+        return;
+      }
+      state.targetDist = Math.max(6.8, Math.min(28, state.targetDist * factor));
+      syncOrbitTargets();
       schedule();
     },
     reset: function () {
-      this.setView(views[0].id);
+      controller.setView(views[0].id);
     },
     selectRoom: function (roomId) {
       state.selectedRoom = roomId;
       onSelectRoom(roomId);
       draw();
     },
+    resize: function () {
+      draw();
+    },
     destroy: function () {
       destroyed = true;
       if (rafId) cancelAnimationFrame(rafId);
+      if (ro) ro.disconnect();
       canvas.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
@@ -1441,4 +2144,7 @@ export function mountFloorPlan3D(canvas, options) {
       window.removeEventListener('resize', onResize);
     },
   };
+
+  draw();
+  return controller;
 }

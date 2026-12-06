@@ -180,24 +180,29 @@ export function StyleBlock({ style, edit, onChange }: { style: StyleBrief; edit?
   );
 }
 
-/** 14. 意式极简空间意向效果图（1 主视觉横幅 + 2×2 四大空间均衡画廊，点击高清灯箱放大） */
+/** 14. 意式极简空间意向效果图（6 张 3×2 均衡画廊，每张绑定 3D 📷 机位 01–06，支持一键跳转 3D 定位与高清灯箱放大） */
 export function ConceptRendersGallery() {
   const { open } = useLightbox();
   const lightboxItems = CONCEPT_RENDERS.map((r) => ({
     kind: 'image' as const,
     src: r.url,
-    caption: `${r.title} · ${r.caption}`,
+    caption: `📷 机位 ${r.cameraCode} · ${r.title} · ${r.caption}`,
   }));
+
+  const jumpToCamera = (cameraId: string) => {
+    const modelEl = document.getElementById('sec-model-3d');
+    if (modelEl) modelEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.dispatchEvent(new CustomEvent('fp3d-focus-camera', { detail: { cameraId } }));
+  };
 
   return (
     <div className="space-y-3" data-concept-renders>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {CONCEPT_RENDERS.map((r, i) => (
           <figure
             key={r.id}
-            className={`group flex flex-col overflow-hidden rounded-xl border border-sand bg-white shadow-card transition hover:border-walnut-light ${
-              r.featured ? 'md:col-span-2' : ''
-            }`}
+            data-camera-id={r.cameraId}
+            className="group flex flex-col overflow-hidden rounded-xl border border-sand bg-white shadow-card transition hover:border-walnut-light"
           >
             <button
               type="button"
@@ -211,16 +216,30 @@ export function ConceptRendersGallery() {
                 loading="lazy"
                 className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
               />
-              <span className="absolute left-3 top-3 rounded-md border border-white/25 bg-ink/75 px-2.5 py-0.5 text-[11px] font-medium text-paper backdrop-blur-sm">
+              <span className="absolute left-2.5 top-2.5 rounded-md border border-white/25 bg-ink/80 px-2 py-0.5 text-[11px] font-semibold text-paper backdrop-blur-sm">
+                📷 机位 {r.cameraCode}
+              </span>
+              <span className="absolute right-2.5 top-2.5 max-w-[60%] truncate rounded-md border border-white/25 bg-walnut-deep/80 px-2 py-0.5 text-[10.5px] font-medium text-paper backdrop-blur-sm">
                 {r.tag}
               </span>
-              <span className="absolute bottom-3 right-3 rounded-md bg-ink/70 px-2.5 py-0.5 text-[11px] text-paper opacity-0 transition group-hover:opacity-100">
+              <span className="absolute bottom-2.5 right-2.5 rounded-md bg-ink/70 px-2 py-0.5 text-[10.5px] text-paper opacity-0 transition group-hover:opacity-100">
                 点击高清放大
               </span>
             </button>
-            <figcaption className="flex flex-1 flex-col p-4">
-              <h4 className="text-[14.5px] font-semibold leading-snug text-ink">{r.title}</h4>
-              <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-soft">{r.caption}</p>
+            <figcaption className="flex flex-1 flex-col p-3.5">
+              <h4 className="text-[14px] font-semibold leading-snug text-ink">{r.title}</h4>
+              <p className="mt-1.5 flex-1 text-[12px] leading-relaxed text-ink-soft">{r.caption}</p>
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-sand/70 pt-2.5">
+                <span className="text-[11px] font-medium text-ink-mute">同源 3D 机位 · {r.cameraId}</span>
+                <button
+                  type="button"
+                  data-testid={`render-jump-${r.cameraId}`}
+                  onClick={() => jumpToCamera(r.cameraId)}
+                  className="rounded-md border border-walnut/50 bg-walnut-wash px-2 py-0.5 text-[11.5px] font-medium text-walnut-deep transition hover:border-walnut hover:bg-walnut hover:text-paper"
+                >
+                  在 3D 中定位机位 ↗
+                </button>
+              </div>
             </figcaption>
           </figure>
         ))}

@@ -127,6 +127,33 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
     }
   }
 
+  // 厨房与餐厅区：179cm 高低台面（93–95 / 84–85cm + 162–165cm 吊柜 + 三联动玻璃移门）+ 方案 A（西墙 2.11m 咖啡水吧 + 居中餐岛一体）
+  const diningIdx = draft.rooms.findIndex(
+    (r, idx) =>
+      idx !== masterIdx &&
+      idx !== masterBathIdx &&
+      idx !== publicBathIdx &&
+      idx !== entryIdx &&
+      (r.id === 'r-dining' || /厨房/.test(r.name)),
+  );
+  if (diningIdx >= 0) {
+    const t = roomText(draft.rooms[diningIdx]);
+    if (
+      !t.includes('方案 A') ||
+      !t.includes('93–95cm') ||
+      !t.includes('84–85cm') ||
+      !t.includes('162–165cm') ||
+      !t.includes('三联动玻璃移门') ||
+      !t.includes('咖啡水吧') ||
+      !t.includes('餐岛一体') ||
+      !t.includes('PE 净水直饮管') ||
+      !t.includes('4㎡ 专线')
+    ) {
+      draft.rooms[diningIdx] = applyRoomTemplate(draft.rooms[diningIdx], 'r-dining');
+      changed = true;
+    }
+  }
+
   // ---------- 2. 客厅 + 封后南阳台（63.0㎡ 大横厅 + 阳台三段式：西端一体家政区 / 中偏西看电视跑步机 / 东端极简玻璃猫房） ----------
   const livingIdx = draft.rooms.findIndex((r) => /客厅|横厅|客餐厅/.test(r.name));
   const origLivingMapBoxes = livingIdx >= 0 ? draft.rooms[livingIdx].mapBoxes : undefined;
@@ -140,7 +167,8 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
       !t.includes('3.4m–3.8m') ||
       !t.includes('玻璃猫房') ||
       !t.includes('预埋玻璃槽') ||
-      !t.includes('轻盈白纱帘')
+      !t.includes('轻盈白纱帘') ||
+      !t.includes('餐岛一体')
     ) {
       draft.rooms[livingIdx] = applyRoomTemplate(draft.rooms[livingIdx], 'r-living');
       if (origLivingMergedEsports && origLivingMapBoxes && origLivingMapBoxes.length >= 2) {
@@ -196,7 +224,7 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
   };
 
   const used = new Set<number>(
-    [masterIdx, masterBathIdx, publicBathIdx, entryIdx, livingIdx, balconyIdx].filter((i) => i >= 0),
+    [masterIdx, masterBathIdx, publicBathIdx, entryIdx, diningIdx, livingIdx, balconyIdx].filter((i) => i >= 0),
   );
 
   const idxD = findRoomIdx(
@@ -288,6 +316,13 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
     sysFloor.note = '水地暖盘管按合并后 63.0㎡ 南向大横厅统筹铺设，配浅暖灰柔光大砖提升导热效率，热源与找平层高一起算。';
     changed = true;
   }
+  const sysWater = draft.systems.find((s) => s.id === 's-water' || /净水|软水/.test(s.label));
+  if (sysWater && (!sysWater.note.includes('PE 净水直饮管') || !sysWater.note.includes('咖啡水吧'))) {
+    sysWater.included = true;
+    sysWater.note =
+      '进户装前置过滤，中厨 93–95cm 高区水槽下留净水机位与插座，并暗埋 2 分/3 分 PE 净水直饮管直连餐厅西墙 2.11m 咖啡水吧（预留独立 4㎡ 专线）。';
+    changed = true;
+  }
   const sysWin = draft.systems.find((s) => s.id === 's-window' || /封窗|阳台/.test(s.label));
   if (sysWin) {
     if (
@@ -362,7 +397,10 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
       !habitsText.includes('干湿二分离') ||
       !habitsText.includes('一体式封闭暖白防晒家政区') ||
       !habitsText.includes('15–18cm') ||
-      !habitsText.includes('感应筒灯')
+      !habitsText.includes('感应筒灯') ||
+      !habitsText.includes('93–95cm') ||
+      !habitsText.includes('咖啡水吧') ||
+      !habitsText.includes('餐岛一体')
     ) {
       draft.livingHabits = structuredClone(LATEST_LIVING_HABITS);
       changed = true;

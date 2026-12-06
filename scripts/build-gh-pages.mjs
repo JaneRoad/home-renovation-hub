@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONCEPT_RENDERS, CONCEPT_RENDERS_FOOTNOTE } from '../shared/concept-renders.mjs';
-import { FLOORPLAN_3D_ROOMS, FLOORPLAN_3D_VIEWS, mountFloorPlan3D } from '../shared/floorplan3d-engine.mjs';
+import { FLOORPLAN_3D_ROOMS, FLOORPLAN_3D_VIEWS, INTERIOR_CAMERA_VIEWS, mountFloorPlan3D } from '../shared/floorplan3d-engine.mjs';
 import { computeTimelineSchedule, createDefaultTimeline } from '../shared/timeline.mjs';
 
 export const PBKDF2_ITERATIONS = 310_000;
@@ -224,6 +224,8 @@ export function buildPayload(state, dataDir, opts = {}) {
     }
     conceptRenders.push({
       id: r.id,
+      cameraId: r.cameraId,
+      cameraCode: r.cameraCode,
       featured: !!r.featured,
       tag: r.tag,
       title: r.title,
@@ -243,6 +245,7 @@ export function buildPayload(state, dataDir, opts = {}) {
     model3d: {
       views: FLOORPLAN_3D_VIEWS,
       rooms: FLOORPLAN_3D_ROOMS,
+      cameras: INTERIOR_CAMERA_VIEWS,
     },
     conceptRenders,
     conceptRendersFootnote: CONCEPT_RENDERS_FOOTNOTE,
@@ -545,28 +548,54 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
 .lb-prev{left:12px;top:50%;margin-top:-21px}
 .lb-next{right:12px;top:50%;margin-top:-21px}
 .lb-count{position:absolute;top:18px;left:18px;color:#A59E95;font-size:12px}
-/* 3D 交互户型与 2×2 意向效果图 */
+/* 3D 交互户型、全屏观看、室内人眼机位对照与 3×2 意向效果图 */
 .fp3d{border:1px solid var(--sand);border-radius:12px;background:#fff;overflow:hidden;box-shadow:var(--shadow)}
+.fp3d.is-fs{position:fixed;inset:0;z-index:55;border:0;border-radius:0;display:flex;flex-direction:column;background:var(--paper)}
 .fp3d-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:var(--linen);border-bottom:1px solid var(--sand)}
 .fp3d-seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--sand);border-radius:8px;padding:2px;gap:2px}
 .fp3d-seg button{border:0;background:transparent;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:500;color:var(--mute)}
 .fp3d-seg button.on{background:var(--ink);color:var(--paper)}
 .fp3d-views{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 14px;background:var(--paper);border-bottom:1px solid var(--sand)}
+.fp3d-cams{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 14px;background:var(--tint-warm);border-bottom:1px solid var(--sand)}
 .fp3d-vbtn{border:1px solid var(--sand);background:#fff;border-radius:6px;padding:4px 10px;font-size:12px;color:var(--soft)}
 .fp3d-vbtn.on{border-color:var(--walnut);background:var(--walnut-wash);color:var(--walnut-deep);font-weight:600}
-.fp3d-stage{position:relative;height:440px;width:100%;background:var(--paper)}
-.fp3d-stage canvas{display:block;width:100%;height:100%}
+.fp3d-cbtn{border:1px solid var(--sand);background:#fff;border-radius:6px;padding:3px 9px;font-size:11.5px;color:var(--soft)}
+.fp3d-cbtn.on{border-color:var(--ink);background:var(--ink);color:var(--paper);font-weight:600}
+.fp3d-stage{position:relative;height:460px;width:100%;background:var(--paper)}
+.fp3d.is-fs .fp3d-stage{flex:1;min-height:0;height:auto}
+.fp3d-grid{display:grid;grid-template-columns:1fr;width:100%;height:100%}
+.fp3d-grid.split{grid-template-columns:1fr 1fr}
+.fp3d-pane{position:relative;width:100%;height:100%;min-width:0;min-height:0}
+.fp3d-grid.split .fp3d-pane:first-child{border-right:1px solid var(--sand)}
+.fp3d-pane canvas{display:block;width:100%;height:100%}
+.fp3d-rpane{display:flex;flex-direction:column;width:100%;height:100%;background:var(--linen)}
+.fp3d-rpane-h{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-bottom:1px solid var(--sand);background:#fff;font-size:11.5px;color:var(--walnut-deep)}
+.fp3d-rpane-b{flex:1;min-height:0;border:0;background:transparent;padding:8px;display:flex;align-items:center;justify-content:center;cursor:zoom-in}
+.fp3d-rpane-b img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.fp3d-cmp{position:absolute;right:12px;bottom:12px;z-index:20;width:276px;max-width:calc(100% - 24px);background:rgba(255,255,255,.96);border:1px solid var(--sand);border-radius:12px;box-shadow:0 8px 24px rgba(31,30,28,.12);overflow:hidden}
+.fp3d-cmp-h{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--linen);border-bottom:1px solid var(--sand);font-size:11.5px;font-weight:600;color:var(--walnut-deep)}
+.fp3d-cmp-b{padding:8px 10px;display:flex;flex-direction:column;gap:7px}
+.fp3d-cmp-thumb{border:1px solid var(--sand);border-radius:8px;overflow:hidden;padding:0;background:var(--linen);aspect-ratio:16/9;width:100%;cursor:zoom-in}
+.fp3d-cmp-thumb img{width:100%;height:100%;object-fit:cover}
+.fp3d-cmp-seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:var(--paper);border:1px solid var(--sand);border-radius:7px;padding:2px}
+.fp3d-cmp-seg button{border:0;background:transparent;border-radius:5px;padding:4px 0;font-size:11px;color:var(--mute)}
+.fp3d-cmp-seg button.on{background:var(--ink);color:var(--paper);font-weight:600}
 .fp3d-info{padding:10px 14px;background:var(--tint-warm);border-top:1px solid var(--sand);font-size:12.5px;color:var(--soft)}
 .fp3d-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:8px 14px;background:#fff;border-top:1px solid var(--sand);font-size:11.5px;color:var(--mute)}
 .renders-grid{display:grid;gap:14px;grid-template-columns:1fr}
-@media(min-width:680px){.renders-grid{grid-template-columns:1fr 1fr}.render-card.featured{grid-column:1 / -1}}
+@media(min-width:680px){.renders-grid{grid-template-columns:1fr 1fr}}
+@media(min-width:960px){.renders-grid{grid-template-columns:1fr 1fr 1fr}}
 .render-card{border:1px solid var(--sand);border-radius:12px;background:#fff;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow)}
 .render-btn{position:relative;border:0;padding:0;background:var(--linen);aspect-ratio:16/9;width:100%;overflow:hidden;cursor:zoom-in}
 .render-btn img{width:100%;height:100%;object-fit:cover}
-.render-tag{position:absolute;left:10px;top:10px;padding:2px 8px;border-radius:6px;background:rgba(31,30,28,.76);color:var(--paper);font-size:11px;font-weight:500}
-.render-cap{padding:12px 14px}
+.render-cam{position:absolute;left:8px;top:8px;padding:2px 7px;border-radius:6px;background:rgba(31,30,28,.82);color:var(--paper);font-size:11px;font-weight:600}
+.render-tag{position:absolute;right:8px;top:8px;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 7px;border-radius:6px;background:rgba(79,58,42,.82);color:var(--paper);font-size:10.5px;font-weight:500}
+.render-cap{padding:12px 14px;display:flex;flex-direction:column;flex:1}
 .render-cap h4{margin:0;font-size:14px;font-weight:600;color:var(--ink)}
-.render-cap p{margin:6px 0 0;font-size:12.5px;line-height:1.6;color:var(--soft)}
+.render-cap p{margin:6px 0 0;font-size:12px;line-height:1.6;color:var(--soft);flex:1}
+.render-foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--sand);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--mute)}
+.render-jump{border:1px solid rgba(110,83,62,.5);background:var(--walnut-wash);color:var(--walnut-deep);border-radius:6px;padding:3px 8px;font-size:11.5px;font-weight:500}
+.render-jump:hover{background:var(--walnut);color:#fff}
 /* 装修时间计划表 */
 .tl-bar{height:8px;width:100%;border-radius:999px;background:var(--linen);overflow:hidden;margin-top:12px}
 .tl-bar i{display:block;height:100%;border-radius:999px;background:var(--walnut)}
@@ -1168,27 +1197,103 @@ function clientApp() {
     if (fp3dCtrl) { fp3dCtrl.destroy(); fp3dCtrl = null; }
     var model3dBlock = null;
     var mountModel3d = null;
+    var focusCameraFn = null;
+    var rendersAll = Array.isArray(d.conceptRenders) ? d.conceptRenders.filter(function (r) { return r && r.dataUrl; }) : [];
+    var rendersLb = rendersAll.map(function (r) { return { dataUrl: r.dataUrl, name: (r.cameraCode ? '📷 机位 ' + r.cameraCode + ' · ' : '') + r.title, note: r.caption }; });
     if (d.model3d && Array.isArray(d.model3d.views) && Array.isArray(d.model3d.rooms) && typeof window.__mountFloorPlan3D === 'function') {
       var mViews = d.model3d.views;
       var mRooms = d.model3d.rooms;
+      var mCameras = Array.isArray(d.model3d.cameras) ? d.model3d.cameras : [];
       var canvas3d = h('canvas', { 'aria-label': '交互式 3D 户型示意模型（上北下南左西右东）' });
+      var canvasPane = h('div', { class: 'fp3d-pane' }, canvas3d);
+      var renderPane = h('div', { class: 'fp3d-rpane hidden' });
+      var stageGrid = h('div', { class: 'fp3d-grid' }, canvasPane, renderPane);
+      var cmpCard = h('aside', { class: 'fp3d-cmp hidden' });
       var infoBox = h('div', { class: 'fp3d-info' });
       var btnOpen = h('button', { type: 'button', class: 'on', text: '完全敞开大横厅（沙发背长电竞桌）' });
       var btnGlass = h('button', { type: 'button', text: '可选预留：极窄黑框隐藏轨道移门（默认敞开）' });
+      var showPinsFlag = true;
+      var btnPins = h('button', { class: 'fp3d-vbtn on', type: 'button', text: '📷 锚点开' });
+      var isFs = false;
+      var btnFs = h('button', { class: 'btn', type: 'button', text: '全屏观看' });
       var viewBtns = {};
+      var camBtns = {};
+      var curCamId = null;
+      var curCmpMode = '3d';
+
+      function findRenderByCam(camId) {
+        return rendersAll.find(function (r) { return r.cameraId === camId; }) || null;
+      }
+      function updateCompareUI() {
+        var camObj = curCamId ? mCameras.find(function (c) { return c.id === curCamId; }) : null;
+        var rnd = curCamId ? findRenderByCam(curCamId) : null;
+        stageGrid.classList.toggle('split', !!(rnd && curCmpMode === 'split'));
+        canvasPane.classList.toggle('hidden', !!(rnd && curCmpMode === 'render'));
+        renderPane.classList.toggle('hidden', !(rnd && (curCmpMode === 'split' || curCmpMode === 'render')));
+        if (rnd && (curCmpMode === 'split' || curCmpMode === 'render')) {
+          var lbIdx = rendersAll.indexOf(rnd);
+          renderPane.replaceChildren(
+            h('div', { class: 'fp3d-rpane-h' },
+              h('span', { text: '📷 机位 ' + (rnd.cameraCode || '') + ' · 同视角照片级意向参考' }),
+              h('button', { type: 'button', class: 'btn', text: '高清放大', onclick: function () { openLightbox(rendersLb, lbIdx >= 0 ? lbIdx : 0); } })),
+            h('button', { type: 'button', class: 'fp3d-rpane-b', onclick: function () { openLightbox(rendersLb, lbIdx >= 0 ? lbIdx : 0); } }, safeImg(rnd.dataUrl, rnd.title)));
+        }
+        if (!camObj || !rnd) {
+          cmpCard.classList.add('hidden');
+          cmpCard.replaceChildren();
+        } else {
+          var rIdx = rendersAll.indexOf(rnd);
+          cmpCard.classList.remove('hidden');
+          cmpCard.replaceChildren(
+            h('div', { class: 'fp3d-cmp-h' },
+              h('span', { text: '📷 机位 ' + camObj.code + ' · 同机位效果图对照' }),
+              h('button', { type: 'button', style: 'border:0;background:transparent;font-size:11px;color:var(--mute)', text: '退出', onclick: function () { if (fp3dCtrl) fp3dCtrl.exitInteriorCamera(); } })),
+            h('div', { class: 'fp3d-cmp-b' },
+              curCmpMode === '3d'
+                ? h('button', { type: 'button', class: 'fp3d-cmp-thumb', onclick: function () { openLightbox(rendersLb, rIdx >= 0 ? rIdx : 0); } }, safeImg(rnd.dataUrl, rnd.title))
+                : null,
+              h('div', { class: 'fp3d-cmp-seg' },
+                [['3d', '3D 空间'], ['render', '同视角图'], ['split', '左右分屏']].map(function (pair) {
+                  return h('button', {
+                    type: 'button',
+                    class: curCmpMode === pair[0] ? 'on' : '',
+                    text: pair[1],
+                    onclick: function () { curCmpMode = pair[0]; updateCompareUI(); if (fp3dCtrl) requestAnimationFrame(function () { fp3dCtrl.resize(); }); },
+                  });
+                })),
+              h('div', { style: 'font-size:11.5px;color:var(--soft);line-height:1.5', text: camObj.note })));
+        }
+        if (fp3dCtrl) requestAnimationFrame(function () { fp3dCtrl.resize(); });
+      }
       function renderInfo(roomId) {
+        if (curCamId) {
+          var camObj = mCameras.find(function (c) { return c.id === curCamId; });
+          if (camObj) {
+            infoBox.replaceChildren(
+              h('div', null, h('b', { text: '📷 ' + camObj.label }), h('span', { class: 'room-tag', style: 'margin-left:8px', text: '人眼高度约 ' + camObj.cameraPos[1].toFixed(2) + 'm · FOV ' + camObj.fov + '°' })),
+              h('div', { style: 'margin-top:4px', text: camObj.note }));
+            return;
+          }
+        }
         var rm = roomId ? mRooms.find(function (x) { return x.id === roomId; }) : null;
         if (!rm) {
-          infoBox.replaceChildren(document.createTextNode('拖拽 360° 旋转 · 滚轮或按钮缩放 · 点击房间标签查看配置说明（原朝向：上北下南左西右东）'));
+          infoBox.replaceChildren(document.createTextNode('拖拽 360° 旋转 · 滚轮缩放 · 点击画布 📷 01–06 锚点飞入室内人眼透视并对照效果图（支持全屏观看）'));
           return;
         }
         infoBox.replaceChildren(
           h('div', null, h('b', { text: rm.label }), h('span', { class: 'room-tag', style: 'margin-left:8px', text: rm.area })),
-          h('div', { style: 'margin-top:4px', text: rm.note }),
-        );
+          h('div', { style: 'margin-top:4px', text: rm.note }));
       }
       function markView(vid) {
-        Object.keys(viewBtns).forEach(function (k) { viewBtns[k].classList.toggle('on', k === vid); });
+        Object.keys(viewBtns).forEach(function (k) { viewBtns[k].classList.toggle('on', !curCamId && k === vid); });
+      }
+      function markCam(cid) {
+        curCamId = cid;
+        if (!cid) curCmpMode = '3d';
+        Object.keys(camBtns).forEach(function (k) { camBtns[k].classList.toggle('on', k === cid); });
+        Object.keys(viewBtns).forEach(function (k) { if (cid) viewBtns[k].classList.remove('on'); });
+        updateCompareUI();
+        renderInfo(null);
       }
       renderInfo(null);
       btnOpen.addEventListener('click', function () {
@@ -1198,6 +1303,12 @@ function clientApp() {
       btnGlass.addEventListener('click', function () {
         btnGlass.classList.add('on'); btnOpen.classList.remove('on');
         if (fp3dCtrl) fp3dCtrl.setGlassDoor(true);
+      });
+      btnPins.addEventListener('click', function () {
+        showPinsFlag = !showPinsFlag;
+        btnPins.classList.toggle('on', showPinsFlag);
+        btnPins.textContent = '📷 锚点' + (showPinsFlag ? '开' : '关');
+        if (fp3dCtrl) fp3dCtrl.setShowPins(showPinsFlag);
       });
       var viewsRow = h('div', { class: 'fp3d-views' },
         h('span', { style: 'font-size:11.5px;color:var(--mute)', text: '快捷视角：' }),
@@ -1211,30 +1322,76 @@ function clientApp() {
           viewBtns[v.id] = b;
           return b;
         }));
+      var camsRow = mCameras.length
+        ? h('div', { class: 'fp3d-cams' },
+          h('span', { style: 'font-size:11.5px;font-weight:600;color:var(--walnut-deep)', text: '📷 室内人眼机位（6 个）：' }),
+          mCameras.map(function (c) {
+            var cb = h('button', {
+              type: 'button',
+              class: 'fp3d-cbtn',
+              text: c.code + ' · ' + (c.shortLabel || c.label),
+              onclick: function () {
+                if (!fp3dCtrl) return;
+                if (curCamId === c.id) fp3dCtrl.exitInteriorCamera();
+                else fp3dCtrl.setInteriorCamera(c.id);
+              },
+            });
+            camBtns[c.id] = cb;
+            return cb;
+          }))
+        : null;
       var cleanArea = filled(hs.area) ? hs.area.trim() : '';
       var footText = cleanArea && cleanArea !== '140㎡'
         ? '按 ' + cleanArea + ' 实测尺寸比例建模示意，非最终施工图'
         : '按套内实测尺寸比例建模示意，非最终施工图';
+      var footEl = h('div', { class: 'fp3d-foot' },
+        h('span', { text: footText }),
+        h('span', { text: '含餐厨方案 A（高低台厨房 93–95/84–85cm + 西墙 2.11m 咖啡水吧 + 居中餐岛一体）、阳台三段与猫房、主卧方案 B 零衣柜与 6 个 📷 室内人眼机位对照' }));
       model3dBlock = h('div', { class: 'fp3d' },
         h('div', { class: 'fp3d-bar' },
           h('div', { class: 'fp3d-seg' }, btnOpen, btnGlass),
-          h('div', { style: 'display:flex;gap:6px' },
+          h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' },
+            btnPins,
             h('button', { class: 'btn', type: 'button', text: '放大 +', onclick: function () { if (fp3dCtrl) fp3dCtrl.zoomBy(0.86); } }),
             h('button', { class: 'btn', type: 'button', text: '缩小 −', onclick: function () { if (fp3dCtrl) fp3dCtrl.zoomBy(1.16); } }),
-            h('button', { class: 'btn', type: 'button', text: '重置视角', onclick: function () { if (fp3dCtrl) fp3dCtrl.reset(); } }))),
+            h('button', { class: 'btn', type: 'button', text: '重置视角', onclick: function () { if (fp3dCtrl) fp3dCtrl.reset(); } }),
+            btnFs)),
         viewsRow,
-        h('div', { class: 'fp3d-stage' }, canvas3d),
+        camsRow,
+        h('div', { class: 'fp3d-stage' }, stageGrid, cmpCard),
         infoBox,
-        h('div', { class: 'fp3d-foot' },
-          h('span', { text: footText }),
-          h('span', { text: '含阳台三段式与玻璃猫房、主卧方案 B（北段更衣梳妆闭环/柔性隔断/睡眠区零衣柜与西墙真隔音高脚床/保留飘窗）、次卧 B 方案 A1 与公卫二分离示意，具体以复尺为准' })));
+        footEl);
+      function setFullscreen(nextFs) {
+        isFs = nextFs;
+        model3dBlock.classList.toggle('is-fs', isFs);
+        footEl.classList.toggle('hidden', isFs);
+        btnFs.textContent = isFs ? '退出全屏 (Esc)' : '全屏观看';
+        btnFs.classList.toggle('btn-ink', isFs);
+        document.body.style.overflow = isFs ? 'hidden' : '';
+        if (isFs && typeof model3dBlock.requestFullscreen === 'function') {
+          model3dBlock.requestFullscreen().catch(function () {});
+        } else if (!isFs && document.fullscreenElement) {
+          document.exitFullscreen().catch(function () {});
+        }
+        if (fp3dCtrl) requestAnimationFrame(function () { fp3dCtrl.resize(); });
+      }
+      btnFs.addEventListener('click', function () { setFullscreen(!isFs); });
+      window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isFs) setFullscreen(false); });
+      focusCameraFn = function (camId) {
+        jumpTo('sec-model-3d');
+        curCmpMode = '3d';
+        if (fp3dCtrl) fp3dCtrl.setInteriorCamera(camId);
+      };
       mountModel3d = function () {
         fp3dCtrl = window.__mountFloorPlan3D(canvas3d, {
           views: mViews,
           rooms: mRooms,
+          cameras: mCameras,
           initialGlassDoor: false,
+          initialShowPins: true,
           onSelectRoom: renderInfo,
           onViewChange: markView,
+          onSelectCamera: markCam,
         });
       };
     }
@@ -1308,21 +1465,32 @@ function clientApp() {
         st.housework.length ? h('div', { style: 'margin-top:10px' }, h('div', { style: 'font-size:12px;font-weight:600;color:var(--mute);margin-bottom:4px', text: '家务自动化' }), pts(st.housework)) : null,
         st.catFriendly.length ? h('div', { style: 'margin-top:10px' }, h('div', { style: 'font-size:12px;font-weight:600;color:var(--mute);margin-bottom:4px', text: '宠物友好' }), pts(st.catFriendly)) : null)));
 
-    var renders = Array.isArray(d.conceptRenders) ? d.conceptRenders.filter(function (r) { return r && r.dataUrl; }) : [];
-    var rendersLb = renders.map(function (r) { return { dataUrl: r.dataUrl, name: r.title, note: r.caption }; });
-    var rendersBlock = renders.length
+    var rendersBlock = rendersAll.length
       ? h('div', null,
-        h('div', { class: 'renders-grid' }, renders.map(function (r, idx) {
-          return h('figure', { class: 'render-card' + (r.featured ? ' featured' : ''), style: 'margin:0' },
+        h('div', { class: 'renders-grid' }, rendersAll.map(function (r, idx) {
+          return h('figure', { class: 'render-card', style: 'margin:0' },
             h('button', {
               class: 'render-btn',
               type: 'button',
               'aria-label': '放大查看：' + r.title,
               onclick: function () { openLightbox(rendersLb, idx); },
-            }, safeImg(r.dataUrl, r.title), filled(r.tag) ? h('span', { class: 'render-tag', text: r.tag }) : null),
+            },
+              safeImg(r.dataUrl, r.title),
+              filled(r.cameraCode) ? h('span', { class: 'render-cam', text: '📷 机位 ' + r.cameraCode }) : null,
+              filled(r.tag) ? h('span', { class: 'render-tag', text: r.tag }) : null),
             h('figcaption', { class: 'render-cap' },
               h('h4', { text: r.title }),
-              filled(r.caption) ? h('p', { text: r.caption }) : null));
+              filled(r.caption) ? h('p', { text: r.caption }) : null,
+              filled(r.cameraId) && focusCameraFn
+                ? h('div', { class: 'render-foot' },
+                  h('span', { text: '同源 3D 机位 · ' + r.cameraId }),
+                  h('button', {
+                    type: 'button',
+                    class: 'render-jump',
+                    text: '在 3D 中定位机位 ↗',
+                    onclick: function () { focusCameraFn(r.cameraId); },
+                  }))
+                : null));
         })),
         filled(d.conceptRendersFootnote) ? h('p', { style: 'margin:10px 0 0;font-size:12px;color:var(--mute)', text: d.conceptRendersFootnote }) : null)
       : null;

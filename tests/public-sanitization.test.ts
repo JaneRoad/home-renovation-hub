@@ -53,6 +53,7 @@ const FORBIDDEN_MEDIA = ['.jpg', '.jpeg', '.png', '.webp', '.mp4', '.mov', '.pdf
 /** 经审图脱敏且构图已核验的意式极简 AI 意向效果图（不含任何真实窗外小区或隐私信息） */
 const ALLOWED_CONCEPT_RENDERS = new Set([
   'public/renders/01-wide-hall-behind-sofa.webp',
+  'public/renders/02-dining-coffee-bar-kitchen.webp',
   'public/renders/03-study-guest-bedroom.webp',
   'public/renders/04-power-gym-room.webp',
   'public/renders/05-master-suite-dressing-vanity.webp',
@@ -108,7 +109,7 @@ describe('公开仓库脱敏', () => {
     expect(hits).toEqual([]);
   });
 
-  it('没有任何私人照片、视频或 PDF 文件，示例图只允许 SVG（仅放行 5 张经审图脱敏的 AI 意向图）', () => {
+  it('没有任何私人照片、视频或 PDF 文件，示例图只允许 SVG（仅放行 6 张经审图脱敏的 AI 意向图）', () => {
     const media = files
       .map(rel)
       .filter((n) => FORBIDDEN_MEDIA.some((ext) => n.toLowerCase().endsWith(ext)))

@@ -5,7 +5,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { HubState } from '../shared/types';
 import { STATE_FILENAME } from '../shared/constants';
 import { CONCEPT_RENDERS, CONCEPT_RENDERS_FOOTNOTE } from '../shared/concept-renders.mjs';
-import { FLOORPLAN_3D_ROOMS, FLOORPLAN_3D_VIEWS, mountFloorPlan3D } from '../shared/floorplan3d-engine.mjs';
+import {
+  FLOORPLAN_3D_ROOMS,
+  FLOORPLAN_3D_VIEWS,
+  INTERIOR_CAMERA_VIEWS,
+  mountFloorPlan3D,
+} from '../shared/floorplan3d-engine.mjs';
 import { buildBriefText, buildContextMarkdown } from '../server/markdown';
 import { applyLatestLayoutDecisions } from '../server/migrations';
 import { createSeedState } from '../server/seed';
@@ -133,6 +138,39 @@ describe('最新拍板口径、小红书收藏共识与攻略避坑一致性', (
     ]) {
       expect(entryAll, `entry: ${must}`).toContain(must);
     }
+
+    // 厨房 179cm 高低台面 + 餐厅方案 A（西墙 2.11m 咖啡水吧 + 居中餐岛一体）
+    const dining = seed.rooms.find((r) => r.id === 'r-dining')!;
+    const diningAll = [dining.name, dining.where, dining.summary, ...dining.points, ...(dining.avoid ?? []), dining.pendingNote ?? ''].join(' ');
+    for (const must of [
+      '方案 A',
+      '179cm',
+      '93–95cm',
+      '84–85cm',
+      '13–16 套全嵌洗碗机',
+      '162–165cm',
+      '32–35cm',
+      '7 字型',
+      '8–10cm',
+      '极窄黑框三联动玻璃移门',
+      '159cm',
+      '2.11m',
+      '85–86cm',
+      '55–60cm',
+      '4㎡ 专线',
+      'PE 净水直饮管',
+      '25–30cm 迷你洗杯槽',
+      '0.85m × 0.85m',
+      '86–88cm',
+      '1.45m × 0.85m',
+      '2.30m',
+      '0.95–1.10m+',
+    ]) {
+      expect(diningAll, `dining: ${must}`).toContain(must);
+    }
+    expect(dining.pending).toBe(true);
+    expect(dining.pendingNote).toContain('PE 净水直饮管');
+    expect(dining.pendingNote).toContain('4㎡ 专线');
 
     const winSys = seed.systems.find((s) => s.id === 's-window')!;
     expect(winSys.included).toBe(true);
@@ -562,11 +600,70 @@ describe('线上已有 hub-state.json 幂等平滑升级', () => {
     // 二次迁移完全幂等
     expect(applyLatestLayoutDecisions(first.state).changed).toBe(false);
   });
+
+  it('已含主卧方案 B 零衣柜与第六章 timeline 的线上最新态升级餐厨方案 A（高低台面 + 西墙咖啡水吧 + 居中餐岛一体）无损且幂等', () => {
+    const online = createSeedState();
+    online.house = {
+      ...online.house,
+      name: '示例最新线上站',
+      community: '示例私密小区名',
+      unit: '示例 2 栋 602',
+    };
+    online.timeline!.constructionStartDate = '2026-09-18';
+    online.timeline!.phases[1].checklist[0].done = true;
+    const expectedTimeline = structuredClone(online.timeline);
+    const expectedMaster = structuredClone(online.rooms.find((r) => r.id === 'r-master')!);
+
+    // 模拟旧版厨房与餐厅卡片与净水条目
+    const diningIdx = online.rooms.findIndex((r) => r.id === 'r-dining');
+    online.rooms[diningIdx] = {
+      id: 'r-dining',
+      name: '厨房与餐厅区',
+      area: '厨房 6.8㎡',
+      where: '正北墙带窗 · 与公卫 B 直接紧邻',
+      summary: '旧版厨房描述',
+      points: ['旧版嵌入式家电排布'],
+      avoid: ['旧版避坑'],
+      mapBoxes: [{ x: 35.5, y: 7.5, w: 21, h: 25 }],
+    };
+    const waterSys = online.systems.find((s) => s.id === 's-water')!;
+    waterSys.note = '进户装前置过滤，厨房水槽下留净水机的位置和插座。';
+    const cleanHab = online.livingHabits!.find((h) => h.id === 'hab-clean')!;
+    cleanHab.items = cleanHab.items.filter((x) => !x.includes('93–95cm') && !x.includes('咖啡水吧'));
+
+    const first = applyLatestLayoutDecisions(online);
+    expect(first.changed).toBe(true);
+
+    const upgradedDining = first.state.rooms.find((r) => r.id === 'r-dining')!;
+    expect(upgradedDining.mapBoxes).toEqual([{ x: 35.5, y: 7.5, w: 21, h: 25 }]);
+    const dText = [upgradedDining.name, upgradedDining.summary, ...upgradedDining.points, ...(upgradedDining.avoid ?? []), upgradedDining.pendingNote ?? ''].join(' ');
+    for (const must of ['方案 A', '93–95cm', '84–85cm', '162–165cm', '三联动玻璃移门', '咖啡水吧', '餐岛一体', 'PE 净水直饮管', '4㎡ 专线']) {
+      expect(dText, must).toContain(must);
+    }
+    expect(first.state.systems.find((s) => s.id === 's-water')!.note).toContain('PE 净水直饮管');
+    expect(first.state.livingHabits!.find((h) => h.id === 'hab-clean')!.items.join(' ')).toContain('咖啡水吧');
+
+    // 主卧方案 B 零衣柜与第六章 timeline 100% 完整保留
+    expect(first.state.rooms.find((r) => r.id === 'r-master')).toEqual(expectedMaster);
+    expect(first.state.timeline).toEqual(expectedTimeline);
+    expect(first.state.house.community).toBe('示例私密小区名');
+
+    // 幂等性
+    expect(applyLatestLayoutDecisions(first.state).changed).toBe(false);
+  });
 });
 
-describe('交互式 3D 户型模型数据与 1 主图 + 2×2 意向效果图画廊', () => {
-  it('3D 空间几何严格对齐西侧独立玄关、阳台三段+玻璃猫房、主卧方案 B+主卫门、次卧 B 方案 A1 与公卫二分离', () => {
-    expect(FLOORPLAN_3D_VIEWS.map((v) => v.id)).toEqual(['overview', 'great-hall', 'esports', 'study', 'gym', 'master']);
+describe('交互式 3D 户型模型数据、6 个室内人眼机位与 3×2 意向效果图画廊', () => {
+  it('3D 空间几何严格对齐餐厨方案 A、西侧独立玄关、阳台三段+玻璃猫房、主卧方案 B+主卫门、次卧 B 方案 A1 与公卫二分离', () => {
+    expect(FLOORPLAN_3D_VIEWS.map((v) => v.id)).toEqual([
+      'overview',
+      'dining-kitchen',
+      'great-hall',
+      'esports',
+      'study',
+      'gym',
+      'master',
+    ]);
     const byId = Object.fromEntries(FLOORPLAN_3D_ROOMS.map((r) => [r.id, r]));
     // 独立玄关位于中左西墙（卧室 A 下方、卧室 D 上方）
     expect(byId['entry'].cx).toBeLessThan(byId['kitchen'].cx);
@@ -576,9 +673,15 @@ describe('交互式 3D 户型模型数据与 1 主图 + 2×2 意向效果图画�
     expect(byId['entry'].note).toContain('15–18cm');
     expect(byId['entry'].note).toContain('90°');
     expect(byId['entry'].note).toContain('公共消防走廊');
-    // 厨房与公卫 B 直接紧邻排在正北墙
+    // 厨房与公卫 B 直接紧邻排在正北墙，同步方案 A 高低台面、咖啡水吧与居中餐岛一体
     expect(byId['kitchen'].x1).toBeCloseTo(byId['bath'].x0, 2);
     expect(byId['kitchen'].z0).toBeCloseTo(byId['bath'].z0, 2);
+    expect(byId['kitchen'].note).toContain('93–95cm');
+    expect(byId['kitchen'].note).toContain('84–85cm');
+    expect(byId['kitchen'].note).toContain('极窄黑框三联动玻璃移门');
+    expect(byId['kitchen'].note).toContain('咖啡水吧');
+    expect(byId['kitchen'].note).toContain('0.85m×0.85m');
+    expect(byId['kitchen'].note).toContain('1.45m×0.85m');
     expect(byId['bath'].note).toContain('干湿二分离');
     expect(byId['bath'].note).toContain('外置独立悬空洗手台');
     // 上北下南左西右东
@@ -609,26 +712,58 @@ describe('交互式 3D 户型模型数据与 1 主图 + 2×2 意向效果图画�
     expect(byId['master'].note).toContain('全屋分流');
     expect(byId['master'].note).not.toContain('东墙南段');
     expect(byId['master'].note).not.toContain('封闭换季柜');
-    // 3D 场景构建源码不再包含睡眠区东墙换季柜实体或标签
+    // 3D 场景构建源码包含餐厨方案 A 实体、6 机位人眼控制与纯净导出模式，且不再含睡眠区东墙换季柜
     const engineSrc = mountFloorPlan3D.toString();
     expect(engineSrc).not.toContain('东墙南段封闭换季柜');
     expect(engineSrc).not.toContain('东墙南段换季柜');
     expect(engineSrc).not.toContain('封闭换季柜（北扇）');
     expect(engineSrc).toContain('梳妆台上方通顶吊柜');
     expect(engineSrc).toContain('睡眠区零衣柜 · 东墙留白约 1.60m');
+    expect(engineSrc).toContain('高低台厨房（93–95 / 84–85cm）');
+    expect(engineSrc).toContain('西墙咖啡水吧柜');
+    expect(engineSrc).toContain('居中餐岛一体');
+    expect(engineSrc).toContain('极窄黑框三联动玻璃移门');
+    expect(engineSrc).toContain('setInteriorCamera');
+    expect(engineSrc).toContain('setCleanExportMode');
+    expect(engineSrc).toContain('setShowPins');
   });
 
-  it('意向效果图画廊为 1 主视觉横幅 + 2×2 四大空间共 5 张，主卧同步方案 B 且无空白占位卡', () => {
-    expect(CONCEPT_RENDERS).toHaveLength(5);
-    expect(CONCEPT_RENDERS[0].featured).toBe(true);
-    expect(CONCEPT_RENDERS.slice(1).every((r) => r.featured === false)).toBe(true);
+  it('6 个室内人眼机位（cam-01 ~ cam-06）与 3×2 意向效果图画廊 1:1 同源对齐，参数合理', () => {
+    expect(INTERIOR_CAMERA_VIEWS).toHaveLength(6);
+    expect(CONCEPT_RENDERS).toHaveLength(6);
+    expect(INTERIOR_CAMERA_VIEWS.map((c) => c.id)).toEqual([
+      'cam-01',
+      'cam-02',
+      'cam-03',
+      'cam-04',
+      'cam-05',
+      'cam-06',
+    ]);
     expect(CONCEPT_RENDERS.map((r) => r.file)).toEqual([
       '01-wide-hall-behind-sofa.webp',
-      '06-balcony-glass-cat-room.webp',
-      '05-master-suite-dressing-vanity.webp',
+      '02-dining-coffee-bar-kitchen.webp',
       '03-study-guest-bedroom.webp',
       '04-power-gym-room.webp',
+      '05-master-suite-dressing-vanity.webp',
+      '06-balcony-glass-cat-room.webp',
     ]);
+    expect(CONCEPT_RENDERS.every((r) => r.featured === false)).toBe(true);
+    for (let i = 0; i < 6; i++) {
+      const cam = INTERIOR_CAMERA_VIEWS[i];
+      const rnd = CONCEPT_RENDERS[i];
+      expect(cam.renderFile).toBe(rnd.file);
+      expect(cam.id).toBe(rnd.cameraId);
+      expect(cam.code).toBe(rnd.cameraCode);
+      expect(cam.cameraPos[1]).toBeGreaterThanOrEqual(1.40);
+      expect(cam.cameraPos[1]).toBeLessThanOrEqual(1.60);
+      expect(cam.fov).toBeGreaterThanOrEqual(52);
+      expect(cam.fov).toBeLessThanOrEqual(60);
+    }
+    const diningRender = CONCEPT_RENDERS.find((r) => r.id === 'render-dining-kitchen')!;
+    expect(diningRender.title).toContain('方案 A');
+    expect(diningRender.caption).toContain('咖啡水吧');
+    expect(diningRender.caption).toContain('93–95cm');
+    expect(diningRender.caption).toContain('84–85cm');
     const masterRender = CONCEPT_RENDERS.find((r) => r.id === 'render-master-suite')!;
     expect(masterRender.tag).toContain('方案 B');
     expect(masterRender.title).toContain('方案 B');
@@ -641,5 +776,6 @@ describe('交互式 3D 户型模型数据与 1 主图 + 2×2 意向效果图画�
     expect(masterRender.caption).not.toContain('东墙南段');
     expect(CONCEPT_RENDERS_FOOTNOTE).toContain('AI 生成，非最终施工图');
     expect(CONCEPT_RENDERS_FOOTNOTE).toContain('现场激光复尺');
+    expect(CONCEPT_RENDERS_FOOTNOTE).toContain('机位 01–06');
   });
 });
