@@ -37,6 +37,15 @@ export function toPublicFileView(file: FileEntry, available: AvailabilityCheck):
 
 function copyRoom(r: Room): Room {
   const out: Room = { id: r.id, name: r.name, where: r.where, summary: r.summary, points: [...r.points] };
+  if (r.plans !== undefined) {
+    out.plans = r.plans.map((p) => ({
+      id: p.id,
+      label: p.label,
+      ...(p.tag !== undefined ? { tag: p.tag } : {}),
+      ...(p.summary !== undefined ? { summary: p.summary } : {}),
+      points: [...p.points],
+    }));
+  }
   if (r.area !== undefined) out.area = r.area;
   if (r.avoid !== undefined) out.avoid = [...r.avoid];
   if (r.mapBoxes !== undefined) out.mapBoxes = r.mapBoxes.map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h }));

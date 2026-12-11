@@ -89,9 +89,48 @@ describe('最新拍板口径、小红书收藏共识与攻略避坑一致性', (
     expect(roomD.points.join(' ')).toContain('默认完全敞开');
 
     const roomB = seed.rooms.find((r) => r.id === 'r-bedroom-b')!;
-    const roomBAll = [roomB.where, roomB.summary, ...roomB.points, ...(roomB.avoid ?? [])].join(' ');
+    const roomBPlansText = (roomB.plans ?? []).flatMap((p) => [p.label, p.tag ?? '', p.summary ?? '', ...p.points]).join(' ');
+    const roomBAll = [roomB.name, roomB.where, roomB.summary, roomBPlansText, ...roomB.points, ...(roomB.avoid ?? []), roomB.pendingNote ?? ''].join(' ');
     expect(roomB.area).toBe('10.7㎡');
-    for (const must of ['方案 A1', '0.85m', '1.5m', '18cm', '1.45m', '0.90m+', '0.95m', '水渍渗漏']) {
+    expect(roomB.plans).toHaveLength(2);
+    expect(roomB.plans![0].id).toBe('plan-a1');
+    expect(roomB.plans![1].id).toBe('plan-b2');
+    expect(roomB.pending).toBe(true);
+    for (const must of [
+      '方案 A1',
+      '0.85m',
+      '1.5m',
+      '18cm',
+      '1.45m',
+      '0.90m+',
+      '0.95m',
+      '方案 B2',
+      '100% 灵活可逆',
+      '1.6–1.8m',
+      '柔光白纱帘',
+      '1.4–1.5m',
+      '25–30cm',
+      '0.6–0.7m',
+      '折叠沙发床',
+      '2m+',
+      '30 秒展平',
+      '落位 A',
+      '3.13m',
+      '90–100 寸',
+      '透明门迷你冰吧',
+      '落位 B',
+      '暗藏电动投影幕布',
+      '双联五孔',
+      '双超六类网口',
+      '桌下理线槽',
+      '独立常电五孔',
+      '35cm',
+      '路由器外露',
+      '水渍渗漏',
+      '双核并行',
+      '1.0–1.1m',
+      '3.68m',
+    ]) {
       expect(roomBAll, `roomB: ${must}`).toContain(must);
     }
 
@@ -202,6 +241,9 @@ describe('最新拍板口径、小红书收藏共识与攻略避坑一致性', (
       '预埋玻璃槽',
       '紧贴沙发靠背平行放置',
       '方案 A1',
+      '方案 B2',
+      '折叠沙发床',
+      '迷你冰吧',
       '力量健身房',
       '跑步机',
       '63.0㎡',
@@ -211,7 +253,7 @@ describe('最新拍板口径、小红书收藏共识与攻略避坑一致性', (
     ]) {
       expect(md, `md: ${must}`).toContain(must);
     }
-    for (const must of ['方案 B', '次净衣挂区', '轻量柔性隔断', '高脚架空床', '不让猫进', '玻璃猫房', '紧贴沙发靠背平行放置', '方案 A1', '力量健身房', '跑步机', '63.0㎡']) {
+    for (const must of ['方案 B', '次净衣挂区', '轻量柔性隔断', '高脚架空床', '不让猫进', '玻璃猫房', '紧贴沙发靠背平行放置', '方案 A1', '方案 B2', '折叠沙发床', '力量健身房', '跑步机', '63.0㎡']) {
       expect(brief, `brief: ${must}`).toContain(must);
     }
   });
@@ -307,6 +349,8 @@ describe('线上已有 hub-state.json 幂等平滑升级', () => {
 
     const roomB = upgraded.rooms.find((r) => r.id === 'r-b')!;
     expect(roomB.summary).toContain('方案 A1');
+    expect(roomB.summary).toContain('方案 B2');
+    expect(roomB.plans).toHaveLength(2);
     expect(roomB.points.join(' ')).toContain('水渍渗漏');
 
     const living = upgraded.rooms.find((r) => r.id === 'r-living')!;
@@ -650,6 +694,135 @@ describe('线上已有 hub-state.json 幂等平滑升级', () => {
 
     // 幂等性
     expect(applyLatestLayoutDecisions(first.state).changed).toBe(false);
+  });
+
+  it('已含主卧方案 B 零衣柜、餐厨方案 A、独立阳台、第六章 timeline 与自定义编辑的线上最新态无损补入卧室 B 方案 B2 并列对比且完全幂等', () => {
+    const online = createSeedState();
+    online.house = {
+      ...online.house,
+      name: '示例最新线上站',
+      community: '示例私密小区名',
+      unit: '示例 6 栋 1102',
+      parking: 'B2-302',
+    };
+    online.housePrivate = { price: '315 万', contract: 'HT-2026-018', propertyFee: '3.2 元/平', notes: '私有备注完整保留' };
+    online.privateMemo = '仅家人可见最新备忘';
+    online.shares = [{ id: 'sh-b2', token: 'tok-b2-keep', note: '设计师只读链接', active: true, createdAt: online.updatedAt, lastUsedAt: null }];
+    online.drive = { contextFileId: 'drv-b2-keep', lastSyncAt: online.updatedAt, lastError: null };
+    online.files = Array.from({ length: 9 }, (_, i) => ({
+      id: `up-b2-att-${i + 1}`,
+      category: i < 2 ? '02-户型与复尺' : '03-现场与验房实拍',
+      name: `现场附件-${i + 1}.svg`,
+      note: `保留附件 ${i + 1}`,
+      mime: 'image/svg+xml',
+      size: 2048 + i,
+      visibility: 'public' as const,
+      storage: 'local' as const,
+      key: `uploads/b2-att-${i + 1}.svg`,
+      source: 'upload' as const,
+      createdAt: online.updatedAt,
+      updatedAt: online.updatedAt,
+    }));
+
+    // 第六章 timeline 用户编辑态
+    online.timeline!.constructionStartDate = '2026-09-22';
+    online.timeline!.phases[0].checklist[0].done = true;
+    online.timeline!.phases[1].note = '用户自定义复尺备注：重点测北次卧东窗窗帘盒与南墙净宽';
+    const expectedTimeline = structuredClone(online.timeline);
+
+    // 独立阳台行
+    online.rooms.push({
+      id: 'r-balcony',
+      name: '封后南阳台（三段式 · 纳入 63.0㎡ 大横厅）',
+      area: '11.6㎡',
+      where: '南向双开间 · 6.68m × 1.65m（西端家政 / 中偏西跑步机 / 东端玻璃猫房）',
+      summary: '确认封南阳台（11.6㎡）纳入 63.0㎡ 大横厅，按三段式落位。',
+      points: ['一体式封闭暖白防晒家政区', '3.4m–3.8m 跑步机', '玻璃猫房与预埋玻璃槽'],
+      avoid: ['洗衣污水误接纯雨水管'],
+    });
+
+    // 用户在其他生活维度做的自定义备注（应原样保留）
+    online.livingHabits!.find((h) => h.id === 'hab-smart')!.items.push('用户自定义智能备注：玄关网关留双电源');
+
+    // 将卧室 B 回退到旧版“仅方案 A1”（无 plans、无 B2），并将 livingHabits 卧室 B 条目回退为旧版 A1
+    const roomBIdx = online.rooms.findIndex((r) => r.id === 'r-bedroom-b');
+    online.rooms[roomBIdx] = {
+      id: 'r-bedroom-b',
+      name: '右上角 · 卧室 B（次卧 + 办公桌）',
+      area: '10.7㎡',
+      where: '右上角（东北边套）· 3.13m × 3.41m · 双面采光 · 方案 A1 对角错位',
+      summary: '采用实算方案 A1（零撞门、零堵窗、零椅子卡死）：西南角设约 0.85m 内开房门，东南角南北向放 1.5m×2.0m 窄框床。',
+      points: [
+        '西南角约 0.85m 内开房门，东南角 1.5m×2.0m 窄框床（东侧留 18cm 窗帘位），西北角 1.45m×0.65m 办公桌（留 0.90m+ 椅撤空间），门后 0.95m 轻衣柜。',
+        '验房整改前置提醒：动工前复检并整改北窗下方内墙水渍渗漏问题。',
+      ],
+      avoid: ['未整改北窗下方水渍渗漏'],
+      mapBoxes: [{ x: 70.5, y: 8.5, w: 23.5, h: 31.5 }],
+    };
+    const workHabit = online.livingHabits!.find((h) => h.id === 'hab-work')!;
+    workHabit.items[1] = '右上角卧室 B 采用方案 A1 对角错位布局：西北角贴西墙摆 1.45m×0.65m 深胡桃木办公桌';
+    const sleepHabit = online.livingHabits!.find((h) => h.id === 'hab-sleep')!;
+    sleepHabit.items[2] = '右上角卧室 B（10.7㎡）东南角南北向放 1.5m×2.0m 窄框床（东侧留 18cm 窗帘位）+ 西南门后约 0.95m 轻衣柜';
+
+    const otherRoomsBefore = structuredClone(online.rooms.filter((r) => r.id !== 'r-bedroom-b'));
+
+    const first = applyLatestLayoutDecisions(online);
+    expect(first.changed).toBe(true);
+
+    // 卧室 B 精准升级为 A1 + B2 并列对比，保留原红框坐标
+    const upgradedB = first.state.rooms.find((r) => r.id === 'r-bedroom-b')!;
+    expect(upgradedB.mapBoxes).toEqual([{ x: 70.5, y: 8.5, w: 23.5, h: 31.5 }]);
+    expect(upgradedB.plans).toHaveLength(2);
+    const bAll = [
+      upgradedB.name,
+      upgradedB.summary,
+      ...upgradedB.plans!.flatMap((p) => [p.label, p.tag ?? '', p.summary ?? '', ...p.points]),
+      ...upgradedB.points,
+      ...(upgradedB.avoid ?? []),
+      upgradedB.pendingNote ?? '',
+    ].join(' ');
+    for (const must of [
+      '方案 A1',
+      '方案 B2',
+      '1.6–1.8m',
+      '1.4–1.5m',
+      '25–30cm',
+      '0.6–0.7m',
+      '折叠沙发床',
+      '透明门迷你冰吧',
+      '暗藏电动投影幕布',
+      '双超六类网口',
+      '独立常电五孔',
+      '35cm',
+      '水渍渗漏',
+      '双核并行',
+      '1.0–1.1m',
+    ]) {
+      expect(bAll, `migrated roomB: ${must}`).toContain(must);
+    }
+
+    // livingHabits 精准同步卧室 B 且保留用户自定义智能备注
+    expect(first.state.livingHabits!.find((h) => h.id === 'hab-work')!.items[1]).toContain('方案 B2');
+    expect(first.state.livingHabits!.find((h) => h.id === 'hab-sleep')!.items[2]).toContain('折叠沙发床');
+    expect(first.state.livingHabits!.find((h) => h.id === 'hab-smart')!.items).toContain('用户自定义智能备注：玄关网关留双电源');
+
+    // 第六章 timeline、主卧方案 B 零衣柜、餐厨方案 A、阳台、其余空间、私有字段与 9 条附件 100% 原样保留
+    expect(first.state.timeline).toEqual(expectedTimeline);
+    expect(first.state.rooms.filter((r) => r.id !== 'r-bedroom-b')).toEqual(otherRoomsBefore);
+    expect(first.state.house.community).toBe('示例私密小区名');
+    expect(first.state.house.unit).toBe('示例 6 栋 1102');
+    expect(first.state.housePrivate).toEqual(online.housePrivate);
+    expect(first.state.privateMemo).toBe('仅家人可见最新备忘');
+    expect(first.state.shares).toEqual(online.shares);
+    expect(first.state.drive).toEqual(online.drive);
+    expect(first.state.files).toHaveLength(9);
+
+    // 多次运行完全幂等
+    const second = applyLatestLayoutDecisions(first.state);
+    expect(second.changed).toBe(false);
+    expect(second.state).toEqual(first.state);
+    const third = applyLatestLayoutDecisions(second.state);
+    expect(third.changed).toBe(false);
   });
 });
 

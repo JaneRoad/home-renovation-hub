@@ -134,12 +134,22 @@ export interface RoomMapBox {
   h: number;
 }
 
+export interface RoomPlanOption {
+  id: string;
+  label: string;
+  tag?: string;
+  summary?: string;
+  points: string[];
+}
+
 export interface Room {
   id: string;
   name: string;
   where: string;
   summary: string;
   points: string[];
+  /** 并列收录的多方案对比（如方案 A1 默认 vs 方案 B2 备选，复尺后二选一） */
+  plans?: RoomPlanOption[];
   area?: string;
   /** 不希望发生的情况（避坑清单） */
   avoid?: string[];

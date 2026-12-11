@@ -73,6 +73,10 @@ describe('一页六章连续文档结构', () => {
       '室内人眼机位（6 个）',
       '按套内实测尺寸比例建模示意，非最终施工图',
       '各空间功能与避坑对照表',
+      'data-room-plans',
+      '方案 A1 · 固定 1.5m 齐边床 + 侧光办公桌',
+      '方案 B2 · L 型双升降桌 + 折叠沙发床 + 投影冰吧',
+      '水电预留、验房前置与全屋联动',
       '重点规避（装修避坑清单）',
       '重点规避（装修避坑项）',
       '避坑',
@@ -106,6 +110,8 @@ describe('一页六章连续文档结构', () => {
     expect(out).toContain('偏好勾选芯片（直接点击切换）');
     expect(out).toContain('分项预算明细');
     expect(out).toContain('添加常驻成员');
+    expect(out).toContain('data-room-plans-editor');
+    expect(out).toContain('并列方案对比');
     expect(out).toContain('加一个空间');
   });
 

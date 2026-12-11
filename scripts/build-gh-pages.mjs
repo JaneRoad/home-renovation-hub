@@ -271,6 +271,14 @@ export function buildPayload(state, dataDir, opts = {}) {
     systems: arr(state.systems).map((s) => ({ id: str(s.id), label: str(s.label), included: !!s.included, note: str(s.note) })),
     rooms: arr(state.rooms).map((r) => {
       const out = { id: str(r.id), name: str(r.name), where: str(r.where), summary: str(r.summary), points: arr(r.points).map(str) };
+      if (Array.isArray(r.plans)) {
+        out.plans = r.plans.map((p) => {
+          const item = { id: str(p.id), label: str(p.label), points: arr(p.points).map(str) };
+          if (p.tag !== undefined) item.tag = str(p.tag);
+          if (p.summary !== undefined) item.summary = str(p.summary);
+          return item;
+        });
+      }
       if (r.area !== undefined) out.area = str(r.area);
       if (Array.isArray(r.avoid)) out.avoid = r.avoid.map(str);
       if (Array.isArray(r.mapBoxes)) {
@@ -504,11 +512,23 @@ ul.pts li::before{content:"";position:absolute;left:2px;top:.68em;width:4px;heig
 .room-map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .room-tag{display:inline-block;padding:1px 6px;border-radius:5px;border:1px solid var(--sand);background:#fff;font-size:11px;color:var(--walnut);font-weight:500}
 .pending-box{margin-top:10px;padding:8px 10px;border:1px dashed var(--stone);border-radius:8px;background:var(--paper);font-size:12px;color:var(--mute)}
-.avoid-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px;margin-bottom:9px;border-bottom:1px solid var(--avoid-border);font-size:12px;font-weight:600;color:var(--avoid-ink)}
+.plan-stack{margin-top:10px;display:flex;flex-direction:column;gap:9px}
+.plan-card{border:1px solid var(--sand);border-radius:8px;padding:10px 11px;background:var(--tint-warm)}
+.plan-card.is-def{border-color:rgba(110,83,62,.32);background:var(--linen)}
+.plan-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--sand)}
+.plan-head b{font-size:12.5px;color:var(--ink)}
+.plan-badge{display:inline-block;padding:1px 6px;border-radius:4px;font-size:10.5px;font-weight:500;border:1px solid rgba(110,83,62,.35);background:#fff;color:var(--walnut)}
+.plan-card.is-def .plan-badge{border-color:var(--walnut);background:var(--walnut);color:var(--paper)}
+.plan-sum{margin:0 0 6px;font-size:12.5px;line-height:1.6;color:var(--soft)}
+.plan-shared-head{margin-top:10px;padding-top:9px;border-top:1px solid var(--sand);margin-bottom:5px;font-size:12px;font-weight:600;color:var(--walnut-deep)}
+.plan-pills{margin-top:5px;display:flex;flex-wrap:wrap;gap:5px}
+.plan-pill{display:inline-block;padding:1px 6px;border-radius:4px;border:1px solid var(--sand);background:var(--paper);font-size:11px;color:var(--soft)}
+.plan-pill.is-def{border-color:rgba(110,83,62,.28);background:var(--walnut-wash);color:var(--walnut-deep);font-weight:500}
+.avoid-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px;margin-bottom:9px;border-bottom:1px solid var(--avoid-bd);font-size:12px;font-weight:600;color:var(--avoid-ink)}
 .avoid-head small{font-size:10.5px;font-weight:400;opacity:.72}
 .avoid-list{margin:0;padding:0;list-style:none}
 .avoid-list li{display:flex;align-items:flex-start;gap:7px;margin:6px 0;font-size:13px;line-height:1.6;color:var(--avoid-ink)}
-.avoid-badge{flex:0 0 auto;margin-top:2px;padding:1px 5px;border-radius:4px;border:1px solid var(--avoid-border);background:#fff;font-size:10.5px;font-weight:600;line-height:1.25;color:var(--avoid-ink)}
+.avoid-badge{flex:0 0 auto;margin-top:2px;padding:1px 5px;border-radius:4px;border:1px solid var(--avoid-bd);background:#fff;font-size:10.5px;font-weight:600;line-height:1.25;color:var(--avoid-ink)}
 .gallery{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
 .thumb{position:relative;border:1px solid var(--sand);border-radius:10px;overflow:hidden;background:var(--linen);aspect-ratio:4/3;padding:0;cursor:zoom-in}
 .thumb img{width:100%;height:100%;object-fit:cover}
@@ -967,6 +987,10 @@ function clientApp() {
       out.push(''); out.push('各个房间：');
       d.rooms.forEach(function (r) {
         out.push('· ' + r.name + (filled(r.area) ? '（' + r.area + '）' : '') + (filled(r.summary) ? '：' + line(r.summary) : ''));
+        (r.plans || []).forEach(function (pl) {
+          out.push('  * ' + line(pl.label) + (filled(pl.tag) ? '（' + line(pl.tag) + '）' : '') + (filled(pl.summary) ? '：' + line(pl.summary) : ''));
+          (pl.points || []).filter(filled).forEach(function (p) { out.push('    - ' + line(p)); });
+        });
         (r.points || []).filter(filled).forEach(function (p) { out.push('  - ' + line(p)); });
         if (r.avoid && r.avoid.length) out.push('  - 避坑：' + r.avoid.map(line).join('；'));
       });
@@ -1406,16 +1430,23 @@ function clientApp() {
       h('table', { class: 'doc-table' },
         h('thead', null, h('tr', null, h('th', { text: '空间', style: 'width:180px' }), h('th', { text: '位置与面积', style: 'width:200px' }), h('th', { text: '核心定位' }))),
         h('tbody', null, d.rooms.map(function (r) {
+          var hasPlans = Array.isArray(r.plans) && r.plans.length > 0;
           return h('tr', null,
             h('td', null, h('b', { text: r.name }), filled(r.area) ? h('span', { class: 'room-tag', style: 'margin-left:6px', text: r.area }) : null),
             h('td', { text: r.where || '—' }),
-            h('td', { text: r.summary || '—' }));
+            h('td', null,
+              h('div', { text: r.summary || '—' }),
+              hasPlans ? h('div', { class: 'plan-pills' }, r.plans.map(function (pl, pi) {
+                var isDef = pi === 0 || (pl.tag || '').indexOf('默认') !== -1;
+                return h('span', { class: 'plan-pill' + (isDef ? ' is-def' : ''), text: pl.label + (filled(pl.tag) ? ' · ' + pl.tag : '') });
+              })) : null));
         }))));
 
     var roomsTbl = h('div', { class: 'room-tbl' },
       h('div', { class: 'room-head' }, h('div', { text: '空间位置（原朝向定位）' }), h('div', { text: '希望解决的具体问题' }), h('div', { text: '重点规避（装修避坑清单）' })),
       d.rooms.map(function (r) {
-        return h('article', { class: 'room-row' },
+        var hasPlans = Array.isArray(r.plans) && r.plans.length > 0;
+        return h('article', { class: 'room-row', id: 'room-' + r.id },
           h('div', { class: 'room-c1' },
             h('div', { style: 'display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:8px' },
               h('b', { style: 'font-size:14px', text: r.name }),
@@ -1424,6 +1455,16 @@ function clientApp() {
             filled(r.where) ? h('div', { style: 'margin-top:6px;font-size:11.5px;color:var(--mute)', text: r.where }) : null),
           h('div', { class: 'room-c2' },
             filled(r.summary) ? h('div', { style: 'font-weight:500;margin-bottom:6px;color:var(--ink)', text: r.summary }) : null,
+            hasPlans ? h('div', { class: 'plan-stack' }, r.plans.map(function (pl, pi) {
+              var isDef = pi === 0 || (pl.tag || '').indexOf('默认') !== -1;
+              return h('div', { class: 'plan-card' + (isDef ? ' is-def' : '') },
+                h('div', { class: 'plan-head' },
+                  h('b', { text: pl.label }),
+                  filled(pl.tag) ? h('span', { class: 'plan-badge', text: pl.tag }) : null),
+                filled(pl.summary) ? h('p', { class: 'plan-sum', text: pl.summary }) : null,
+                pts(pl.points));
+            })) : null,
+            hasPlans && Array.isArray(r.points) && r.points.length ? h('div', { class: 'plan-shared-head', text: '水电预留、验房前置与全屋联动' }) : null,
             pts(r.points),
             r.pending ? h('div', { class: 'pending-box', text: '待确认：' + (r.pendingNote || '待与设计师当面沟通 / 现场复尺后确认。') }) : null),
           h('div', { class: 'room-c3' },

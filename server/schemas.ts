@@ -23,6 +23,16 @@ const mapBoxSchema = z
   })
   .strict();
 
+const roomPlanSchema = z
+  .object({
+    id,
+    label: s(120),
+    tag: s(60).optional(),
+    summary: s(600).optional(),
+    points: z.array(s(600)).max(20),
+  })
+  .strict();
+
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 const timelineChecklistItemSchema = z
@@ -147,7 +157,8 @@ export const sectionSchemas = {
           name: s(80),
           where: s(160),
           summary: s(1000),
-          points: z.array(s(500)).max(30),
+          points: z.array(s(600)).max(30),
+          plans: z.array(roomPlanSchema).max(6).optional(),
           area: s(60).optional(),
           avoid: z.array(s(500)).max(30).optional(),
           mapBoxes: z.array(mapBoxSchema).max(6).optional(),

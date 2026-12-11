@@ -134,11 +134,28 @@ export function buildContextMarkdown(state: HubState, opts: ContextOptions): str
       out.push(line(r.summary));
       out.push('');
     }
+    if (r.plans?.length) {
+      for (const plan of r.plans) {
+        out.push(`#### ${line(plan.label)}${plan.tag ? `（${line(plan.tag)}）` : ''}`);
+        out.push('');
+        if (plan.summary) {
+          out.push(line(plan.summary));
+          out.push('');
+        }
+        for (const p of plan.points) out.push(`- ${line(p)}`);
+        out.push('');
+      }
+    }
     if (r.pending && r.pendingNote) {
       out.push(`> ${line(r.pendingNote)}`);
       out.push('');
     }
-    for (const p of r.points) out.push(`- ${line(p)}`);
+    if (r.points.length) {
+      if (r.plans?.length) {
+        out.push('共用水电、验房与全屋联动要点：');
+      }
+      for (const p of r.points) out.push(`- ${line(p)}`);
+    }
     if (r.avoid?.length) {
       out.push('');
       out.push('重点规避（装修避坑项）：');
@@ -276,6 +293,12 @@ export function buildBriefText(view: BriefView, shareUrl?: string): string {
   out.push('各个房间：');
   for (const r of view.rooms) {
     out.push(`· ${r.name}${r.area ? `（${r.area}）` : ''}：${line(r.summary)}`);
+    if (r.plans?.length) {
+      for (const plan of r.plans) {
+        out.push(`  * ${line(plan.label)}${plan.tag ? `（${line(plan.tag)}）` : ''}${plan.summary ? `：${line(plan.summary)}` : ''}`);
+        for (const p of plan.points) out.push(`    - ${line(p)}`);
+      }
+    }
     for (const p of r.points) out.push(`  - ${line(p)}`);
     if (r.avoid?.length) out.push(`  - 避坑：${r.avoid.map(line).join('；')}`);
     if (r.pending && r.pendingNote) out.push(`  - 说明：${line(r.pendingNote)}`);

@@ -1,4 +1,4 @@
-import type { LivingHabit, PublicFileView, Room, RoomMapBox } from '../../shared/types';
+import type { LivingHabit, PublicFileView, Room, RoomMapBox, RoomPlanOption } from '../../shared/types';
 import { pickMapPlan } from '../../shared/media';
 import { FloorPlanHighlight } from '../components/FloorPlanHighlight';
 import { Icon, LinesField, TextField, Toggle } from '../components/ui';
@@ -18,7 +18,7 @@ export const DEFAULT_HABITS: LivingHabit[] = [
     category: '办公与电竞',
     items: [
       '左下角卧室 D 完全敞开融入 63.0㎡ 大横厅：2.2m–2.6m 超长深胡桃木电竞桌紧贴沙发靠背平行放置，配隐藏理线与双路有线网口，西墙做整面 3.68m 暖白+深胡桃木通顶收纳展示柜',
-      '右上角卧室 B 采用方案 A1 对角错位布局：西北角贴西墙摆 1.45m×0.65m 深胡桃木办公桌（东侧留足 0.90m+ 座椅后撤空间），关门独立静音办公、备课与视频会议',
+      '右上角卧室 B 当前默认方案 A1 对角错位布局（西北角贴西墙摆 1.45m×0.65m 深胡桃木办公桌、面朝西实墙享双面自然侧光、东侧留足 0.90m+ 座椅后撤空间），同时并列收录备选方案 B2（西北角 L 型双电动升降桌：北窗主桌 1.6–1.8m + 西墙副桌 1.4–1.5m + 东北窄高展示柜，可与大横厅电竞区双核并行或承接重度多屏主机外设），待拿钥匙复尺二选一',
     ],
   },
   {
@@ -43,7 +43,7 @@ export const DEFAULT_HABITS: LivingHabit[] = [
     items: [
       '主卧（19.2㎡，保留东南 L 型飘窗基准）采用「适我化」方案 B：北段 1.90–1.95m 做 L 型单排更衣+梳妆零打扰闭环（东北 1.75m 每日衣柜通顶配 55cm 顶柜、内嵌次净衣挂区与抽拉脏衣篮，复尺核验主卫门西移 20–30cm 可拉长至约 2.0m；东墙北段 1.05m×0.48m 悬空梳妆台配 CRI≥95 补光镜与上方到顶吊柜），交界设轻量柔性隔断与四路照明；南侧纯睡眠区彻底零衣柜，摆 1.8m×2.0m 无厚床头高脚架空床（西墙 5–7cm 真隔音半墙、床尾留白约 1.60m 且 100% 可逆），换季由玄关/次卧 B/卧室 D 西墙大柜全屋二级分流，主卧不让猫进',
       '主卫（7.0㎡）明确配置 1.6m–1.8m 双台盆供两人同时使用；公卫 B（4.7㎡）参考 139 户型做干湿二分离（洗手台外置面向过道）',
-      '右上角卧室 B（10.7㎡）东南角南北向放 1.5m×2.0m 窄框床（东侧留 18cm 窗帘位）+ 西南门后约 0.95m 轻衣柜，兼顾留宿与远期居住弹性',
+      '右上角卧室 B（10.7㎡）默认方案 A1 放东南角 1.5m×2.0m 窄框床（靠南墙、东侧留 18cm 窗帘位）+ 西南门后约 0.95m 轻衣柜；备选方案 B2 以 1.5m 折叠沙发床（30 秒展平）+ 90–100 寸投影墙与迷你冰吧替代固定大床，全屋 100% 可逆并同步拍板换季衣物分流',
     ],
   },
   {
@@ -159,6 +159,23 @@ export function RoomPositioningSummary({ rooms }: { rooms: Room[] }) {
               <td className="text-[13px] text-ink-mute tabular-nums">{r.where || '—'}</td>
               <td>
                 <span>{r.summary || '—'}</span>
+                {r.plans && r.plans.length > 0 && (
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {r.plans.map((p, idx) => (
+                      <span
+                        key={p.id}
+                        className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium ${
+                          idx === 0 || (p.tag ?? '').includes('默认')
+                            ? 'bg-walnut/10 text-walnut-deep border border-walnut/25'
+                            : 'bg-paper text-ink-soft border border-sand'
+                        }`}
+                      >
+                        <span>{p.label}</span>
+                        {p.tag && <span className="text-[10px] opacity-80">· {p.tag}</span>}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 {r.pending && (
                   <span className="ml-2 inline-block rounded border border-dashed border-stone-400/70 bg-paper px-1.5 py-0.5 text-[11px] text-ink-mute">
                     细节待沟通确认
@@ -193,23 +210,120 @@ export function RoomList({
       const boxes = rooms[ri].mapBoxes ?? [];
       set(ri, { mapBoxes: boxes.map((b, j) => (j === bi ? { ...b, ...patch } : b)) });
     };
+    const setPlan = (ri: number, pi: number, patch: Partial<RoomPlanOption>) => {
+      const plans = rooms[ri].plans ?? [];
+      set(ri, { plans: plans.map((p, j) => (j === pi ? { ...p, ...patch } : p)) });
+    };
+    const addPlan = (ri: number) => {
+      const plans = rooms[ri].plans ?? [];
+      set(ri, {
+        plans: [
+          ...plans,
+          { id: uid('plan'), label: `备选方案 ${plans.length + 1}`, tag: '复尺备选', summary: '', points: [] },
+        ],
+      });
+    };
+    const removePlan = (ri: number, pi: number) => {
+      const next = (rooms[ri].plans ?? []).filter((_, j) => j !== pi);
+      set(ri, { plans: next.length > 0 ? next : undefined });
+    };
 
     return (
       <div className="space-y-4">
         {rooms.map((r, i) => (
-          <div key={r.id} className="card space-y-3 p-4">
+          <div key={r.id} id={`room-${r.id}`} className="card scroll-mt-20 space-y-3 p-4">
             <div className="grid gap-3 sm:grid-cols-[1.2fr_120px_1.2fr]">
               <TextField label="空间名称" value={r.name} onChange={(name) => set(i, { name })} />
               <TextField label="面积标签" value={r.area ?? ''} placeholder="如 10.7㎡" onChange={(area) => set(i, { area: area || undefined })} />
               <TextField label="位置与尺寸" value={r.where} onChange={(where) => set(i, { where })} />
             </div>
             <TextField label="定位与现状概述" multiline rows={2} value={r.summary} onChange={(summary) => set(i, { summary })} />
+
+            {/* 并列方案对比编辑区（如方案 A1 默认 vs 方案 B2 备选） */}
+            {r.plans && r.plans.length > 0 && (
+              <div className="space-y-3 rounded-lg border border-sand bg-paper/75 p-3" data-room-plans-editor>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sand/80 pb-2">
+                  <span className="text-[12.5px] font-semibold text-walnut-deep">
+                    并列方案对比（{r.plans.length} 套预案，复尺后择一）
+                  </span>
+                  <button type="button" className="btn py-1 text-xs" onClick={() => addPlan(i)}>
+                    <Icon name="plus" className="h-3 w-3" /> 添加对比方案
+                  </button>
+                </div>
+                <div className="grid gap-3 lg:grid-cols-2">
+                  {r.plans.map((plan, pi) => (
+                    <div
+                      key={plan.id}
+                      className={`space-y-2.5 rounded-lg border p-3 ${
+                        pi === 0 || (plan.tag ?? '').includes('默认')
+                          ? 'border-walnut/30 bg-linen/40'
+                          : 'border-sand bg-white'
+                      }`}
+                    >
+                      <div className="grid gap-2 sm:grid-cols-[1fr_156px]">
+                        <TextField
+                          label={`方案 ${pi + 1} 名称`}
+                          value={plan.label}
+                          onChange={(label) => setPlan(i, pi, { label })}
+                        />
+                        <TextField
+                          label="状态标签"
+                          value={plan.tag ?? ''}
+                          placeholder="如 当前默认"
+                          onChange={(tag) => setPlan(i, pi, { tag: tag || undefined })}
+                        />
+                      </div>
+                      <TextField
+                        label="方案定位与可逆性概述"
+                        multiline
+                        rows={2}
+                        value={plan.summary ?? ''}
+                        onChange={(summary) => setPlan(i, pi, { summary: summary || undefined })}
+                      />
+                      <LinesField
+                        label="方案落地细则"
+                        rows={5}
+                        value={plan.points}
+                        onChange={(points) => setPlan(i, pi, { points })}
+                      />
+                      <div className="flex items-center justify-end gap-1 border-t border-sand/60 pt-1.5">
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          onClick={() => set(i, { plans: move(r.plans ?? [], pi, -1) })}
+                          disabled={pi === 0}
+                        >
+                          <Icon name="up" className="h-3 w-3" /> 前移
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          onClick={() => set(i, { plans: move(r.plans ?? [], pi, 1) })}
+                          disabled={pi === (r.plans?.length ?? 0) - 1}
+                        >
+                          <Icon name="down" className="h-3 w-3" /> 后移
+                        </button>
+                        <button type="button" className="btn-danger" onClick={() => removePlan(i, pi)}>
+                          <Icon name="trash" className="h-3 w-3" /> 删除方案
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="grid gap-3 lg:grid-cols-2">
-              <LinesField label="希望解决的具体问题" rows={4} value={r.points} onChange={(points) => set(i, { points })} />
+              <LinesField
+                label={r.plans && r.plans.length > 0 ? '共用水电、验房与全屋联动要点' : '希望解决的具体问题'}
+                rows={r.plans && r.plans.length > 0 ? 5 : 4}
+                value={r.points}
+                onChange={(points) => set(i, { points })}
+              />
               <div className="rounded-lg border border-avoid-border bg-avoid-bg/70 p-3">
                 <LinesField
                   label="重点规避（装修避坑项）"
-                  rows={4}
+                  rows={r.plans && r.plans.length > 0 ? 5 : 4}
                   value={r.avoid ?? []}
                   onChange={(avoid) => set(i, { avoid })}
                 />
@@ -275,16 +389,25 @@ export function RoomList({
               </div>
             </details>
 
-            <div className="flex items-center justify-end gap-1 border-t border-sand/60 pt-2">
-              <button type="button" className="btn-ghost" onClick={() => onChange(move(rooms, i, -1))} disabled={i === 0}>
-                <Icon name="up" className="h-3.5 w-3.5" /> 上移
-              </button>
-              <button type="button" className="btn-ghost" onClick={() => onChange(move(rooms, i, 1))} disabled={i === rooms.length - 1}>
-                <Icon name="down" className="h-3.5 w-3.5" /> 下移
-              </button>
-              <button type="button" className="btn-danger" onClick={() => onChange(rooms.filter((_, j) => j !== i))}>
-                <Icon name="trash" className="h-3.5 w-3.5" /> 删除
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sand/60 pt-2">
+              <div>
+                {(!r.plans || r.plans.length === 0) && (
+                  <button type="button" className="btn-ghost" onClick={() => addPlan(i)}>
+                    <Icon name="plus" className="h-3.5 w-3.5" /> 添加并列备选方案
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-1">
+                <button type="button" className="btn-ghost" onClick={() => onChange(move(rooms, i, -1))} disabled={i === 0}>
+                  <Icon name="up" className="h-3.5 w-3.5" /> 上移
+                </button>
+                <button type="button" className="btn-ghost" onClick={() => onChange(move(rooms, i, 1))} disabled={i === rooms.length - 1}>
+                  <Icon name="down" className="h-3.5 w-3.5" /> 下移
+                </button>
+                <button type="button" className="btn-danger" onClick={() => onChange(rooms.filter((_, j) => j !== i))}>
+                  <Icon name="trash" className="h-3.5 w-3.5" /> 删除
+                </button>
+              </div>
             </div>
           </div>
         ))}
@@ -329,19 +452,73 @@ export function RoomList({
               {r.where && <div className="mt-2 text-[11.5px] leading-snug text-ink-mute tabular-nums">{r.where}</div>}
             </div>
 
-            {/* 中栏：希望解决的具体问题 */}
+            {/* 中栏：希望解决的具体问题（支持并列多方案对比） */}
             <div className="border-b border-sand/80 bg-white p-4 md:border-b-0 md:border-r md:border-sand">
               <div className="mb-1.5 text-[11.5px] font-semibold text-ink-mute md:hidden">希望解决的具体问题</div>
               {r.summary && <p className="text-[13.5px] font-medium leading-relaxed text-ink">{r.summary}</p>}
+              {r.plans && r.plans.length > 0 && (
+                <div className="mt-3 space-y-2.5" data-room-plans>
+                  {r.plans.map((plan, pi) => {
+                    const isDefault = pi === 0 || (plan.tag ?? '').includes('默认');
+                    return (
+                      <div
+                        key={plan.id}
+                        className={`rounded-lg border p-3 ${
+                          isDefault ? 'border-walnut/30 bg-linen/55' : 'border-sand bg-tint-warm/75'
+                        }`}
+                      >
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5 border-b border-sand/80 pb-1.5">
+                          <span className="text-[13px] font-semibold text-ink">{plan.label}</span>
+                          {plan.tag && (
+                            <span
+                              className={`shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-medium leading-tight ${
+                                isDefault
+                                  ? 'bg-walnut text-paper'
+                                  : 'border border-walnut/35 bg-white text-walnut'
+                              }`}
+                            >
+                              {plan.tag}
+                            </span>
+                          )}
+                        </div>
+                        {plan.summary && (
+                          <p className="mb-2 text-[12.5px] leading-relaxed text-ink-soft">{plan.summary}</p>
+                        )}
+                        {plan.points.length > 0 && (
+                          <ul className="space-y-1.5">
+                            {plan.points.map((pt, pk) => (
+                              <li key={pk} className="flex gap-2 text-[13px] leading-relaxed text-ink-soft">
+                                <span
+                                  className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${
+                                    isDefault ? 'bg-walnut' : 'bg-walnut-light'
+                                  }`}
+                                />
+                                <span>{pt}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
               {r.points.length > 0 && (
-                <ul className={`${r.summary ? 'mt-2.5' : ''} space-y-1.5`}>
-                  {r.points.map((p, k) => (
-                    <li key={k} className="flex gap-2 text-[13.5px] leading-relaxed text-ink-soft">
-                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-walnut-light" />
-                      <span>{p}</span>
-                    </li>
-                  ))}
-                </ul>
+                <div className={r.plans && r.plans.length > 0 ? 'mt-3 border-t border-sand/80 pt-2.5' : r.summary ? 'mt-2.5' : ''}>
+                  {r.plans && r.plans.length > 0 && (
+                    <div className="mb-1.5 text-[12px] font-semibold text-walnut-deep">
+                      水电预留、验房前置与全屋联动
+                    </div>
+                  )}
+                  <ul className="space-y-1.5">
+                    {r.points.map((p, k) => (
+                      <li key={k} className="flex gap-2 text-[13.5px] leading-relaxed text-ink-soft">
+                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-walnut-light" />
+                        <span>{p}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
               {r.pending && (
                 <div className="mt-3 rounded-lg border border-dashed border-stone-400/70 bg-paper px-3 py-2 text-[12.5px] leading-relaxed text-ink-mute">

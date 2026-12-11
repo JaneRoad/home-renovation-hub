@@ -3,7 +3,8 @@ import { createDefaultTimeline } from '../shared/timeline.mjs';
 import { LATEST_LIVING_HABITS, LATEST_ROOMS, LATEST_STYLE_BRIEF } from './seed';
 
 function roomText(r: Room): string {
-  return [r.id, r.name, r.area ?? '', r.where, r.summary, ...(r.points ?? []), ...(r.avoid ?? []), r.pendingNote ?? ''].join(' ');
+  const planParts = (r.plans ?? []).flatMap((p) => [p.id, p.label, p.tag ?? '', p.summary ?? '', ...(p.points ?? [])]);
+  return [r.id, r.name, r.area ?? '', r.where, r.summary, ...planParts, ...(r.points ?? []), ...(r.avoid ?? []), r.pendingNote ?? ''].join(' ');
 }
 
 function findTemplate(id: string): Room {
@@ -265,9 +266,22 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
     }
   }
   if (idxB >= 0) {
-    const t = roomText(draft.rooms[idxB]);
-    if (!t.includes('方案 A1') || !t.includes('0.90m+') || !t.includes('水渍渗漏') || !t.includes('18cm')) {
-      draft.rooms[idxB] = applyRoomTemplate(draft.rooms[idxB], 'r-bedroom-b');
+    const roomB = draft.rooms[idxB];
+    const t = roomText(roomB);
+    const hasBothPlans = Array.isArray(roomB.plans) && roomB.plans.length >= 2;
+    if (
+      !hasBothPlans ||
+      !t.includes('方案 A1') ||
+      !t.includes('方案 B2') ||
+      !t.includes('0.90m+') ||
+      !t.includes('18cm') ||
+      !t.includes('折叠沙发床') ||
+      !t.includes('迷你冰吧') ||
+      !t.includes('35cm') ||
+      !t.includes('水渍渗漏') ||
+      !t.includes('1.0–1.1m')
+    ) {
+      draft.rooms[idxB] = applyRoomTemplate(roomB, 'r-bedroom-b');
       changed = true;
     }
   }
@@ -404,6 +418,24 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
     ) {
       draft.livingHabits = structuredClone(LATEST_LIVING_HABITS);
       changed = true;
+    } else if (!habitsText.includes('方案 B2') || !habitsText.includes('折叠沙发床')) {
+      // 其余生活诉求已同步时，仅精准升级卧室 B 相关条目，保留用户对其他维度的自定义编辑
+      const latestWork = LATEST_LIVING_HABITS.find((h) => h.id === 'hab-work')?.items[1];
+      const latestSleep = LATEST_LIVING_HABITS.find((h) => h.id === 'hab-sleep')?.items[2];
+      const workHabit = draft.livingHabits.find((h) => h.id === 'hab-work' || /办公|电竞/.test(h.category));
+      if (workHabit && latestWork && !workHabit.items.some((x) => x.includes('方案 B2'))) {
+        const bIdx = workHabit.items.findIndex((x) => /卧室\s*B/.test(x));
+        if (bIdx >= 0) workHabit.items[bIdx] = latestWork;
+        else workHabit.items.push(latestWork);
+        changed = true;
+      }
+      const sleepHabit = draft.livingHabits.find((h) => h.id === 'hab-sleep' || /主卧|睡眠/.test(h.category));
+      if (sleepHabit && latestSleep && !sleepHabit.items.some((x) => x.includes('折叠沙发床'))) {
+        const bIdx = sleepHabit.items.findIndex((x) => /卧室\s*B/.test(x));
+        if (bIdx >= 0) sleepHabit.items[bIdx] = latestSleep;
+        else sleepHabit.items.push(latestSleep);
+        changed = true;
+      }
     }
   }
 
