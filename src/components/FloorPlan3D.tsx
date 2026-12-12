@@ -805,7 +805,7 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sand/70 bg-white px-4 py-2 text-[11.5px] text-ink-mute">
           <span>{footText}</span>
           <span>
-            含餐厨方案 A（高低台厨房 93–95/84–85cm + 西墙 2.11m 咖啡水吧 + 居中餐岛一体）、阳台三段与猫房、主卧方案 B 零衣柜与 6 个 📷 室内人眼机位对照
+            含餐厨方案 A（高低台厨房 93–95/84–85cm + 西墙 2.11m 咖啡水吧 + 居中餐岛一体）、阳台三段与猫房、主卧方案 B 零衣柜、卧室 B 主方案 B2（L 型双升降桌 + 折叠沙发床 + 通顶换季柜）与 6 个 📷 室内人眼机位对照
           </span>
         </div>
       )}

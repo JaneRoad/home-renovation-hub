@@ -8,7 +8,7 @@
  *
  * 关键空间实测落位：
  *   - 独立玄关：中左侧西墙（卧室 A 下方、卧室 D 上方，宽约 1.49m，进门正对实体墙、右转 90° 入客餐厅）；
- *   - 正北侧：左上角卧室 A（10.4㎡ 无梁平顶力量健身房）+ 中厨（6.8㎡，179cm 人体工学高低台面 93–95 / 84–85cm + 162–165cm 吊柜 + 南口极窄黑框三联动玻璃移门）+ 公卫 B（4.7㎡ 干湿二分离）紧邻排布，右接东北双面采光卧室 B（10.7㎡ 方案 A1 对角错位+西南内开门）；
+ *   - 正北侧：左上角卧室 A（10.4㎡ 无梁平顶力量健身房）+ 中厨（6.8㎡，179cm 人体工学高低台面 93–95 / 84–85cm + 162–165cm 吊柜 + 南口极窄黑框三联动玻璃移门）+ 公卫 B（4.7㎡ 干湿二分离）紧邻排布，右接东北双面采光卧室 B（10.7㎡ 主方案 B2：西北角 L 型双电动升降桌 + 东北窄高书架柜 + 南墙西段通顶换季衣柜 + 东南角 1.5m 折叠沙发床，100% 灵活可逆）；
  *   - 餐厅方案 A：西墙 2.11m 实墙做深胡桃木+暖白咖啡水吧餐边柜（85–86cm 操作台、159cm 顺手高度、4㎡ 专线轨道插座 + 暗埋 PE 净水直饮管），餐厅正中落位 0.85m 紧凑岛台 + 1.45m 深胡桃木餐桌一体（总长 2.30m，四周洄游过道 0.95–1.10m+）；
  *   - 63.0㎡ 南向贯通大横厅（客厅 39.2㎡ + 卧室 D 12.2㎡ + 6.68m 宽封南阳台 11.6㎡）：
  *     东墙嵌入式哑光黑框大电视 + 悬浮低地台；中轴暖灰大沙发朝东；紧贴沙发靠背平行放置 2.4m 深胡桃木双屏电竞桌；
@@ -23,7 +23,7 @@ export const FLOORPLAN_3D_VIEWS = [
   { id: 'dining-kitchen', label: '餐厨咖啡水吧 + 岛台', yaw: 0.34, pitch: 0.62, dist: 8.6, tx: 4.85, tz: 4.15 },
   { id: 'great-hall', label: '63㎡ 大横厅 + 阳台三段/猫房', yaw: -0.24, pitch: 0.56, dist: 11.2, tx: 3.50, tz: 10.35 },
   { id: 'esports', label: '沙发背电竞区 + 西墙柜', yaw: 0.36, pitch: 0.56, dist: 8.8, tx: 1.95, tz: 9.85 },
-  { id: 'study', label: '卧室 B 方案 A1（次卧+办公）', yaw: -0.45, pitch: 0.66, dist: 8.2, tx: 9.95, tz: 3.45 },
+  { id: 'study', label: '卧室 B 书房+折叠床', yaw: -0.42, pitch: 0.72, dist: 7.4, tx: 9.95, tz: 3.45 },
   { id: 'gym', label: '卧室 A 力量健身房', yaw: 0.48, pitch: 0.62, dist: 8.6, tx: 2.65, tz: 1.85 },
   { id: 'master', label: '主卧方案 B + 双台盆主卫', yaw: -0.30, pitch: 0.74, dist: 8.5, tx: 8.62, tz: 8.55 },
 ];
@@ -62,17 +62,17 @@ export const INTERIOR_CAMERA_VIEWS = [
   {
     id: 'cam-03',
     code: '03',
-    label: '机位 03 · 卧室 B A1 次卧与办公桌',
-    shortLabel: '卧室 B 次卧办公',
+    label: '机位 03 · 卧室 B 书房与折叠沙发床',
+    shortLabel: '卧室 B 书房客卧',
     roomId: 'bedroom-b',
     renderId: 'render-study-bedroom',
     renderFile: '03-study-guest-bedroom.webp',
     renderUrl: '/renders/03-study-guest-bedroom.webp',
-    cameraPos: [11.18, 1.48, 2.12],
-    targetPos: [9.22, 0.94, 3.85],
-    pinPos: [11.05, 0.14, 2.22],
-    fov: 58,
-    note: '站在卧室 B 东北采光角朝西南/西看，囊括东南 1.5m 窄框床、靠西墙 1.45m 深胡桃木侧光办公桌、西南内开门与门后 0.95m 轻衣柜。',
+    cameraPos: [9.36, 1.48, 4.38],
+    targetPos: [10.08, 1.00, 2.56],
+    pinPos: [9.22, 0.14, 4.24],
+    fov: 60,
+    note: '站在卧室 B 西南入户门附近偏南朝东北/正北看：完整囊括西北角 L 型双电动升降桌与西墙双层展示隔板、大北窗远景与柔光白纱帘、东北角窄高书架柜，以及右侧东窗与东南角 1.5m 折叠沙发床（身后南墙西段为通顶换季衣柜）。',
   },
   {
     id: 'cam-04',
@@ -150,16 +150,16 @@ export const FLOORPLAN_3D_ROOMS = [
   },
   {
     id: 'bedroom-b',
-    label: '卧室 B · 次卧+办公',
+    label: '卧室 B · 书房+客卧',
     area: '10.7㎡',
-    sub: '双面采光 · 方案 A1 对角错位',
+    sub: '双面采光 · 主方案 B2（L 型双升降桌 + 折叠沙发床）',
     cx: 10.05,
     cz: 3.38,
     x0: 8.43,
     z0: 1.72,
     x1: 11.56,
     z1: 5.13,
-    note: '3.13m × 3.41m 东北双面采光，采用方案 A1（零撞门/零堵窗/零椅卡死）：西南角设约 0.85m 内开房门；东南角南北向放 1.5m×2.0m 齐边窄框床（床头稳靠南墙、东侧距东窗留 18cm 窗帘位）；西北角贴西墙北半段摆 1.45m×0.65m 深胡桃木办公桌（面朝西实墙享双面柔和侧光，东侧留足 0.90m+ 座椅后撤空间）；西南门后配约 0.95m 轻衣柜。动工前须复检整改北窗下方内墙水渍渗漏。',
+    note: '3.13m × 3.41m 东北双面采光，采用主方案 B2（静音 L 型双升降桌书房 + 1.5m 折叠沙发床客卧 + 南墙通顶换季衣柜，100% 灵活可逆）：西北角摆 L 型双电动升降桌——北窗主桌 1.65–1.75m×0.70–0.75m 正对大北窗配柔光白纱帘防反光、西墙副桌 1.40–1.45m×0.65m 贴西实墙北段并留 25–30cm 避门缓冲（上方配双层胡桃木展示隔板），东北角立 0.65m×0.35m 窄高书架展示柜；南墙西段保留 1.10–1.25m×0.58m 极简无拉手暖白通顶换季衣柜承接主卧换季大衣冬被；东南角/东窗南段摆 1.5m 折叠沙发床（浅暖米白布艺+深胡桃木框，收起深约 0.90m 释放 1.7m+ 中央活动区，留宿 30 秒展平变 1.5m×2.0m 客床零碰撞）。动工前须优先复检整改北窗下方内墙水渍渗漏；成品独立件远期可 100% 无损切换回传统 1.5m 固定床（原方案 A1）。',
   },
   {
     id: 'bedroom-a',
@@ -800,13 +800,16 @@ export function mountFloorPlan3D(canvas, options) {
       pushBox(boxes, kp.x1 - 0.024, 0.02, kp.z - 0.004, kp.x1, kDoorTop - 0.04, kp.z + 0.022, FRAME_C);
     }
 
-    // 公卫 B 东墙 + 卧室 B 西墙与西南角约 0.85m 内开房门
-    pushSegmentedWall(boxes, 8.37, 0.84, 8.49, 3.60, 0, WALL_H, WALL_C);
-    pushBox(boxes, 8.36, 0, 3.58, 8.50, DOOR_H + 0.04, 3.63, WALNUT, { topColor: WALNUT_L }); // 卧室 B 门北框
-    pushBox(boxes, 8.36, 0, 4.43, 8.50, DOOR_H + 0.04, 4.48, WALNUT, { topColor: WALNUT_L }); // 卧室 B 门南框
-    pushBox(boxes, 8.36, DOOR_H, 3.58, 8.50, WALL_H, 4.48, WALL_C); // 门楣过梁
-    pushBox(boxes, 8.48, 0.02, 4.42, 9.30, DOOR_H - 0.02, 4.48, '#A99079', { topColor: '#C2AA93', rotY: -0.78, pivX: 8.49, pivZ: 4.45 }); // 西南内开门扇
-    pushBox(boxes, 9.14, 0.92, 4.40, 9.22, 0.98, 4.50, FRAME_C, { rotY: -0.78, pivX: 8.49, pivZ: 4.45 }); // 门把手
+    // 公卫 B 东墙 + 卧室 B 西墙与西南角约 0.85m 内开房门（北墙段按西桌末端 z=3.34 切分防透视遮挡）
+    pushSegmentedWall(boxes, 8.37, 0.84, 8.49, 1.88, 0, WALL_H, WALL_C);
+    pushSegmentedWall(boxes, 8.37, 1.88, 8.49, 3.34, 0, WALL_H, WALL_C, null, 0.75);
+    pushBox(boxes, 8.37, 0, 3.34, 8.49, WALL_H, 3.60, WALL_C, { topColor: '#FFFFFF', stroke: 'rgba(62,59,55,0.22)', depthBias: 0.35 });
+    pushBox(boxes, 8.36, 0, 3.58, 8.50, DOOR_H + 0.04, 3.63, WALNUT, { topColor: WALNUT_L, depthBias: 0.35 }); // 卧室 B 门北框
+    pushBox(boxes, 8.36, 0, 4.43, 8.50, DOOR_H + 0.04, 4.48, WALNUT, { topColor: WALNUT_L, depthBias: 0.35 }); // 卧室 B 门南框
+    pushBox(boxes, 8.36, DOOR_H, 3.58, 8.50, WALL_H, 4.48, WALL_C, { depthBias: 0.35 }); // 门楣过梁
+    var bDoorRot = isFull ? -Math.PI * 0.5 : -0.78; // 室内机位门扇闭合贴墙不遮挡西南入口视角，鸟瞰保留内开弧线示意
+    pushBox(boxes, 8.48, 0.02, 4.42, 9.30, DOOR_H - 0.02, 4.48, '#A99079', { topColor: '#C2AA93', rotY: bDoorRot, pivX: 8.49, pivZ: 4.45, depthBias: isFull ? 0.40 : 0 }); // 西南内开门扇
+    pushBox(boxes, 9.14, 0.92, 4.40, 9.22, 0.98, 4.50, FRAME_C, { rotY: bDoorRot, pivX: 8.49, pivZ: 4.45, depthBias: isFull ? 0.38 : 0 }); // 门把手
     pushSegmentedWall(boxes, 8.37, 4.46, 8.49, 5.13, 0, WALL_H, WALL_C);
     doorArcs.push({ hx: 8.49, hz: 4.45, r: 0.84, a0: -Math.PI * 0.5, a1: 0 });
 
@@ -1019,22 +1022,103 @@ export function mountFloorPlan3D(canvas, options) {
     pushBox(boxes, 1.48, 0.16, 5.62, 2.74, TALL_H, 6.04, CREAM, { topColor: '#FFFFFF' }); // 玄关通顶鞋柜（底留空 16cm）
     pushBox(boxes, 1.56, 0.02, 6.62, 2.52, 0.45, 6.94, WALNUT, { topColor: WALNUT_L }); // 换鞋凳
 
-    // ---------- 右上角卧室 B（10.7㎡，3.13m × 3.41m）方案 A1 对角错位 ----------
-    pushBox(boxes, 9.72, 0.04, 2.92, 11.22, 0.42, 4.92, '#D4CBC0', { topColor: '#F5F1EB' });
-    pushBox(boxes, 9.72, 0.42, 4.78, 11.22, 0.98, 4.92, '#B8AEA2', { topColor: '#CBC2B7', depthBias: -0.08 });
-    pushBox(boxes, 9.84, 0.42, 4.40, 10.42, 0.54, 4.76, '#FFFFFF', { depthBias: -0.08 });
-    pushBox(boxes, 10.52, 0.42, 4.40, 11.10, 0.54, 4.76, '#FFFFFF', { depthBias: -0.08 });
-    pushBox(boxes, 9.74, 0.42, 2.94, 11.20, 0.46, 3.56, '#C9BFB2');
-    // 西北角 1.45m×0.65m 深胡桃木办公桌
-    pushBox(boxes, 8.50, 0.68, 1.92, 9.15, 0.75, 3.37, WALNUT, { topColor: WALNUT_L });
-    pushBox(boxes, 8.54, 0.02, 1.96, 9.10, 0.68, 2.02, '#3C2D22');
-    pushBox(boxes, 8.54, 0.02, 3.27, 9.10, 0.68, 3.33, '#3C2D22');
-    pushBox(boxes, 8.56, 0.75, 2.38, 8.62, 1.18, 2.94, '#1D1C1A');
-    pushBox(boxes, 9.26, 0.04, 2.44, 9.68, 0.46, 2.86, '#32302E');
-    pushBox(boxes, 9.56, 0.46, 2.46, 9.70, 1.00, 2.84, '#262422');
-    // 西南门后约 0.95m 轻衣柜（双门分缝）
-    pushBox(boxes, 8.51, 0.02, 4.50, 8.98, TALL_H, 5.04, CREAM, { topColor: '#FFFFFF' });
-    pushBox(boxes, 8.98, 0.02, 4.50, 9.46, TALL_H, 5.04, CREAM, { topColor: '#FFFFFF' });
+    // ---------- 右上角卧室 B（10.7㎡，3.13m × 3.41m）主方案 B2：L 型双电动升降桌书房 + 1.5m 折叠沙发床 + 通顶换季衣柜 ----------
+    // 1) 北窗 + 东窗柔光白纱帘（防正午天空反光且保持双面通透采光）
+    pushBox(boxes, 9.18, 0.42, 1.85, 9.42, WIN_TOP - 0.02, 1.90, SHEER_C, { alpha: 0.44, stroke: 'rgba(180,173,164,0.32)' });
+    pushBox(boxes, 10.54, 0.42, 1.85, 10.76, WIN_TOP - 0.02, 1.90, SHEER_C, { alpha: 0.44, stroke: 'rgba(180,173,164,0.32)' });
+    pushBox(boxes, 11.34, 0.42, 2.52, 11.39, WIN_TOP - 0.02, 2.74, SHEER_C, { alpha: 0.44, stroke: 'rgba(180,173,164,0.32)' });
+    pushBox(boxes, 11.34, 0.42, 3.96, 11.39, WIN_TOP - 0.02, 4.18, SHEER_C, { alpha: 0.44, stroke: 'rgba(180,173,164,0.32)' });
+
+    // 2) 西北角 L 型双电动升降桌：北窗主桌（1.65–1.75m 跨北窗正对远景）+ 西墙副桌（1.40–1.45m×0.65m，距西南门留 26cm 缓冲）
+    var deskTopC = '#F3EFE8';
+    var deskLegC = '#2C2A28';
+    // 2a) 北窗主电动升降桌（哑白/浅暖灰桌面 + 升降 T 型桌腿 + 桌下理线槽 + 带鱼屏/双屏与桌面音响）
+    pushBox(boxes, 9.25, 0.02, 2.22, 9.32, 0.72, 2.30, deskLegC, { depthBias: 0.65 }); // 左电动升降立柱
+    pushBox(boxes, 9.24, 0.02, 2.00, 9.33, 0.05, 2.54, deskLegC, { depthBias: 0.65 }); // 左底座脚
+    pushBox(boxes, 10.58, 0.02, 2.22, 10.65, 0.72, 2.30, deskLegC, { depthBias: 0.65 }); // 右电动升降立柱
+    pushBox(boxes, 10.57, 0.02, 2.00, 10.66, 0.05, 2.54, deskLegC, { depthBias: 0.65 }); // 右底座脚
+    pushBox(boxes, 9.36, 0.62, 1.97, 10.54, 0.71, 2.09, '#3A3835', { depthBias: 0.65 }); // 桌下隐藏理线槽
+    pushBox(boxes, 9.15, 0.72, 1.91, 10.75, 0.76, 2.62, deskTopC, { topColor: '#FAF8F4', depthBias: -0.02 }); // 主桌桌面
+    pushBox(boxes, 9.52, 0.76, 2.24, 10.36, 0.775, 2.54, WALNUT, { topColor: WALNUT_L, depthBias: -0.10 }); // 深胡桃木皮质桌垫
+    pushBox(boxes, 9.72, 0.775, 2.32, 10.16, 0.795, 2.46, '#2C2A28', { depthBias: -0.14 }); // 机械键盘
+    pushBox(boxes, 9.91, 0.76, 1.98, 9.97, 1.04, 2.03, '#2B2927', { depthBias: -0.08 }); // 显示器支架臂
+    pushBox(boxes, 9.50, 0.87, 2.02, 10.38, 1.24, 2.07, '#1B1A19', { topColor: '#2E2C2A', stroke: '#141311', depthBias: -0.12 }); // 带鱼屏/双联屏机身
+    pushBox(boxes, 9.53, 0.89, 2.065, 10.35, 1.22, 2.08, '#2E3A47', { stroke: 'rgba(255,255,255,0.22)', depthBias: -0.14 }); // 主屏显示面
+    pushBox(boxes, 9.24, 0.76, 1.98, 9.38, 0.98, 2.12, '#2B2927', { topColor: WALNUT_L, depthBias: -0.10 }); // 左桌面音响
+    pushBox(boxes, 10.50, 0.76, 1.98, 10.64, 0.98, 2.12, '#2B2927', { topColor: WALNUT_L, depthBias: -0.10 }); // 右桌面音响
+    // 主桌人体工学椅（朝北轻推贴桌，释放中央 1.7m+ 开阔活动区）
+    pushBox(boxes, 9.96, 0.04, 2.68, 10.38, 0.08, 3.06, '#2D2B29', { depthBias: 0.55 }); // 五星轮底盘
+    pushBox(boxes, 10.14, 0.08, 2.84, 10.20, 0.44, 2.90, '#3B3936', { depthBias: 0.55 }); // 气杆
+    pushBox(boxes, 9.96, 0.44, 2.66, 10.38, 0.50, 3.04, '#3A3835', { topColor: '#524E4A', depthBias: -0.02 }); // 坐垫
+    pushBox(boxes, 9.98, 0.50, 2.98, 10.36, 0.98, 3.05, '#2C2A28', { topColor: '#413E3B', depthBias: -0.08 }); // 椅背
+
+    // 2b) 西墙副电动升降桌（1.41m×0.64m，与主桌 L 型拼合，南端距西南门框留足 26cm 缓冲）
+    pushBox(boxes, 8.79, 0.02, 2.04, 8.87, 0.72, 2.11, deskLegC, { depthBias: 0.65 }); // 北升降立柱
+    pushBox(boxes, 8.59, 0.02, 2.03, 9.07, 0.05, 2.12, deskLegC, { depthBias: 0.65 }); // 北底座脚
+    pushBox(boxes, 8.79, 0.02, 3.14, 8.87, 0.72, 3.21, deskLegC, { depthBias: 0.72 }); // 南升降立柱
+    pushBox(boxes, 8.59, 0.02, 3.13, 9.07, 0.05, 3.22, deskLegC, { depthBias: 0.72 }); // 南底座脚
+    pushBox(boxes, 8.51, 0.72, 1.91, 9.15, 0.76, 3.32, deskTopC, { topColor: '#FAF8F4', depthBias: -0.06 }); // 副桌桌面
+    pushBox(boxes, 8.56, 0.76, 1.97, 8.78, 1.15, 2.34, '#242220', { topColor: '#373532', depthBias: -0.12 }); // 角落哑黑主机箱
+    pushBox(boxes, 8.56, 0.87, 2.58, 8.61, 1.22, 3.12, '#1B1A19', { topColor: '#2E2C2A', stroke: '#141311', depthBias: -0.14 }); // 副桌单屏机身
+    pushBox(boxes, 8.605, 0.89, 2.61, 8.62, 1.20, 3.09, '#2E3A47', { stroke: 'rgba(255,255,255,0.22)', depthBias: -0.16 }); // 副屏显示面
+    pushBox(boxes, 8.55, 0.76, 2.83, 8.60, 0.94, 2.88, '#2B2927', { depthBias: -0.12 }); // 副屏底座
+    pushBox(boxes, 8.82, 0.76, 2.68, 8.95, 0.785, 3.04, '#2C2A28', { depthBias: -0.16 }); // 副桌键盘
+    // 副桌人体工学椅（轻推贴西桌，与主桌椅错位留足间距）
+    pushBox(boxes, 9.12, 0.04, 2.78, 9.48, 0.08, 3.14, '#2D2B29', { depthBias: 0.55 }); // 五星轮底盘
+    pushBox(boxes, 9.27, 0.08, 2.93, 9.33, 0.44, 2.99, '#3B3936', { depthBias: 0.55 }); // 气杆
+    pushBox(boxes, 9.10, 0.44, 2.78, 9.48, 0.50, 3.14, '#3A3835', { topColor: '#524E4A', depthBias: -0.02 }); // 坐垫
+    pushBox(boxes, 9.42, 0.50, 2.80, 9.49, 0.96, 3.12, '#2C2A28', { topColor: '#413E3B', depthBias: -0.08 }); // 椅背
+    // 西实墙上方双层极简胡桃木/暖白展示隔板
+    var shelfY1 = isFull ? 1.50 : 1.16;
+    pushBox(boxes, 8.50, shelfY1, 2.02, 8.74, shelfY1 + 0.04, 3.24, WALNUT, { topColor: WALNUT_L, depthBias: -0.02 }); // 下层隔板
+    pushBox(boxes, 8.53, shelfY1 + 0.04, 2.18, 8.70, shelfY1 + 0.24, 2.42, '#EAE4DA', { topColor: '#F7F4EE', depthBias: -0.10 }); // 精装书组
+    pushBox(boxes, 8.54, shelfY1 + 0.04, 2.78, 8.69, shelfY1 + 0.20, 3.06, '#D8CFC3', { topColor: '#EAE4DA', depthBias: -0.10 }); // 收纳展示盒
+    if (isFull) {
+      pushBox(boxes, 8.50, 1.90, 2.02, 8.74, 1.94, 3.24, CREAM, { topColor: '#FFFFFF', depthBias: -0.02 }); // 上层暖白隔板
+      pushBox(boxes, 8.53, 1.94, 2.26, 8.69, 2.16, 2.54, WALNUT_L, { topColor: '#8B6B54', depthBias: -0.10 }); // 上层木质摆件/书立
+      pushBox(boxes, 8.54, 1.94, 2.84, 8.68, 2.12, 3.04, '#3A3835', { depthBias: -0.10 }); // 上层外设展示件
+    }
+
+    // 3) 东北角窗边窄高书架/外设展示柜（0.61m×0.35m×1.96m，不挡北窗与东窗）
+    var shelfCabH = isFull ? 1.96 : 1.38;
+    pushBox(boxes, 10.77, 0.02, 1.90, 11.38, 0.66, 2.25, CREAM, { topColor: '#FFFFFF' }); // 下段封闭暖白柜
+    pushBox(boxes, 10.77, 0.66, 1.90, 11.38, shelfCabH, 1.95, WALNUT, { topColor: WALNUT_L, depthBias: 0.06 }); // 上段胡桃木背板
+    pushBox(boxes, 10.77, 0.66, 1.90, 10.81, shelfCabH, 2.25, CREAM, { topColor: '#FFFFFF' }); // 左侧板
+    pushBox(boxes, 11.34, 0.66, 1.90, 11.38, shelfCabH, 2.25, CREAM, { topColor: '#FFFFFF' }); // 右侧板
+    pushBox(boxes, 10.77, shelfCabH - 0.04, 1.90, 11.38, shelfCabH, 2.25, CREAM, { topColor: '#FFFFFF' }); // 顶板
+    pushBox(boxes, 10.81, 1.02, 1.95, 11.34, 1.05, 2.24, CREAM, { topColor: '#FFFFFF' }); // 隔板 1
+    pushBox(boxes, 10.86, 0.68, 1.99, 11.24, 0.94, 2.18, '#EFEAE2', { topColor: '#FAF8F4', depthBias: -0.06 }); // 展示书目
+    if (isFull) {
+      pushBox(boxes, 10.81, 1.38, 1.95, 11.34, 1.41, 2.24, CREAM, { topColor: '#FFFFFF' }); // 隔板 2
+      pushBox(boxes, 10.81, 1.72, 1.95, 11.34, 1.75, 2.24, CREAM, { topColor: '#FFFFFF' }); // 隔板 3
+      pushBox(boxes, 10.83, 1.69, 1.97, 11.32, 1.72, 2.02, '#F3DAB0', { stroke: 'rgba(243,218,176,0.5)', depthBias: -0.04 }); // 3500K 暖光层板灯带
+      pushBox(boxes, 10.88, 1.06, 2.00, 11.12, 1.29, 2.18, '#D5CCC0', { depthBias: -0.06 }); // 展示收纳盒
+      pushBox(boxes, 11.15, 1.06, 2.02, 11.30, 1.26, 2.17, '#343230', { depthBias: -0.06 }); // 键盘/外设展示
+      pushBox(boxes, 10.88, 1.42, 2.00, 11.26, 1.64, 2.18, '#EAE4DA', { depthBias: -0.06 }); // 上层书籍
+    }
+
+    // 4) 南墙西段（西南进门右手边，避开内开门开启半径）：1.18m×0.57m 极简无拉手哑光暖白通顶换季衣柜
+    pushBox(boxes, 8.51, 0.02, 4.49, 9.69, 0.07, 5.06, WALNUT, { topColor: WALNUT_L }); // 踢脚线收口
+    pushBox(boxes, 8.51, 0.07, 4.49, 9.10, TALL_H, 5.06, CREAM, { topColor: '#FFFFFF' }); // 换季衣柜西扇（通顶）
+    pushBox(boxes, 9.10, 0.07, 4.49, 9.69, TALL_H, 5.06, CREAM, { topColor: '#FFFFFF' }); // 换季衣柜东扇（通顶）
+
+    // 5) 东南角/东窗南段（落位 A）：1.5m 折叠沙发床（浅暖米白布艺 + 深胡桃木实木框架，收起深约 0.90m，释放 1.7m+ 中央活动区）
+    pushBox(boxes, 10.48, 0.02, 2.96, 10.54, 0.12, 3.02, WALNUT, { depthBias: 0.24 }); // 沙发床实木前北脚
+    pushBox(boxes, 10.48, 0.02, 4.38, 10.54, 0.12, 4.44, WALNUT, { depthBias: 0.24 }); // 沙发床实木前南脚
+    pushBox(boxes, 11.24, 0.02, 2.96, 11.30, 0.12, 3.02, WALNUT, { depthBias: 0.24 }); // 沙发床实木后北脚
+    pushBox(boxes, 11.24, 0.02, 4.38, 11.30, 0.12, 4.44, WALNUT, { depthBias: 0.24 }); // 沙发床实木后南脚
+    pushBox(boxes, 10.45, 0.12, 2.92, 11.34, 0.21, 4.46, WALNUT, { topColor: WALNUT_L, depthBias: 0.16 }); // 深胡桃木实木底框
+    pushBox(boxes, 10.46, 0.21, 2.92, 11.34, 0.60, 3.00, WALNUT, { topColor: WALNUT_L, depthBias: 0.04 }); // 北侧实木扶手
+    pushBox(boxes, 10.46, 0.21, 4.38, 11.34, 0.60, 4.46, WALNUT, { topColor: WALNUT_L, depthBias: -0.04 }); // 南侧实木扶手
+    pushBox(boxes, 10.44, 0.21, 3.00, 11.12, 0.44, 4.38, '#EFEAE2', { topColor: '#F8F5EF', depthBias: 0.02 }); // 浅暖米白整片坐垫（无穿插）
+    pushBox(boxes, 11.12, 0.21, 3.00, 11.34, 0.84, 4.38, '#E4DCD1', { topColor: '#F1EBE2', depthBias: 0.08 }); // 浅暖米白整片靠背垫
+    pushBox(boxes, 10.94, 0.44, 3.06, 11.10, 0.72, 3.40, '#C8BEB2', { topColor: '#D6CDC2', depthBias: -0.14 }); // 浅驼抱枕
+    pushBox(boxes, 10.94, 0.44, 3.96, 11.10, 0.72, 4.30, '#9C856F', { topColor: '#B29B84', depthBias: -0.14 }); // 胡桃棕抱枕
+    // 东南角极简落地灯（呼应备用常电五孔插座）
+    var lampTop = isFull ? 1.58 : 1.32;
+    pushBox(boxes, 10.94, 0.02, 4.62, 11.18, 0.06, 4.86, '#2D2B29'); // 落地灯底座
+    pushBox(boxes, 11.04, 0.06, 4.72, 11.08, lampTop - 0.22, 4.76, '#4A443E'); // 细灯杆
+    pushBox(boxes, 10.92, lampTop - 0.24, 4.60, 11.20, lampTop, 4.88, '#FAF4E8', { topColor: '#FFFDF8', stroke: 'rgba(130,115,96,0.32)' }); // 亚麻暖光灯罩
 
     // ---------- 左上角卧室 A · 独立力量健身房（无梁平顶 + 深蹲架 + 哑铃架 + 胡桃木洞洞板 + 整墙镜） ----------
     var rx0 = 1.42, rx1 = 2.52, rz0 = 0.42, rz1 = 1.46;
@@ -2010,14 +2094,16 @@ export function mountFloorPlan3D(canvas, options) {
       var isMasterView = state.activeView === 'master';
       var isDiningView = state.activeView === 'dining-kitchen';
       var isGymView = state.activeView === 'gym';
+      var isStudyView = state.activeView === 'study';
       var roomCards = [];
       for (var ri = 0; ri < rooms.length; ri++) {
         var rm = rooms[ri];
         if (isMasterView && rm.id !== 'master') continue;
         if (isDiningView && rm.id !== 'kitchen' && rm.id !== 'entry' && rm.id !== 'bath') continue;
         if (isGymView && rm.id !== 'bedroom-a') continue;
-        var cardX = isMasterView && rm.id === 'master' ? 7.30 : rm.cx;
-        var cardZ = isMasterView && rm.id === 'master' ? 11.65 : rm.cz;
+        if (isStudyView && rm.id !== 'bedroom-b') continue;
+        var cardX = isMasterView && rm.id === 'master' ? 7.30 : (isStudyView && rm.id === 'bedroom-b' ? 9.95 : rm.cx);
+        var cardZ = isMasterView && rm.id === 'master' ? 11.65 : (isStudyView && rm.id === 'bedroom-b' ? 1.48 : rm.cz);
         var rp = project(cam, cardX, 1.52, cardZ);
         if (!rp) continue;
         if (state.dist < 13.5 && (rp.x < -30 || rp.x > w + 30 || rp.y < 10 || rp.y > h + 30)) continue;
@@ -2049,6 +2135,15 @@ export function mountFloorPlan3D(canvas, options) {
             { text: '睡眠区零衣柜 · 东墙留白约 1.60m', x: 9.58, y: 0.30, z: 9.75, accent: false },
             { text: '保留干净东南 L 型飘窗', x: 9.45, y: 0.65, z: 11.78, accent: false },
           ]
+        : isStudyView
+          ? [
+              { text: '北窗主升降桌（1.65–1.75m）', x: 9.95, y: 1.24, z: 2.08, accent: true },
+              { text: '西墙副升降桌 + 双层隔板（留 26cm 避门）', x: 8.76, y: 1.18, z: 2.86, accent: true },
+              { text: '东北窄高书架柜（0.65×0.35m）', x: 11.08, y: 1.38, z: 2.08, accent: true },
+              { text: '东南 1.5m 折叠沙发床（收起深 0.90m）', x: 10.88, y: 0.84, z: 3.68, accent: true },
+              { text: '南墙通顶换季衣柜（1.18×0.58m）', x: 9.10, y: 1.40, z: 4.78, accent: true },
+              { text: '中央 1.7m+ 净空活动区', x: 9.86, y: 0.16, z: 3.68, accent: false },
+            ]
         : isGymView
           ? [
               { text: '深蹲架 / 龙门架', x: 1.98, y: 1.38, z: 0.94, accent: true },

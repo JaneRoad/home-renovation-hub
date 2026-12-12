@@ -148,7 +148,7 @@ export interface Room {
   where: string;
   summary: string;
   points: string[];
-  /** 并列收录的多方案对比（如方案 A1 默认 vs 方案 B2 备选，复尺后二选一） */
+  /** 并列收录的多方案对比（如主方案 B2 vs 远期可逆备选方案 A1） */
   plans?: RoomPlanOption[];
   area?: string;
   /** 不希望发生的情况（避坑清单） */

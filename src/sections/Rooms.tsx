@@ -18,7 +18,7 @@ export const DEFAULT_HABITS: LivingHabit[] = [
     category: '办公与电竞',
     items: [
       '左下角卧室 D 完全敞开融入 63.0㎡ 大横厅：2.2m–2.6m 超长深胡桃木电竞桌紧贴沙发靠背平行放置，配隐藏理线与双路有线网口，西墙做整面 3.68m 暖白+深胡桃木通顶收纳展示柜',
-      '右上角卧室 B 当前默认方案 A1 对角错位布局（西北角贴西墙摆 1.45m×0.65m 深胡桃木办公桌、面朝西实墙享双面自然侧光、东侧留足 0.90m+ 座椅后撤空间），同时并列收录备选方案 B2（西北角 L 型双电动升降桌：北窗主桌 1.6–1.8m + 西墙副桌 1.4–1.5m + 东北窄高展示柜，可与大横厅电竞区双核并行或承接重度多屏主机外设），待拿钥匙复尺二选一',
+      '右上角卧室 B 正式采用主方案 B2（100% 灵活可逆，与大横厅沙发背后桌面区双核并存）：西北角摆 L 型双电动升降桌（北窗主桌 1.65–1.75m×0.70–0.75m 配柔光白纱帘防反光 + 西墙副桌 1.40–1.45m×0.65m 距西南门留 25–30cm 缓冲并配双层胡桃木/暖白展示隔板）+ 东北角 0.65m×0.35m 窄高书架柜，专注安静高效的双人/双区书房',
     ],
   },
   {
@@ -43,7 +43,7 @@ export const DEFAULT_HABITS: LivingHabit[] = [
     items: [
       '主卧（19.2㎡，保留东南 L 型飘窗基准）采用「适我化」方案 B：北段 1.90–1.95m 做 L 型单排更衣+梳妆零打扰闭环（东北 1.75m 每日衣柜通顶配 55cm 顶柜、内嵌次净衣挂区与抽拉脏衣篮，复尺核验主卫门西移 20–30cm 可拉长至约 2.0m；东墙北段 1.05m×0.48m 悬空梳妆台配 CRI≥95 补光镜与上方到顶吊柜），交界设轻量柔性隔断与四路照明；南侧纯睡眠区彻底零衣柜，摆 1.8m×2.0m 无厚床头高脚架空床（西墙 5–7cm 真隔音半墙、床尾留白约 1.60m 且 100% 可逆），床头西墙上方吊装或极简深胡桃木壁挂隔板正投投影仪（2.1–2.2m 居中预埋五孔插座+六类网口/50 穿线管）直投东侧高平整度纯暖白留白实墙（投距 3.4–3.5m 投 100–120 寸、不装幕布槽），换季由玄关/次卧 B/卧室 D 西墙大柜全屋二级分流，主卧不让猫进',
       '主卫（7.0㎡）明确配置 1.6m–1.8m 双台盆供两人同时使用；公卫 B（4.7㎡）参考 139 户型做干湿二分离（洗手台外置面向过道）',
-      '右上角卧室 B（10.7㎡）默认方案 A1 放东南角 1.5m×2.0m 窄框床（靠南墙、东侧留 18cm 窗帘位）+ 西南门后约 0.95m 轻衣柜；备选方案 B2 以 1.5m 折叠沙发床（30 秒展平）+ 90–100 寸投影墙与迷你冰吧替代固定大床，全屋 100% 可逆并同步拍板换季衣物分流',
+      '右上角卧室 B（10.7㎡）采用主方案 B2：南墙西段保留 1.10–1.25m×0.58m 极简无拉手暖白通顶换季衣柜（紧邻主卧承接换季大衣与冬被），东南角/东窗南段摆 1.5m 折叠沙发床（平时收起深约 0.90m 释放 1.7m+ 中央活动区，留宿 30 秒展平变 1.5m×2.0m 客床零碰撞），成品独立件远期可 100% 无损切换回传统 1.5m 固定床（原方案 A1）',
     ],
   },
   {
@@ -165,7 +165,7 @@ export function RoomPositioningSummary({ rooms }: { rooms: Room[] }) {
                       <span
                         key={p.id}
                         className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                          idx === 0 || (p.tag ?? '').includes('默认')
+                          idx === 0 || (p.tag ?? '').includes('默认') || (p.tag ?? '').includes('主方案')
                             ? 'bg-walnut/10 text-walnut-deep border border-walnut/25'
                             : 'bg-paper text-ink-soft border border-sand'
                         }`}
@@ -239,12 +239,12 @@ export function RoomList({
             </div>
             <TextField label="定位与现状概述" multiline rows={2} value={r.summary} onChange={(summary) => set(i, { summary })} />
 
-            {/* 并列方案对比编辑区（如方案 A1 默认 vs 方案 B2 备选） */}
+            {/* 并列方案对比编辑区（如主方案 B2 vs 远期可逆备选 A1） */}
             {r.plans && r.plans.length > 0 && (
               <div className="space-y-3 rounded-lg border border-sand bg-paper/75 p-3" data-room-plans-editor>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sand/80 pb-2">
                   <span className="text-[12.5px] font-semibold text-walnut-deep">
-                    并列方案对比（{r.plans.length} 套预案，复尺后择一）
+                    并列方案对比（主方案与可逆备选，共 {r.plans.length} 套）
                   </span>
                   <button type="button" className="btn py-1 text-xs" onClick={() => addPlan(i)}>
                     <Icon name="plus" className="h-3 w-3" /> 添加对比方案
@@ -255,7 +255,7 @@ export function RoomList({
                     <div
                       key={plan.id}
                       className={`space-y-2.5 rounded-lg border p-3 ${
-                        pi === 0 || (plan.tag ?? '').includes('默认')
+                        pi === 0 || (plan.tag ?? '').includes('默认') || (plan.tag ?? '').includes('主方案')
                           ? 'border-walnut/30 bg-linen/40'
                           : 'border-sand bg-white'
                       }`}
@@ -459,7 +459,7 @@ export function RoomList({
               {r.plans && r.plans.length > 0 && (
                 <div className="mt-3 space-y-2.5" data-room-plans>
                   {r.plans.map((plan, pi) => {
-                    const isDefault = pi === 0 || (plan.tag ?? '').includes('默认');
+                    const isDefault = pi === 0 || (plan.tag ?? '').includes('默认') || (plan.tag ?? '').includes('主方案');
                     return (
                       <div
                         key={plan.id}

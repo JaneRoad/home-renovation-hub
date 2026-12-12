@@ -1542,7 +1542,7 @@ function clientApp() {
         : '按套内实测尺寸比例建模示意，非最终施工图';
       var footEl = h('div', { class: 'fp3d-foot' },
         h('span', { text: footText }),
-        h('span', { text: '含餐厨方案 A（高低台厨房 93–95/84–85cm + 西墙 2.11m 咖啡水吧 + 居中餐岛一体）、阳台三段与猫房、主卧方案 B 零衣柜与 6 个 📷 室内人眼机位对照' }));
+        h('span', { text: '含餐厨方案 A（高低台厨房 93–95/84–85cm + 西墙 2.11m 咖啡水吧 + 居中餐岛一体）、阳台三段与猫房、主卧方案 B 零衣柜、卧室 B 主方案 B2（L 型双升降桌 + 折叠沙发床 + 通顶换季柜）与 6 个 📷 室内人眼机位对照' }));
       model3dBlock = h('div', { class: 'fp3d' },
         h('div', { class: 'fp3d-bar' },
           h('div', { class: 'fp3d-seg' }, btnOpen, btnGlass),
@@ -1614,7 +1614,7 @@ function clientApp() {
             h('td', null,
               h('div', { text: r.summary || '—' }),
               hasPlans ? h('div', { class: 'plan-pills' }, r.plans.map(function (pl, pi) {
-                var isDef = pi === 0 || (pl.tag || '').indexOf('默认') !== -1;
+                var isDef = pi === 0 || (pl.tag || '').indexOf('默认') !== -1 || (pl.tag || '').indexOf('主方案') !== -1;
                 return h('span', { class: 'plan-pill' + (isDef ? ' is-def' : ''), text: pl.label + (filled(pl.tag) ? ' · ' + pl.tag : '') });
               })) : null));
         }))));
@@ -1633,7 +1633,7 @@ function clientApp() {
           h('div', { class: 'room-c2' },
             filled(r.summary) ? h('div', { style: 'font-weight:500;margin-bottom:6px;color:var(--ink)', text: r.summary }) : null,
             hasPlans ? h('div', { class: 'plan-stack' }, r.plans.map(function (pl, pi) {
-              var isDef = pi === 0 || (pl.tag || '').indexOf('默认') !== -1;
+              var isDef = pi === 0 || (pl.tag || '').indexOf('默认') !== -1 || (pl.tag || '').indexOf('主方案') !== -1;
               return h('div', { class: 'plan-card' + (isDef ? ' is-def' : '') },
                 h('div', { class: 'plan-head' },
                   h('b', { text: pl.label }),

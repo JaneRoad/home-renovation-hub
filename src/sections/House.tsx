@@ -316,7 +316,7 @@ export function PeopleList({ people, edit, onChange }: { people: Person[]; edit?
 }
 
 export const DEFAULT_OCCUPANCY: OccupancyStage[] = [
-  { id: 'occ-1', period: '入住～2年', plan: '两位常住：主卧套房 + 卧室 D 电竞区 + 卧室 B 次卧办公 + 卧室 A 力量健身房', beds: '1 张主床 + 卧室 B 1.5m 床' },
+  { id: 'occ-1', period: '入住～2年', plan: '两位常住：主卧套房 + 卧室 D 电竞区 + 卧室 B 静音书房客卧 + 卧室 A 力量健身房', beds: '1 张主床 + 卧室 B 1.5m 折叠沙发床' },
   { id: 'occ-2', period: '2～5年', plan: '不作不可逆格局破坏，卧室 B 预留父母偶来短住弹性', beds: '2 张床' },
   { id: 'occ-3', period: '5～10年', plan: '卧室 A 力量房无不可逆固定木作，可按阶段平滑转换为独立卧室', beds: '2–3 张床' },
   { id: 'occ-4', period: '10年以上', plan: '长期自住，强调耐久好打理与机电检修便利', beds: '2–3 张床' },
