@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FLOORPLAN_3D_ROOMS,
   FLOORPLAN_3D_VIEWS,
@@ -6,8 +6,30 @@ import {
   mountFloorPlan3D,
   type FloorPlan3DController,
 } from '../../shared/floorplan3d-engine.mjs';
+import {
+  createSunlightSim,
+  QUICK_HOURS,
+  SOLAR_TERMS,
+  type SolarTermId,
+  type WindowSunlightStatus,
+} from '../../shared/sunlight-sim.mjs';
 import { CONCEPT_RENDERS } from '../../shared/concept-renders.mjs';
 import { useLightbox } from './Lightbox';
+
+const SUNLIGHT_SIM = createSunlightSim();
+
+function statusBadgeClass(status: WindowSunlightStatus): string {
+  switch (status) {
+    case 'direct':
+      return 'border-amber-300/80 bg-amber-50 text-amber-900';
+    case 'occluded':
+      return 'border-slate-300/80 bg-slate-100 text-slate-700';
+    case 'night':
+      return 'border-stone-300 bg-stone-200/80 text-stone-600';
+    default:
+      return 'border-sand bg-linen/80 text-ink-soft';
+  }
+}
 
 type CompareMode = '3d' | 'split' | 'render';
 
@@ -26,6 +48,23 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [cardCollapsed, setCardCollapsed] = useState(false);
 
+  // 动态日照模拟状态（默认关闭，保持原有清爽展示照明）
+  const [sunlightOn, setSunlightOn] = useState(false);
+  const [sunTermId, setSunTermId] = useState<SolarTermId>('winter-solstice');
+  const [sunHour, setSunHour] = useState<number>(12.0);
+  const [showSurroundings, setShowSurroundings] = useState(true);
+  const [sunPlaying, setSunPlaying] = useState(false);
+  const [sunCardCollapsed, setSunCardCollapsed] = useState(false);
+
+  const sunEval = useMemo(
+    () => (sunlightOn ? SUNLIGHT_SIM.evaluateSunlight(sunTermId, sunHour) : null),
+    [sunlightOn, sunTermId, sunHour],
+  );
+  const sunDaySummary = useMemo(
+    () => (sunlightOn ? SUNLIGHT_SIM.computeDaySummary(sunTermId) : null),
+    [sunlightOn, sunTermId],
+  );
+
   const activeCamera = activeCameraId
     ? INTERIOR_CAMERA_VIEWS.find((c) => c.id === activeCameraId) ?? null
     : null;
@@ -40,6 +79,13 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
       views: FLOORPLAN_3D_VIEWS,
       rooms: FLOORPLAN_3D_ROOMS,
       cameras: INTERIOR_CAMERA_VIEWS,
+      sunlightSim: SUNLIGHT_SIM,
+      initialSunlight: {
+        enabled: false,
+        termId: 'winter-solstice',
+        hour: 12.0,
+        showSurroundings: true,
+      },
       initialGlassDoor: false,
       initialShowPins: true,
       onSelectRoom: setSelectedRoomId,
@@ -130,6 +176,42 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
     return () => cancelAnimationFrame(id);
   }, [isFullscreen, compareMode]);
 
+  // 同步日照模拟参数至 3D 渲染器
+  useEffect(() => {
+    ctrlRef.current?.setSunlight({
+      enabled: sunlightOn,
+      termId: sunTermId,
+      hour: sunHour,
+      showSurroundings,
+    });
+  }, [sunlightOn, sunTermId, sunHour, showSurroundings]);
+
+  // 日照动画播放（06:00 – 19:00 按 15 分钟刻度平滑推进）
+  useEffect(() => {
+    if (!sunlightOn || !sunPlaying) return;
+    const timer = window.setInterval(() => {
+      setSunHour((prev) => {
+        const next = Math.round((prev + 0.25) * 4) / 4;
+        return next > 19 ? 6 : next;
+      });
+    }, 360);
+    return () => window.clearInterval(timer);
+  }, [sunlightOn, sunPlaying]);
+
+  const handleToggleSunlight = () => {
+    const next = !sunlightOn;
+    setSunlightOn(next);
+    if (!next) {
+      setSunPlaying(false);
+      if (activeView === 'sunlight-context') {
+        setActiveView(FLOORPLAN_3D_VIEWS[0].id);
+        ctrlRef.current?.setView(FLOORPLAN_3D_VIEWS[0].id);
+      }
+    } else {
+      setSunCardCollapsed(false);
+    }
+  };
+
   const handleToggleGlassDoor = (closed: boolean) => {
     setGlassDoor(closed);
     ctrlRef.current?.setGlassDoor(closed);
@@ -145,6 +227,17 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
     setActiveView(viewId);
     setActiveCameraId(null);
     setCompareMode('3d');
+    if (viewId === 'sunlight-context') {
+      setSunlightOn(true);
+      setShowSurroundings(true);
+      setSunCardCollapsed(false);
+      ctrlRef.current?.setSunlight({
+        enabled: true,
+        termId: sunTermId,
+        hour: sunHour,
+        showSurroundings: true,
+      });
+    }
     ctrlRef.current?.setView(viewId);
   };
 
@@ -235,6 +328,19 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
+          <button
+            type="button"
+            data-testid="fp3d-toggle-sunlight"
+            aria-pressed={sunlightOn}
+            onClick={handleToggleSunlight}
+            className={`rounded-md border px-2.5 py-1 text-[12px] font-medium transition ${
+              sunlightOn
+                ? 'border-amber-500/80 bg-amber-50 text-amber-900 shadow-sm'
+                : 'border-sand bg-white text-ink-soft hover:border-amber-400 hover:text-amber-900'
+            }`}
+          >
+            ☀️ 日照模拟{sunlightOn ? ' · 开' : ''}
+          </button>
           <button
             type="button"
             data-testid="fp3d-toggle-pins"
@@ -352,6 +458,110 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
           </button>
         )}
       </div>
+
+      {/* ☀️ 动态日照模拟控制条（开启时展开：四节气 + 时间滑块 + 播放/暂停 + 快捷时刻 + 周边楼体开关） */}
+      {sunlightOn && sunEval && (
+        <div
+          data-testid="fp3d-sunlight-bar"
+          className={`flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-amber-200/75 px-3.5 py-2 text-[12px] ${
+            isFullscreen ? 'bg-amber-50/92 backdrop-blur-md' : 'bg-amber-50/55'
+          }`}
+        >
+          <div role="group" aria-label="节气切换" className="inline-flex flex-wrap items-center gap-1">
+            <span className="mr-0.5 text-[11.5px] font-medium text-amber-900/80">节气：</span>
+            {SOLAR_TERMS.map((term) => {
+              const on = sunTermId === term.id;
+              return (
+                <button
+                  key={term.id}
+                  type="button"
+                  data-testid={`fp3d-sun-term-${term.id}`}
+                  aria-pressed={on}
+                  onClick={() => setSunTermId(term.id)}
+                  className={`rounded-md border px-2 py-0.5 text-[11.5px] transition ${
+                    on
+                      ? 'border-amber-700 bg-amber-800 font-medium text-paper'
+                      : 'border-amber-200/90 bg-white text-ink-soft hover:border-amber-400 hover:text-ink'
+                  }`}
+                >
+                  {term.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex min-w-[230px] flex-1 flex-nowrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="fp3d-sun-play"
+              aria-pressed={sunPlaying}
+              onClick={() => setSunPlaying((p) => !p)}
+              className={`shrink-0 rounded-md border px-2 py-0.5 text-[11.5px] font-medium transition ${
+                sunPlaying
+                  ? 'border-ink bg-ink text-paper'
+                  : 'border-amber-300 bg-white text-amber-900 hover:bg-amber-50'
+              }`}
+            >
+              {sunPlaying ? '⏸ 暂停' : '▶ 播放'}
+            </button>
+            <input
+              type="range"
+              data-testid="fp3d-sun-slider"
+              aria-label="日照模拟时间"
+              min={6}
+              max={19}
+              step={0.25}
+              value={sunHour}
+              onChange={(e) => {
+                setSunPlaying(false);
+                setSunHour(Number(e.target.value));
+              }}
+              className="h-1.5 min-w-[100px] flex-1 cursor-pointer accent-amber-700"
+            />
+            <span className="shrink-0 rounded border border-amber-200 bg-white px-2 py-0.5 font-mono text-[12px] font-semibold tabular-nums text-amber-900">
+              {sunEval.sun.timeLabel}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1">
+            {QUICK_HOURS.map((qh) => {
+              const on = Math.abs(sunHour - qh.hour) < 0.01;
+              return (
+                <button
+                  key={qh.hour}
+                  type="button"
+                  data-testid={`fp3d-sun-hour-${qh.hour}`}
+                  aria-pressed={on}
+                  onClick={() => {
+                    setSunPlaying(false);
+                    setSunHour(qh.hour);
+                  }}
+                  className={`rounded-md border px-2 py-0.5 text-[11.5px] transition ${
+                    on
+                      ? 'border-walnut bg-walnut-wash font-medium text-walnut-deep'
+                      : 'border-sand bg-white text-ink-soft hover:border-amber-400 hover:text-ink'
+                  }`}
+                >
+                  {qh.label}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              data-testid="fp3d-sun-surroundings"
+              aria-pressed={showSurroundings}
+              onClick={() => setShowSurroundings((s) => !s)}
+              className={`ml-1 rounded-md border px-2 py-0.5 text-[11.5px] transition ${
+                showSurroundings
+                  ? 'border-walnut/70 bg-walnut-wash font-medium text-walnut-deep'
+                  : 'border-sand bg-white text-ink-mute hover:text-ink'
+              }`}
+            >
+              周边楼体{showSurroundings ? '开' : '关'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 3D 交互画布 + 同机位照片级效果图对照区 */}
       <div
@@ -476,6 +686,75 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
           </aside>
         )}
       </div>
+
+      {/* ☀️ 日照实时读数条（紧贴画布下方，零遮挡 3D 主画面） */}
+      {sunlightOn && sunEval && sunDaySummary && (
+        <section
+          data-testid="fp3d-sunlight-readout"
+          className="border-t border-amber-200/80 bg-white px-4 py-2.5 text-[12px]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-amber-950">
+                ☀️ {sunEval.sun.termLabel} {sunEval.sun.timeLabel}
+              </span>
+              <span className="rounded border border-amber-200 bg-amber-50/75 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-amber-900">
+                高度角 {sunEval.sun.altitudeDeg.toFixed(1)}° · 方位 {sunEval.sun.compassLabel} {Math.round(sunEval.sun.azimuthDeg)}°
+              </span>
+              <span className="text-[11px] text-ink-mute tabular-nums">
+                当日正午高度 {sunDaySummary.noonAltitudeDeg}°
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSunCardCollapsed((c) => !c)}
+              className="text-[11px] text-ink-mute hover:text-ink"
+            >
+              {sunCardCollapsed ? '展开读数明细' : '收起明细'}
+            </button>
+          </div>
+          {!sunCardCollapsed && (
+            <div className="mt-2 space-y-2">
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                {sunEval.windows.map((win) => (
+                  <div
+                    key={win.id}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-sand/85 bg-paper/75 px-2.5 py-1.5"
+                  >
+                    <span className="truncate text-[11.5px] font-medium text-ink-soft">{win.label}</span>
+                    <span
+                      className={`shrink-0 rounded border px-1.5 py-0.5 text-[10.5px] font-medium ${statusBadgeClass(win.status)}`}
+                    >
+                      {win.statusLabel}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sand/75 bg-linen/45 px-3 py-1.5 text-[11px]">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
+                  {sunDaySummary.windows
+                    .filter((w) => w.id === 'south-hall' || w.id === 'master-bay')
+                    .map((w) => (
+                      <span key={w.id} className="text-ink-soft">
+                        <span className="text-ink-mute">{w.shortLabel}全天有效直射：</span>
+                        <strong className="font-semibold text-walnut-deep">
+                          {w.rangeText}
+                          {w.totalHours > 0 ? `（约 ${w.totalHours.toFixed(1)}h）` : ''}
+                        </strong>
+                      </span>
+                    ))}
+                  {sunEval.westSunAlert && (
+                    <span className="font-medium text-amber-800">
+                      提示：西侧开阔无近距遮挡，盛夏午后建议拉浅白纱/遮阳帘控热
+                    </span>
+                  )}
+                </div>
+                <span className="text-[10.5px] text-ink-mute">{sunEval.disclaimer}</span>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* 房间点击 / 当前机位详情提示栏 */}
       <div className="border-t border-sand bg-tint-warm/75 px-4 py-2 text-[12.5px]">

@@ -38,6 +38,15 @@ export interface InteriorCameraView {
   note: string;
 }
 
+import type { SolarTermId, SunlightSimEngine } from './sunlight-sim.mjs';
+
+export interface FloorPlan3DSunlightState {
+  enabled?: boolean;
+  termId?: SolarTermId;
+  hour?: number;
+  showSurroundings?: boolean;
+}
+
 export interface FloorPlan3DController {
   setView: (viewId: string, instant?: boolean) => void;
   setInteriorCamera: (camId: string, instant?: boolean) => void;
@@ -45,6 +54,7 @@ export interface FloorPlan3DController {
   setShowPins: (show: boolean) => void;
   setCleanExportMode: (clean: boolean) => void;
   setGlassDoor: (closed: boolean, instant?: boolean) => void;
+  setSunlight: (patch: FloorPlan3DSunlightState) => void;
   zoomBy: (factor: number) => void;
   reset: () => void;
   selectRoom: (roomId: string | null) => void;
@@ -56,6 +66,8 @@ export interface FloorPlan3DOptions {
   views: readonly FloorPlan3DViewPreset[];
   rooms: readonly FloorPlan3DRoomInfo[];
   cameras?: readonly InteriorCameraView[];
+  sunlightSim?: SunlightSimEngine;
+  initialSunlight?: FloorPlan3DSunlightState;
   initialGlassDoor?: boolean;
   initialShowPins?: boolean;
   cleanExport?: boolean;

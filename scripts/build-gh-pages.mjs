@@ -19,6 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONCEPT_RENDERS, CONCEPT_RENDERS_FOOTNOTE } from '../shared/concept-renders.mjs';
 import { FLOORPLAN_3D_ROOMS, FLOORPLAN_3D_VIEWS, INTERIOR_CAMERA_VIEWS, mountFloorPlan3D } from '../shared/floorplan3d-engine.mjs';
+import { createSunlightSim } from '../shared/sunlight-sim.mjs';
 import { computeTimelineSchedule, createDefaultTimeline } from '../shared/timeline.mjs';
 
 export const PBKDF2_ITERATIONS = 310_000;
@@ -600,6 +601,24 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
 .fp3d-cmp-seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:var(--paper);border:1px solid var(--sand);border-radius:7px;padding:2px}
 .fp3d-cmp-seg button{border:0;background:transparent;border-radius:5px;padding:4px 0;font-size:11px;color:var(--mute)}
 .fp3d-cmp-seg button.on{background:var(--ink);color:var(--paper);font-weight:600}
+.fp3d-sunbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 14px;background:#FBF4E6;border-bottom:1px solid #EBD7B3;font-size:12px}
+.fp3d-sunbtn{border:1px solid var(--sand);background:#fff;border-radius:6px;padding:4px 10px;font-size:12px;color:var(--soft);font-weight:500}
+.fp3d-sunbtn.on{border-color:#C98A2E;background:#FDF4E3;color:#7A4B0E;font-weight:600}
+.fp3d-termbtn{border:1px solid #E6D2AE;background:#fff;border-radius:6px;padding:3px 8px;font-size:11.5px;color:var(--soft)}
+.fp3d-termbtn.on{border-color:#965A12;background:#965A12;color:#FAF8F5;font-weight:600}
+.fp3d-suntime{display:inline-block;padding:2px 8px;border-radius:5px;border:1px solid #E6D2AE;background:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:600;color:#7A4B0E}
+.fp3d-sunrange{flex:1;min-width:110px;accent-color:#965A12;cursor:pointer}
+.fp3d-suncard{border-top:1px solid #EBD7B3;background:#fff;padding:10px 14px;font-size:12px}
+.fp3d-suncard-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#6E4410}
+.fp3d-suncard-b{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.fp3d-sungrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px}
+.fp3d-sunrow{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--sand);border-radius:8px;background:var(--paper);padding:5px 8px;font-size:11.5px}
+.fp3d-sunpill{flex-shrink:0;padding:1px 6px;border-radius:4px;border:1px solid var(--sand);font-size:10.5px;font-weight:500}
+.fp3d-sunpill.direct{border-color:#E7BA68;background:#FEF6E4;color:#824E0E}
+.fp3d-sunpill.occluded{border-color:#CBD5E1;background:#F1F5F9;color:#334155}
+.fp3d-sunpill.diffuse{border-color:var(--sand);background:var(--linen);color:var(--soft)}
+.fp3d-sunpill.night{border-color:#D6D3CE;background:#E7E5E0;color:#57534E}
+.fp3d-sunsum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;border:1px solid var(--sand);border-radius:8px;background:var(--linen);padding:6px 10px;font-size:11px;color:var(--soft);line-height:1.5}
 .fp3d-info{padding:10px 14px;background:var(--tint-warm);border-top:1px solid var(--sand);font-size:12.5px;color:var(--soft)}
 .fp3d-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:8px 14px;background:#fff;border-top:1px solid var(--sand);font-size:11.5px;color:var(--mute)}
 .renders-grid{display:grid;gap:14px;grid-template-columns:1fr}
@@ -677,6 +696,7 @@ function clientApp() {
   var envelopePromise = null;
   var data = null;
   var fp3dCtrl = null;
+  var fp3dSunTimer = null;
 
   var HOUSE_FIELDS = [
     ['area', '面积'], ['layout', '格局'], ['floor', '楼层'], ['handover', '交付现状'], ['household', '常住成员'],
@@ -795,6 +815,7 @@ function clientApp() {
   function lock() {
     store('del');
     data = null;
+    if (fp3dSunTimer) { clearInterval(fp3dSunTimer); fp3dSunTimer = null; }
     if (fp3dCtrl) { fp3dCtrl.destroy(); fp3dCtrl = null; }
     closeLightbox();
     document.querySelectorAll('.sheet,.toast,.toc-mask,.toc-drawer').forEach(function (el) { el.remove(); });
@@ -1218,7 +1239,10 @@ function clientApp() {
     ]));
 
     // 四、全屋功能布局
+    if (fp3dSunTimer) { clearInterval(fp3dSunTimer); fp3dSunTimer = null; }
     if (fp3dCtrl) { fp3dCtrl.destroy(); fp3dCtrl = null; }
+    var sunSim = typeof window.__createSunlightSim === 'function' ? window.__createSunlightSim() : null;
+    if (sunSim) window.__sunlightSim = sunSim;
     var model3dBlock = null;
     var mountModel3d = null;
     var focusCameraFn = null;
@@ -1238,12 +1262,151 @@ function clientApp() {
       var btnGlass = h('button', { type: 'button', text: '可选预留：极窄黑框隐藏轨道移门（默认敞开）' });
       var showPinsFlag = true;
       var btnPins = h('button', { class: 'fp3d-vbtn on', type: 'button', text: '📷 锚点开' });
+      var sunOn = false;
+      var sunTermId = 'winter-solstice';
+      var sunHour = 12.0;
+      var sunSurr = true;
+      var sunPlaying = false;
+      var sunCollapsed = false;
+      var btnSun = sunSim ? h('button', { class: 'fp3d-sunbtn', type: 'button', text: '☀️ 日照模拟' }) : null;
+      var sunBar = h('div', { class: 'fp3d-sunbar hidden' });
+      var sunCard = h('aside', { class: 'fp3d-suncard hidden' });
       var isFs = false;
       var btnFs = h('button', { class: 'btn', type: 'button', text: '全屏观看' });
       var viewBtns = {};
       var camBtns = {};
       var curCamId = null;
       var curCmpMode = '3d';
+      var curViewId = mViews[0] ? mViews[0].id : 'overview';
+
+      function stopSunPlay() {
+        sunPlaying = false;
+        if (fp3dSunTimer) { clearInterval(fp3dSunTimer); fp3dSunTimer = null; }
+      }
+      function syncSunlightUI() {
+        if (!sunSim || !btnSun) return;
+        btnSun.classList.toggle('on', sunOn);
+        btnSun.textContent = '☀️ 日照模拟' + (sunOn ? ' · 开' : '');
+        sunBar.classList.toggle('hidden', !sunOn);
+        sunCard.classList.toggle('hidden', !sunOn);
+        if (fp3dCtrl) {
+          fp3dCtrl.setSunlight({ enabled: sunOn, termId: sunTermId, hour: sunHour, showSurroundings: sunSurr });
+        }
+        if (!sunOn) {
+          sunBar.replaceChildren();
+          sunCard.replaceChildren();
+          return;
+        }
+        var ev = sunSim.evaluateSunlight(sunTermId, sunHour);
+        var sum = sunSim.computeDaySummary(sunTermId);
+        var slider = h('input', {
+          type: 'range',
+          class: 'fp3d-sunrange',
+          min: '6',
+          max: '19',
+          step: '0.25',
+          value: String(sunHour),
+          'aria-label': '日照模拟时间',
+        });
+        slider.addEventListener('input', function () {
+          stopSunPlay();
+          sunHour = Number(slider.value);
+          syncSunlightUI();
+        });
+        sunBar.replaceChildren(
+          h('div', { style: 'display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px' },
+            h('span', { style: 'font-size:11.5px;font-weight:600;color:#7A4B0E', text: '节气：' }),
+            sunSim.SOLAR_TERMS.map(function (t) {
+              return h('button', {
+                type: 'button',
+                class: 'fp3d-termbtn' + (sunTermId === t.id ? ' on' : ''),
+                text: t.shortLabel,
+                onclick: function () { sunTermId = t.id; syncSunlightUI(); },
+              });
+            })),
+          h('div', { style: 'display:flex;flex:1;min-width:200px;align-items:center;gap:8px' },
+            h('button', {
+              type: 'button',
+              class: sunPlaying ? 'fp3d-cbtn on' : 'fp3d-termbtn',
+              text: sunPlaying ? '⏸ 暂停' : '▶ 播放',
+              onclick: function () {
+                if (sunPlaying) {
+                  stopSunPlay();
+                  syncSunlightUI();
+                } else {
+                  sunPlaying = true;
+                  syncSunlightUI();
+                  fp3dSunTimer = setInterval(function () {
+                    sunHour = Math.round((sunHour + 0.25) * 4) / 4;
+                    if (sunHour > 19) sunHour = 6;
+                    syncSunlightUI();
+                  }, 360);
+                }
+              },
+            }),
+            slider,
+            h('span', { class: 'fp3d-suntime', text: ev.sun.timeLabel })),
+          h('div', { style: 'display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px' },
+            sunSim.QUICK_HOURS.map(function (qh) {
+              return h('button', {
+                type: 'button',
+                class: 'fp3d-vbtn' + (Math.abs(sunHour - qh.hour) < 0.01 ? ' on' : ''),
+                style: 'padding:3px 8px;font-size:11.5px',
+                text: qh.label,
+                onclick: function () { stopSunPlay(); sunHour = qh.hour; syncSunlightUI(); },
+              });
+            }),
+            h('button', {
+              type: 'button',
+              class: 'fp3d-vbtn' + (sunSurr ? ' on' : ''),
+              style: 'padding:3px 8px;font-size:11.5px;margin-left:2px',
+              text: '周边楼体' + (sunSurr ? '开' : '关'),
+              onclick: function () { sunSurr = !sunSurr; syncSunlightUI(); },
+            })));
+
+        var dayLines = sum.windows
+          .filter(function (w) { return w.id === 'south-hall' || w.id === 'master-bay'; })
+          .map(function (w) {
+            return h('span', null,
+              h('span', { style: 'color:var(--mute)', text: w.shortLabel + '全天有效直射：' }),
+              h('b', { style: 'color:var(--walnut-deep)', text: w.rangeText + (w.totalHours > 0 ? '（约 ' + w.totalHours.toFixed(1) + 'h）' : '') }));
+          });
+        sunCard.replaceChildren(
+          h('div', { class: 'fp3d-suncard-h' },
+            h('span', { text: '☀️ ' + ev.sun.termLabel + ' ' + ev.sun.timeLabel + ' · 高度角 ' + ev.sun.altitudeDeg.toFixed(1) + '° · 方位 ' + ev.sun.compassLabel + ' ' + Math.round(ev.sun.azimuthDeg) + '° · 正午高度 ' + sum.noonAltitudeDeg + '°' }),
+            h('button', {
+              type: 'button',
+              style: 'border:0;background:transparent;font-size:11px;color:var(--mute)',
+              text: sunCollapsed ? '展开读数明细' : '收起明细',
+              onclick: function () { sunCollapsed = !sunCollapsed; syncSunlightUI(); },
+            })),
+          sunCollapsed
+            ? null
+            : h('div', { class: 'fp3d-suncard-b' },
+              h('div', { class: 'fp3d-sungrid' },
+                ev.windows.map(function (win) {
+                  return h('div', { class: 'fp3d-sunrow' },
+                    h('span', { style: 'color:var(--soft);font-weight:500', text: win.label }),
+                    h('span', { class: 'fp3d-sunpill ' + win.status, text: win.statusLabel }));
+                })),
+              h('div', { class: 'fp3d-sunsum' },
+                h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px 14px' },
+                  dayLines,
+                  ev.westSunAlert ? h('span', { style: 'color:#965A12;font-weight:500', text: '提示：西侧开阔无近距遮挡，盛夏午后建议拉浅白纱/遮阳帘控热' }) : null),
+                h('span', { style: 'font-size:10.5px;color:var(--mute)', text: ev.disclaimer }))));
+      }
+      if (btnSun) {
+        btnSun.addEventListener('click', function () {
+          sunOn = !sunOn;
+          if (!sunOn) {
+            stopSunPlay();
+            if (curViewId === 'sunlight-context' && fp3dCtrl) fp3dCtrl.setView(mViews[0].id);
+          } else {
+            sunCollapsed = false;
+          }
+          syncSunlightUI();
+        });
+      }
 
       function findRenderByCam(camId) {
         return rendersAll.find(function (r) { return r.cameraId === camId; }) || null;
@@ -1309,6 +1472,7 @@ function clientApp() {
           h('div', { style: 'margin-top:4px', text: rm.note }));
       }
       function markView(vid) {
+        curViewId = vid;
         Object.keys(viewBtns).forEach(function (k) { viewBtns[k].classList.toggle('on', !curCamId && k === vid); });
       }
       function markCam(cid) {
@@ -1341,7 +1505,15 @@ function clientApp() {
             type: 'button',
             class: 'fp3d-vbtn' + (vi === 0 ? ' on' : ''),
             text: v.label,
-            onclick: function () { if (fp3dCtrl) fp3dCtrl.setView(v.id); },
+            onclick: function () {
+              if (v.id === 'sunlight-context' && sunSim) {
+                sunOn = true;
+                sunSurr = true;
+                sunCollapsed = false;
+                syncSunlightUI();
+              }
+              if (fp3dCtrl) fp3dCtrl.setView(v.id);
+            },
           });
           viewBtns[v.id] = b;
           return b;
@@ -1375,6 +1547,7 @@ function clientApp() {
         h('div', { class: 'fp3d-bar' },
           h('div', { class: 'fp3d-seg' }, btnOpen, btnGlass),
           h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' },
+            btnSun,
             btnPins,
             h('button', { class: 'btn', type: 'button', text: '放大 +', onclick: function () { if (fp3dCtrl) fp3dCtrl.zoomBy(0.86); } }),
             h('button', { class: 'btn', type: 'button', text: '缩小 −', onclick: function () { if (fp3dCtrl) fp3dCtrl.zoomBy(1.16); } }),
@@ -1382,7 +1555,9 @@ function clientApp() {
             btnFs)),
         viewsRow,
         camsRow,
+        sunBar,
         h('div', { class: 'fp3d-stage' }, stageGrid, cmpCard),
+        sunCard,
         infoBox,
         footEl);
       function setFullscreen(nextFs) {
@@ -1411,6 +1586,8 @@ function clientApp() {
           views: mViews,
           rooms: mRooms,
           cameras: mCameras,
+          sunlightSim: sunSim,
+          initialSunlight: { enabled: sunOn, termId: sunTermId, hour: sunHour, showSurroundings: sunSurr },
           initialGlassDoor: false,
           initialShowPins: true,
           onSelectRoom: renderInfo,
@@ -1700,7 +1877,7 @@ function clientApp() {
 /* eslint-enable */
 
 export function renderIndexHtml() {
-  const script = `\nwindow.__mountFloorPlan3D = ${mountFloorPlan3D.toString()};\nwindow.__computeTimelineSchedule = ${computeTimelineSchedule.toString()};\n(${clientApp.toString()})();\n`;
+  const script = `\nwindow.__createSunlightSim = ${createSunlightSim.toString()};\nwindow.__mountFloorPlan3D = ${mountFloorPlan3D.toString()};\nwindow.__computeTimelineSchedule = ${computeTimelineSchedule.toString()};\n(${clientApp.toString()})();\n`;
   const hash = crypto.createHash('sha256').update(script, 'utf8').digest('base64');
   const csp = [
     "default-src 'none'",

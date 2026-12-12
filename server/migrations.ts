@@ -45,7 +45,7 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
   let changed = false;
   const draft = structuredClone(input);
 
-  // ---------- 1. 主卧套房：方案 B（北段 L 型更衣+东墙悬空梳妆及吊柜挖潜闭环 + 轻量柔性隔断 + 南侧纯睡眠区彻底零衣柜留白约 1.60m 与西墙 5–7cm 真隔音高脚架空床 + 全屋换季二级分流 + 保留干净飘窗 + 7.0㎡ 双台盆主卫，不让猫进） ----------
+  // ---------- 1. 主卧套房：方案 B（北段 L 型更衣+东墙悬空梳妆及吊柜挖潜闭环 + 轻量柔性隔断 + 南侧纯睡眠区彻底零衣柜留白约 1.60m 与西墙 5–7cm 真隔音高脚架空床 + 西墙上方正投投影仪直投东墙 + 全屋换季二级分流 + 保留干净飘窗 + 7.0㎡ 双台盆主卫，不让猫进） ----------
   const masterIdx = draft.rooms.findIndex((r) => /主卧/.test(r.name));
   if (masterIdx >= 0) {
     const t = roomText(draft.rooms[masterIdx]);
@@ -59,13 +59,43 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
       !t.includes('不让猫进') ||
       !t.includes('彻底零衣柜') ||
       !t.includes('全屋换季二级分流') ||
-      !t.includes('西移 20–30cm') ||
+      (!t.includes('西移 20–30cm') && !t.includes('向西微移 20–30cm')) ||
       t.includes('飘窗延伸') ||
       t.includes('东墙南段') ||
       t.includes('3.25m+') ||
       t.includes('封闭换季/被褥通顶柜')
     ) {
       draft.rooms[masterIdx] = applyRoomTemplate(draft.rooms[masterIdx], 'r-master');
+      changed = true;
+    } else if (!t.includes('壁挂隔板正投') || !t.includes('50 穿线管') || !t.includes('东侧留白直投实墙')) {
+      // 线上已是主卧方案 B 基准时，无损补入已拍板的东墙直投 + 西墙上方正投投影仪要点与避坑，保留用户自定义编辑
+      const masterRoom = draft.rooms[masterIdx];
+      const masterTpl = findTemplate('r-master');
+      if (!masterRoom.summary.includes('投影')) {
+        masterRoom.summary = masterRoom.summary.replace(
+          '100% 可逆）',
+          '100% 可逆），床头西墙上方吊装或极简深胡桃木壁挂隔板正投投影仪直投东侧纯暖白留白实墙（100–120 寸、不装幕布槽）',
+        );
+        if (!masterRoom.summary.includes('投影')) {
+          masterRoom.summary = `${masterRoom.summary} 新增床头西墙上方吊装/极简深胡桃木壁挂隔板正投投影仪直投东侧约 1.60m 纯暖白留白实墙（100–120 寸、不装幕布槽）。`;
+        }
+      }
+      const projPoint = masterTpl.points.find((p) => p.includes('壁挂隔板正投'));
+      if (projPoint && !masterRoom.points.some((p) => p.includes('壁挂隔板正投'))) {
+        const sleepIdx = masterRoom.points.findIndex((p) => p.includes('南侧纯睡眠区彻底零衣柜'));
+        if (sleepIdx >= 0) masterRoom.points.splice(sleepIdx + 1, 0, projPoint);
+        else masterRoom.points.push(projPoint);
+      }
+      const projAvoids = (masterTpl.avoid ?? []).filter((a) => a.includes('50 穿线管') || a.includes('东侧留白直投实墙'));
+      masterRoom.avoid = masterRoom.avoid ?? [];
+      for (const av of projAvoids) {
+        if (!masterRoom.avoid.some((x) => x.includes(av.slice(0, 12)))) {
+          masterRoom.avoid.push(av);
+        }
+      }
+      if (masterRoom.pendingNote && !masterRoom.pendingNote.includes('50 穿线管')) {
+        masterRoom.pendingNote = `${masterRoom.pendingNote.replace(/。$/, '')}；投影仪西墙吊装/壁挂具体点位与 50 穿线管预埋同步在复尺与水电交底阶段核定。`;
+      }
       changed = true;
     }
   }
@@ -286,10 +316,37 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
     }
   }
   if (idxA >= 0) {
-    const t = roomText(draft.rooms[idxA]);
+    const roomA = draft.rooms[idxA];
+    const t = roomText(roomA);
     const hasMisplacedTreadmill = t.includes('跑步机') && !t.includes('不再包含跑步机') && !t.includes('有氧器械放客厅');
     if (!t.includes('力量健身房') || !t.includes('龙门架') || hasMisplacedTreadmill) {
-      draft.rooms[idxA] = applyRoomTemplate(draft.rooms[idxA], 'r-bedroom-a');
+      draft.rooms[idxA] = applyRoomTemplate(roomA, 'r-bedroom-a');
+      changed = true;
+    } else if (!t.includes('天猫精灵闺蜜机') || !t.includes('30cm') || !t.includes('卡轮') || !t.includes('4K 直播跟练')) {
+      // 线上卧室 A 已是力量健身房基准时，无损补入天猫精灵闺蜜机落位与避坑项，保留用户已有编辑
+      const tplA = findTemplate('r-bedroom-a');
+      if (!roomA.summary.includes('天猫精灵闺蜜机')) {
+        roomA.summary = roomA.summary.replace(
+          '与整墙镜',
+          '、整墙镜，并增配天猫精灵闺蜜机（万向轮移动立式触控屏）辅助力量/拉伸跟练与投屏',
+        );
+        if (!roomA.summary.includes('天猫精灵闺蜜机')) {
+          roomA.summary = `${roomA.summary} 增配天猫精灵闺蜜机（万向轮移动立式触控屏）用于力量/拉伸跟练与投屏。`;
+        }
+      }
+      const gmPoint = tplA.points.find((p) => p.includes('天猫精灵闺蜜机'));
+      if (gmPoint && !roomA.points.some((p) => p.includes('天猫精灵闺蜜机'))) {
+        const revIdx = roomA.points.findIndex((p) => p.includes('不可逆'));
+        if (revIdx >= 0) roomA.points.splice(revIdx, 0, gmPoint);
+        else roomA.points.push(gmPoint);
+      }
+      const gmAvoids = (tplA.avoid ?? []).filter((a) => a.includes('天猫精灵闺蜜机') || a.includes('4K 直播跟练'));
+      roomA.avoid = roomA.avoid ?? [];
+      for (const av of gmAvoids) {
+        if (!roomA.avoid.some((x) => x.includes(av.slice(0, 10)))) {
+          roomA.avoid.push(av);
+        }
+      }
       changed = true;
     }
   }
@@ -436,6 +493,23 @@ export function applyLatestLayoutDecisions(input: HubState): { state: HubState; 
         else sleepHabit.items.push(latestSleep);
         changed = true;
       }
+    }
+    // 精准同步卧室 A 天猫精灵闺蜜机 & 主卧东墙直投投影仪生活诉求条目，不覆盖其他维度自定义编辑
+    const latestGym = LATEST_LIVING_HABITS.find((h) => h.id === 'hab-gym')?.items[0];
+    const gymHabit = draft.livingHabits.find((h) => h.id === 'hab-gym' || /健身/.test(h.category));
+    if (gymHabit && latestGym && !gymHabit.items.some((x) => x.includes('天猫精灵闺蜜机'))) {
+      const aIdx = gymHabit.items.findIndex((x) => /卧室\s*A|力量健身/.test(x));
+      if (aIdx >= 0) gymHabit.items[aIdx] = latestGym;
+      else gymHabit.items.unshift(latestGym);
+      changed = true;
+    }
+    const latestMasterHabit = LATEST_LIVING_HABITS.find((h) => h.id === 'hab-sleep')?.items[0];
+    const masterHabit = draft.livingHabits.find((h) => h.id === 'hab-sleep' || /主卧|睡眠/.test(h.category));
+    if (masterHabit && latestMasterHabit && !masterHabit.items.some((x) => x.includes('壁挂隔板正投'))) {
+      const mIdx = masterHabit.items.findIndex((x) => /主卧/.test(x));
+      if (mIdx >= 0) masterHabit.items[mIdx] = latestMasterHabit;
+      else masterHabit.items.unshift(latestMasterHabit);
+      changed = true;
     }
   }
 

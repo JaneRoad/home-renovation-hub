@@ -256,7 +256,9 @@ describe('GitHub Pages 加密只读版：模拟浏览器解密', () => {
     expect(decrypted.budget).toEqual({ target: SECRET.budget, ceiling: state.budget.ceiling, note: state.budget.publicNote });
     expect(decrypted.todos.map((t: { title: string }) => t.title)).toContain(SECRET.todo);
     expect(decrypted.records.map((r: { title: string }) => r.title)).toContain(SECRET.record);
-    expect(decrypted.model3d.views).toHaveLength(7);
+    expect(decrypted.model3d.views).toHaveLength(8);
+    expect(decrypted.model3d.views.some((v: { id: string }) => v.id === 'sunlight-context')).toBe(true);
+    expect(html).toContain('window.__createSunlightSim');
     expect(decrypted.model3d.rooms).toHaveLength(8);
     expect(decrypted.model3d.cameras).toHaveLength(6);
     expect(decrypted.conceptRenders).toHaveLength(6);

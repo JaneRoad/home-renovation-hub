@@ -830,6 +830,7 @@ describe('交互式 3D 户型模型数据、6 个室内人眼机位与 3×2 意�
   it('3D 空间几何严格对齐餐厨方案 A、西侧独立玄关、阳台三段+玻璃猫房、主卧方案 B+主卫门、次卧 B 方案 A1 与公卫二分离', () => {
     expect(FLOORPLAN_3D_VIEWS.map((v) => v.id)).toEqual([
       'overview',
+      'sunlight-context',
       'dining-kitchen',
       'great-hall',
       'esports',
