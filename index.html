@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VKcEgWw22VgqKDCJy5Z8aZTvWspa7cnC3CRg1kYkGmw='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-B04PZ/KTS28gRMvElY6vUwAmE3r8xOWZ0FcK58FJ27U='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#FAF8F5">
@@ -205,6 +205,24 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
 .fp3d-cmp-seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:var(--paper);border:1px solid var(--sand);border-radius:7px;padding:2px}
 .fp3d-cmp-seg button{border:0;background:transparent;border-radius:5px;padding:4px 0;font-size:11px;color:var(--mute)}
 .fp3d-cmp-seg button.on{background:var(--ink);color:var(--paper);font-weight:600}
+.fp3d-sunbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 14px;background:#FBF4E6;border-bottom:1px solid #EBD7B3;font-size:12px}
+.fp3d-sunbtn{border:1px solid var(--sand);background:#fff;border-radius:6px;padding:4px 10px;font-size:12px;color:var(--soft);font-weight:500}
+.fp3d-sunbtn.on{border-color:#C98A2E;background:#FDF4E3;color:#7A4B0E;font-weight:600}
+.fp3d-termbtn{border:1px solid #E6D2AE;background:#fff;border-radius:6px;padding:3px 8px;font-size:11.5px;color:var(--soft)}
+.fp3d-termbtn.on{border-color:#965A12;background:#965A12;color:#FAF8F5;font-weight:600}
+.fp3d-suntime{display:inline-block;padding:2px 8px;border-radius:5px;border:1px solid #E6D2AE;background:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:600;color:#7A4B0E}
+.fp3d-sunrange{flex:1;min-width:110px;accent-color:#965A12;cursor:pointer}
+.fp3d-suncard{border-top:1px solid #EBD7B3;background:#fff;padding:10px 14px;font-size:12px}
+.fp3d-suncard-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#6E4410}
+.fp3d-suncard-b{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.fp3d-sungrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px}
+.fp3d-sunrow{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--sand);border-radius:8px;background:var(--paper);padding:5px 8px;font-size:11.5px}
+.fp3d-sunpill{flex-shrink:0;padding:1px 6px;border-radius:4px;border:1px solid var(--sand);font-size:10.5px;font-weight:500}
+.fp3d-sunpill.direct{border-color:#E7BA68;background:#FEF6E4;color:#824E0E}
+.fp3d-sunpill.occluded{border-color:#CBD5E1;background:#F1F5F9;color:#334155}
+.fp3d-sunpill.diffuse{border-color:var(--sand);background:var(--linen);color:var(--soft)}
+.fp3d-sunpill.night{border-color:#D6D3CE;background:#E7E5E0;color:#57534E}
+.fp3d-sunsum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;border:1px solid var(--sand);border-radius:8px;background:var(--linen);padding:6px 10px;font-size:11px;color:var(--soft);line-height:1.5}
 .fp3d-info{padding:10px 14px;background:var(--tint-warm);border-top:1px solid var(--sand);font-size:12.5px;color:var(--soft)}
 .fp3d-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:8px 14px;background:#fff;border-top:1px solid var(--sand);font-size:11.5px;color:var(--mute)}
 .renders-grid{display:grid;gap:14px;grid-template-columns:1fr}
@@ -279,10 +297,504 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
 <div id="app" class="hidden"></div>
 <noscript><p style="text-align:center;padding:40px;color:#706A62">需要开启 JavaScript 才能查看。</p></noscript>
 <script>
+window.__createSunlightSim = function createSunlightSim() {
+  var DEG = Math.PI / 180;
+  var RAD = 180 / Math.PI;
+
+  var DEFAULT_LOCATION = {
+    lat: 30.26,
+    lon: 119.98,
+    tzMeridian: 120.0,
+    label: '北纬 30.26°（江南低密洋房标准参数 · 东八区）',
+  };
+
+  var SOLAR_TERMS = [
+    { id: 'spring-equinox', label: '春分', dateLabel: '3/21', shortLabel: '春分 3/21', declinationDeg: 0.0, note: '昼夜平分，正午太阳高度角约 59.7°' },
+    { id: 'summer-solstice', label: '夏至', dateLabel: '6/21', shortLabel: '夏至 6/21', declinationDeg: 23.44, note: '全年太阳最高，正午高度角约 83.2°，需关注午后西晒控热' },
+    { id: 'autumn-equinox', label: '秋分', dateLabel: '9/23', shortLabel: '秋分 9/23', declinationDeg: 0.0, note: '昼夜平分，正午太阳高度角约 59.7°' },
+    { id: 'winter-solstice', label: '冬至', dateLabel: '12/21', shortLabel: '冬至 12/21', declinationDeg: -23.44, note: '全年太阳最低，正午高度角约 36.3°，最能检验底层与周边遮挡' },
+  ];
+
+  var QUICK_HOURS = [
+    { hour: 8.5, label: '08:30 早晨' },
+    { hour: 12.0, label: '12:00 正午' },
+    { hour: 15.5, label: '15:30 午后' },
+  ];
+
+  var GROUND_Y = -21.0; // 8 层顶层地坪距室外地面约 21m
+  var EFFECTIVE_MIN_ALT_DEG = 7.0; // 建筑采光有效直射下限仰角（剔除地平线薄雾与超低掠射）
+
+  /**
+   * 脱敏周边楼体示意体块（单位：米，Y = 0 为本户室内地坪）：
+   * 绝不使用任何小区名或真实楼号，统一采用客观方位称呼。
+   */
+  var SURROUNDING_BUILDINGS = [
+    {
+      id: 'self-podium',
+      label: '本户楼体基座（8层洋房）',
+      shortLabel: '本户（8层顶层）',
+      kind: 'self-base',
+      occludes: false,
+      x0: -12.5,
+      y0: GROUND_Y,
+      z0: -0.2,
+      x1: 11.75,
+      y1: -0.22,
+      z1: 13.4,
+      color: '#DFD8CE',
+      topColor: '#ECE6DC',
+      alpha: 0.88,
+    },
+    {
+      id: 'south-lowrise',
+      label: '正南前排同高洋房（8层 · 距约24m）',
+      shortLabel: '正南同高洋房（8层）',
+      kind: 'lowrise',
+      occludes: true,
+      occludeLabel: '正南洋房低角遮挡',
+      x0: -10.0,
+      y0: GROUND_Y,
+      z0: 37.2,
+      x1: 20.0,
+      y1: 3.2,
+      z1: 50.8,
+      color: '#D7D0C6',
+      topColor: '#EAE4DB',
+      alpha: 0.62,
+    },
+    {
+      id: 'east-highrise',
+      label: '东侧近邻高层（约26层 · 东距约24m）',
+      shortLabel: '东侧近邻高层（约26层）',
+      kind: 'highrise',
+      occludes: true,
+      occludeLabel: '东侧高层短暂遮挡',
+      x0: 35.6,
+      y0: GROUND_Y,
+      z0: -5.0,
+      x1: 67.6,
+      y1: 56.0,
+      z1: 11.0,
+      color: '#C7CFD9',
+      topColor: '#DCE2EA',
+      alpha: 0.52,
+    },
+    {
+      id: 'se-highrise',
+      label: '东南偏东高层（约26层 · 斜距约50m）',
+      shortLabel: '东南偏东高层（约26层）',
+      kind: 'highrise',
+      occludes: true,
+      occludeLabel: '东侧高层短暂遮挡',
+      x0: 37.6,
+      y0: GROUND_Y,
+      z0: 35.0,
+      x1: 69.6,
+      y1: 56.0,
+      z1: 51.0,
+      color: '#C7CFD9',
+      topColor: '#DCE2EA',
+      alpha: 0.52,
+    },
+    {
+      id: 'north-lowrise',
+      label: '正北后排同高洋房（8层 · 北距约24m）',
+      shortLabel: '正北同高洋房（8层）',
+      kind: 'lowrise',
+      occludes: true,
+      occludeLabel: '北侧楼体低角遮挡',
+      x0: -10.0,
+      y0: GROUND_Y,
+      z0: -37.5,
+      x1: 20.0,
+      y1: 3.2,
+      z1: -24.0,
+      color: '#D9D3CA',
+      topColor: '#ECE7DF',
+      alpha: 0.52,
+    },
+    {
+      id: 'west-far-highrise',
+      label: '西侧远景高层（开阔道路带外 · 西距约75m+）',
+      shortLabel: '西侧远景高层（75m+）',
+      kind: 'far-highrise',
+      occludes: true,
+      occludeLabel: '西侧远景低角遮挡',
+      x0: -105.0,
+      y0: GROUND_Y,
+      z0: -8.0,
+      x1: -75.0,
+      y1: 56.0,
+      z1: 18.0,
+      color: '#CFD5DC',
+      topColor: '#E1E5EB',
+      alpha: 0.36,
+    },
+  ];
+
+  /**
+   * 4 个核心采光窗探针（用于实时采光判定与全天直射统计）
+   */
+  var WINDOW_PROBES = [
+    {
+      id: 'south-hall',
+      label: '南阳台与大横厅',
+      shortLabel: '大横厅/南阳台',
+      faces: [
+        { pos: [3.4, 1.2, 13.15], normal: [0, 0, 1] },
+      ],
+    },
+    {
+      id: 'master-bay',
+      label: '主卧东南 L 型飘窗',
+      shortLabel: '主卧东南飘窗',
+      faces: [
+        { pos: [9.0, 1.2, 12.02], normal: [0, 0, 1] },
+        { pos: [10.35, 1.2, 11.15], normal: [1, 0, 0] },
+      ],
+    },
+    {
+      id: 'bedroom-b-ne',
+      label: '北次卧东/北双窗',
+      shortLabel: '北次卧双窗',
+      faces: [
+        { pos: [11.48, 1.2, 3.35], normal: [1, 0, 0] },
+        { pos: [9.98, 1.2, 1.78], normal: [0, 0, -1] },
+      ],
+    },
+    {
+      id: 'gym-north',
+      label: '健身房北窗',
+      shortLabel: '健身房北窗',
+      faces: [
+        { pos: [2.64, 1.2, 0.08], normal: [0, 0, -1] },
+      ],
+    },
+  ];
+
+  function getTerm(termId) {
+    for (var i = 0; i < SOLAR_TERMS.length; i++) {
+      if (SOLAR_TERMS[i].id === termId) return SOLAR_TERMS[i];
+    }
+    return SOLAR_TERMS[3]; // 默认冬至（最严苛日照检验）
+  }
+
+  function formatHour(hour) {
+    var totalMin = Math.round(hour * 60);
+    var hh = Math.floor(totalMin / 60);
+    var mm = totalMin % 60;
+    return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+  }
+
+  /**
+   * 计算给定节气与北京时间（小时，如 8.5 表示 08:30）的太阳高度角、方位角与 3D 单位方向向量。
+   * 方位角约定：正北 0°，顺时针递增（正东 90°、正南 180°、正西 270°）。
+   * 3D 向量约定：+X 东，+Y 上，+Z 南（与 floorplan3d-engine.mjs 严格一致）。
+   */
+  function computeSunPosition(termId, hour, location) {
+    var loc = location || DEFAULT_LOCATION;
+    var term = getTerm(termId);
+    var phi = loc.lat * DEG;
+    var delta = term.declinationDeg * DEG;
+
+    // 当地真太阳时（东八区标准经度 120°E 经度修正）
+    var solarHour = hour + (loc.lon - loc.tzMeridian) / 15.0;
+    var hourAngleDeg = (solarHour - 12.0) * 15.0;
+    var H = hourAngleDeg * DEG;
+
+    // 局部地平坐标系 (East, North, Up) 精确无奇点公式
+    var E = -Math.cos(delta) * Math.sin(H);
+    var N = Math.cos(phi) * Math.sin(delta) - Math.sin(phi) * Math.cos(delta) * Math.cos(H);
+    var U = Math.sin(phi) * Math.sin(delta) + Math.cos(phi) * Math.cos(delta) * Math.cos(H);
+
+    var sinAlt = Math.max(-1, Math.min(1, U));
+    var altRad = Math.asin(sinAlt);
+    var altDeg = altRad * RAD;
+
+    var azRad = Math.atan2(E, N);
+    var azDeg = ((azRad * RAD) % 360 + 360) % 360;
+
+    // 映射到 3D 引擎坐标系：+X = East, +Y = Up, +Z = South (-North)
+    var len = Math.hypot(E, U, -N) || 1;
+    var dirX = E / len;
+    var dirY = U / len;
+    var dirZ = -N / len;
+
+    return {
+      termId: term.id,
+      termLabel: term.label,
+      hour: hour,
+      timeLabel: formatHour(hour),
+      altitudeDeg: altDeg,
+      azimuthDeg: azDeg,
+      isDaylight: altDeg > 0.5,
+      dirX: dirX,
+      dirY: dirY,
+      dirZ: dirZ,
+      compassLabel: azimuthToCompass(azDeg),
+    };
+  }
+
+  function azimuthToCompass(azDeg) {
+    var dirs = ['正北', '东北偏北', '东北', '东偏北', '正东', '东偏南', '东南', '南偏东', '正南', '南偏西', '西南', '西偏南', '正西', '西偏北', '西北', '北偏西'];
+    var idx = Math.round((((azDeg % 360) + 360) % 360) / 22.5) % 16;
+    return dirs[idx];
+  }
+
+  /**
+   * 射线-包围盒（Ray-AABB）相交检测（Slab Method）。
+   * 返回命中距离 t (> 0.05) 或 null。
+   */
+  function rayIntersectsAABB(origin, dir, box) {
+    var tMin = 0.05;
+    var tMax = 400.0;
+    var axes = [
+      [origin[0], dir[0], box.x0, box.x1],
+      [origin[1], dir[1], box.y0, box.y1],
+      [origin[2], dir[2], box.z0, box.z1],
+    ];
+    for (var i = 0; i < 3; i++) {
+      var o = axes[i][0];
+      var d = axes[i][1];
+      var b0 = axes[i][2];
+      var b1 = axes[i][3];
+      if (Math.abs(d) < 1e-7) {
+        if (o < b0 || o > b1) return null;
+      } else {
+        var inv = 1 / d;
+        var t1 = (b0 - o) * inv;
+        var t2 = (b1 - o) * inv;
+        if (t1 > t2) {
+          var tmp = t1;
+          t1 = t2;
+          t2 = tmp;
+        }
+        if (t1 > tMin) tMin = t1;
+        if (t2 < tMax) tMax = t2;
+        if (tMin > tMax) return null;
+      }
+    }
+    return tMin > 0.05 ? tMin : null;
+  }
+
+  function findOccludingBuilding(origin, sunDir, buildings) {
+    var list = buildings || SURROUNDING_BUILDINGS;
+    var closest = null;
+    var closestT = Infinity;
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i];
+      if (!b.occludes) continue;
+      var t = rayIntersectsAABB(origin, sunDir, b);
+      if (t !== null && t < closestT) {
+        closestT = t;
+        closest = b;
+      }
+    }
+    return closest;
+  }
+
+  function evaluateWindowProbe(probe, sunPos, buildings) {
+    if (!sunPos.isDaylight) {
+      return {
+        id: probe.id,
+        label: probe.label,
+        shortLabel: probe.shortLabel,
+        status: 'night',
+        statusLabel: '未日出 / 已日落',
+        blockerId: null,
+        blockerLabel: null,
+      };
+    }
+
+    var sunDir = [sunPos.dirX, sunPos.dirY, sunPos.dirZ];
+    var anyFacing = false;
+    var firstBlocker = null;
+
+    for (var i = 0; i < probe.faces.length; i++) {
+      var face = probe.faces[i];
+      var ndot = face.normal[0] * sunDir[0] + face.normal[1] * sunDir[1] + face.normal[2] * sunDir[2];
+      if (ndot <= 0.08) continue;
+      anyFacing = true;
+      var blocker = findOccludingBuilding(face.pos, sunDir, buildings);
+      if (!blocker) {
+        return {
+          id: probe.id,
+          label: probe.label,
+          shortLabel: probe.shortLabel,
+          status: 'direct',
+          statusLabel: '阳光直射',
+          blockerId: null,
+          blockerLabel: null,
+        };
+      }
+      if (!firstBlocker) firstBlocker = blocker;
+    }
+
+    if (anyFacing && firstBlocker) {
+      return {
+        id: probe.id,
+        label: probe.label,
+        shortLabel: probe.shortLabel,
+        status: 'occluded',
+        statusLabel: firstBlocker.occludeLabel || '周边楼体遮挡',
+        blockerId: firstBlocker.id,
+        blockerLabel: firstBlocker.shortLabel || firstBlocker.label,
+      };
+    }
+
+    return {
+      id: probe.id,
+      label: probe.label,
+      shortLabel: probe.shortLabel,
+      status: 'diffuse',
+      statusLabel: '太阳背向（漫射采光）',
+      blockerId: null,
+      blockerLabel: null,
+    };
+  }
+
+  function evaluateSunlight(termId, hour, location) {
+    var sun = computeSunPosition(termId, hour, location);
+    var windows = [];
+    for (var i = 0; i < WINDOW_PROBES.length; i++) {
+      windows.push(evaluateWindowProbe(WINDOW_PROBES[i], sun, SURROUNDING_BUILDINGS));
+    }
+    var westSunAlert =
+      termId === 'summer-solstice' &&
+      sun.isDaylight &&
+      sun.hour >= 14.5 &&
+      sun.hour <= 18.5;
+
+    return {
+      sun: sun,
+      windows: windows,
+      westSunAlert: westSunAlert,
+      disclaimer: '按北纬 30.26° 与顶层边套周边楼体示意模拟，实际日照以交房实地观测为准',
+    };
+  }
+
+  /**
+   * 计算给定节气的全天太阳轨迹采样点（每隔 15 分钟，仅含地平线以上时刻）
+   */
+  function computeSunPath(termId, location) {
+    var pts = [];
+    for (var m = 5 * 60; m <= 19 * 60 + 30; m += 15) {
+      var hr = m / 60;
+      var sp = computeSunPosition(termId, hr, location);
+      if (sp.altitudeDeg >= 0) {
+        pts.push(sp);
+      }
+    }
+    return pts;
+  }
+
+  /**
+   * 统计指定节气下各核心窗面的全天有效直射时段（15 分钟步进，alt >= 7° 且无楼体遮挡）
+   */
+  function computeDaySummary(termId, location) {
+    var term = getTerm(termId);
+    var windowStats = {};
+    for (var wi = 0; wi < WINDOW_PROBES.length; wi++) {
+      windowStats[WINDOW_PROBES[wi].id] = {
+        id: WINDOW_PROBES[wi].id,
+        label: WINDOW_PROBES[wi].label,
+        shortLabel: WINDOW_PROBES[wi].shortLabel,
+        directHours: [],
+      };
+    }
+
+    var sunriseHour = null;
+    var sunsetHour = null;
+    for (var m = 4 * 60 + 45; m <= 19 * 60 + 30; m += 15) {
+      var hr = m / 60;
+      var sp = computeSunPosition(termId, hr, location);
+      if (sp.isDaylight) {
+        if (sunriseHour === null) sunriseHour = hr;
+        sunsetHour = hr;
+      }
+      if (sp.altitudeDeg < EFFECTIVE_MIN_ALT_DEG) continue;
+      for (var pi = 0; pi < WINDOW_PROBES.length; pi++) {
+        var pr = WINDOW_PROBES[pi];
+        var res = evaluateWindowProbe(pr, sp, SURROUNDING_BUILDINGS);
+        if (res.status === 'direct') {
+          windowStats[pr.id].directHours.push(hr);
+        }
+      }
+    }
+
+    function buildIntervals(hours) {
+      if (!hours.length) return [];
+      var out = [];
+      var start = hours[0];
+      var prev = hours[0];
+      for (var i = 1; i < hours.length; i++) {
+        if (hours[i] - prev <= 0.26) {
+          prev = hours[i];
+        } else {
+          out.push({ start: start, end: prev, label: formatHour(start) + '–' + formatHour(prev) });
+          start = hours[i];
+          prev = hours[i];
+        }
+      }
+      out.push({ start: start, end: prev, label: formatHour(start) + '–' + formatHour(prev) });
+      return out;
+    }
+
+    var summaries = [];
+    for (var si = 0; si < WINDOW_PROBES.length; si++) {
+      var st = windowStats[WINDOW_PROBES[si].id];
+      var intervals = buildIntervals(st.directHours);
+      var totalHours = st.directHours.length > 0 ? Math.max(0.25, (st.directHours.length - 1) * 0.25) : 0;
+      // 合并段长度累加更准确
+      var sumH = 0;
+      for (var ii = 0; ii < intervals.length; ii++) {
+        sumH += Math.max(0.25, intervals[ii].end - intervals[ii].start);
+      }
+      if (intervals.length > 0) totalHours = sumH;
+      summaries.push({
+        id: st.id,
+        label: st.label,
+        shortLabel: st.shortLabel,
+        intervals: intervals,
+        rangeText: intervals.length ? intervals.map(function (iv) { return iv.label; }).join('、') : '漫射采光为主',
+        totalHours: Number(totalHours.toFixed(2)),
+      });
+    }
+
+    var noon = computeSunPosition(termId, 12.0, location);
+    return {
+      termId: term.id,
+      termLabel: term.label,
+      dateLabel: term.dateLabel,
+      noonAltitudeDeg: Number(noon.altitudeDeg.toFixed(1)),
+      sunriseLabel: sunriseHour !== null ? formatHour(sunriseHour) : '--:--',
+      sunsetLabel: sunsetHour !== null ? formatHour(sunsetHour) : '--:--',
+      windows: summaries,
+    };
+  }
+
+  return {
+    DEFAULT_LOCATION: DEFAULT_LOCATION,
+    SOLAR_TERMS: SOLAR_TERMS,
+    QUICK_HOURS: QUICK_HOURS,
+    GROUND_Y: GROUND_Y,
+    SURROUNDING_BUILDINGS: SURROUNDING_BUILDINGS,
+    WINDOW_PROBES: WINDOW_PROBES,
+    getTerm: getTerm,
+    formatHour: formatHour,
+    computeSunPosition: computeSunPosition,
+    computeSunPath: computeSunPath,
+    rayIntersectsAABB: rayIntersectsAABB,
+    findOccludingBuilding: findOccludingBuilding,
+    evaluateSunlight: evaluateSunlight,
+    computeDaySummary: computeDaySummary,
+  };
+};
 window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
   var views = options.views;
   var rooms = options.rooms;
   var cameras = Array.isArray(options.cameras) ? options.cameras : [];
+  var sunlightSim = options.sunlightSim || (typeof window !== 'undefined' && window.__sunlightSim ? window.__sunlightSim : null);
   var onSelectRoom = options.onSelectRoom || function () {};
   var onViewChange = options.onViewChange || function () {};
   var onSelectCamera = options.onSelectCamera || function () {};
@@ -296,6 +808,7 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
       setShowPins: function () {},
       setCleanExportMode: function () {},
       setGlassDoor: function () {},
+      setSunlight: function () {},
       zoomBy: function () {},
       reset: function () {},
       selectRoom: function () {},
@@ -309,12 +822,13 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
     var sinP = Math.sin(pitch);
     var sinY = Math.sin(yaw);
     var cosY = Math.cos(yaw);
+    var lookElev = dist > 34 ? 11.0 : 0.35;
     return {
       cx: tx + dist * cosP * sinY,
-      cy: 0.4 + dist * sinP,
+      cy: lookElev + dist * sinP,
       cz: tz + dist * cosP * cosY,
       lx: tx,
-      ly: 0.35,
+      ly: lookElev,
       lz: tz,
     };
   }
@@ -358,6 +872,10 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
     doorProgress: options.initialGlassDoor ? 1 : 0,
     showPins: options.initialShowPins !== false,
     cleanExport: !!options.cleanExport,
+    sunlightEnabled: !!(options.initialSunlight && options.initialSunlight.enabled),
+    sunTermId: (options.initialSunlight && options.initialSunlight.termId) || 'winter-solstice',
+    sunHour: (options.initialSunlight && typeof options.initialSunlight.hour === 'number') ? options.initialSunlight.hour : 12.0,
+    showSurroundings: options.initialSunlight && options.initialSunlight.showSurroundings !== undefined ? !!options.initialSunlight.showSurroundings : true,
     hoveredRoom: null,
     selectedRoom: null,
     hoveredPin: null,
@@ -386,6 +904,71 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
     var g = Math.max(0, Math.min(255, Math.round(rgb[1] * factor)));
     var b = Math.max(0, Math.min(255, Math.round(rgb[2] * factor)));
     return alpha === undefined || alpha >= 1 ? 'rgb(' + r + ',' + g + ',' + b + ')' : 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+  }
+  function shadeHexTint(hex, rMul, gMul, bMul, alpha) {
+    var rgb = parseHex(hex);
+    var r = Math.max(0, Math.min(255, Math.round(rgb[0] * rMul)));
+    var g = Math.max(0, Math.min(255, Math.round(rgb[1] * gMul)));
+    var b = Math.max(0, Math.min(255, Math.round(rgb[2] * bMul)));
+    return alpha === undefined || alpha >= 1 ? 'rgb(' + r + ',' + g + ',' + b + ')' : 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+  }
+
+  function convexHull2D(pts) {
+    if (pts.length <= 3) return pts;
+    var sorted = pts.slice().sort(function (a, b) {
+      return a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1];
+    });
+    function cross(o, a, b) {
+      return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    }
+    var lower = [];
+    for (var i = 0; i < sorted.length; i++) {
+      while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], sorted[i]) <= 0) lower.pop();
+      lower.push(sorted[i]);
+    }
+    var upper = [];
+    for (var j = sorted.length - 1; j >= 0; j--) {
+      while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], sorted[j]) <= 0) upper.pop();
+      upper.push(sorted[j]);
+    }
+    lower.pop();
+    upper.pop();
+    return lower.concat(upper);
+  }
+
+  function projectBoxShadowXZ(box, planeY, sunVec, maxReach) {
+    if (sunVec[1] <= 0.04 || box.y1 <= planeY) return null;
+    var yTop = box.y1;
+    var yBot = Math.max(planeY, box.y0);
+    var tTop = Math.min(maxReach, (yTop - planeY) / sunVec[1]);
+    var tBot = Math.min(maxReach, (yBot - planeY) / sunVec[1]);
+    var sxT = -sunVec[0] * tTop;
+    var szT = -sunVec[2] * tTop;
+    var sxB = -sunVec[0] * tBot;
+    var szB = -sunVec[2] * tBot;
+    var pts = [
+      [box.x0 + sxB, box.z0 + szB],
+      [box.x1 + sxB, box.z0 + szB],
+      [box.x1 + sxB, box.z1 + szB],
+      [box.x0 + sxB, box.z1 + szB],
+      [box.x0 + sxT, box.z0 + szT],
+      [box.x1 + sxT, box.z0 + szT],
+      [box.x1 + sxT, box.z1 + szT],
+      [box.x0 + sxT, box.z1 + szT],
+    ];
+    return convexHull2D(pts);
+  }
+
+  function lerpColorRGB(c1, c2, t) {
+    var ct = Math.max(0, Math.min(1, t));
+    return [
+      Math.round(c1[0] + (c2[0] - c1[0]) * ct),
+      Math.round(c1[1] + (c2[1] - c1[1]) * ct),
+      Math.round(c1[2] + (c2[2] - c1[2]) * ct),
+    ];
+  }
+  function rgbCss(rgb, a) {
+    return a === undefined ? 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')' : 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + a + ')';
   }
 
   function rrect(c, x, y, w, h, r) {
@@ -1029,6 +1612,12 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
     // 西墙胡桃木配件洞洞板（哑铃架上方）
     pushBox(boxes, 1.30, 0.98, 2.00, 1.35, isFull ? 1.98 : 1.38, 3.10, WALNUT, { topColor: WALNUT_L, depthBias: -0.02 });
     pushBox(boxes, 3.98, 0.08, 0.65, 4.05, isFull ? 2.35 : 1.36, 2.65, '#C8D6DF', { alpha: 0.72, glass: true, stroke: '#EED6AA' }); // 东墙灯带整墙镜
+    // 天猫精灵闺蜜机（移动立式触控屏，落位卧室 A 东南角/东墙安全停靠区，避开深蹲架与哑铃半径）
+    var gmX = 3.80, gmZ = 2.94, gmRot = -0.58;
+    pushBox(boxes, 3.64, 0.02, 2.78, 3.96, 0.07, 3.10, '#F0EDE7', { topColor: '#FFFFFF', rotY: gmRot, pivX: gmX, pivZ: gmZ }); // 带万向轮加重底座
+    pushBox(boxes, 3.78, 0.07, 2.92, 3.82, 0.92, 2.96, '#D6D2CA', { topColor: '#EAE6DF', rotY: gmRot, pivX: gmX, pivZ: gmZ }); // 细立柱
+    pushBox(boxes, 3.63, 0.90, 2.91, 3.97, isFull ? 1.44 : 1.32, 2.96, '#1C1B1A', { topColor: '#2E2C2A', stroke: '#141311', rotY: gmRot, pivX: gmX, pivZ: gmZ }); // 哑黑窄框竖屏主体
+    pushBox(boxes, 3.65, 0.93, 2.895, 3.95, isFull ? 1.41 : 1.29, 2.915, '#2E3B4A', { topColor: '#3C4D60', stroke: 'rgba(255,255,255,0.22)', rotY: gmRot, pivX: gmX, pivZ: gmZ }); // 闺蜜机触控显示面
 
     // ---------- 右下角主卧套房 19.2㎡（3.75m × 5.12m）：方案 B ----------
     // 1a) 东北实墙通顶每日衣柜 + 次净衣挂区 + 下置抽拉脏衣篮
@@ -1089,6 +1678,11 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
       pushBox(boxes, 6.74, 0.02, mwz0, 6.86, 1.12, mwz1, WALNUT, { topColor: WALNUT_L, depthBias: -0.05 });
     }
     pushBox(boxes, 6.76, 1.12, 9.00, 6.86, 1.16, 11.82, '#F3DAB0', { stroke: 'rgba(243,218,176,0.5)', depthBias: -0.06 });
+    // 主卧西墙上方极简深胡桃木壁挂隔板 + 正投投影仪（避开 3500K 灯带与减震龙骨，直投东墙约 1.60m 纯暖白留白实墙）
+    var projShelfY = isFull ? 2.06 : 1.24;
+    pushBox(boxes, 6.84, projShelfY, 10.06, 7.12, projShelfY + 0.035, 10.58, WALNUT, { topColor: WALNUT_L, depthBias: -0.04 }); // 极简深胡桃木壁挂隔板
+    pushBox(boxes, 6.86, projShelfY + 0.035, 10.17, 7.07, projShelfY + 0.145, 10.47, '#EFECE6', { topColor: '#FAF8F4', stroke: 'rgba(62,59,55,0.34)', depthBias: -0.05 }); // 紧凑暖白投影仪机身
+    pushBox(boxes, 7.06, projShelfY + 0.055, 10.25, 7.10, projShelfY + 0.125, 10.39, '#1C1B1A', { topColor: '#2F2D2B', stroke: '#141311', depthBias: -0.06 }); // 朝东哑黑投影镜头
     pushBox(boxes, 6.90, 0.02, 9.46, 6.97, 0.18, 9.53, FRAME_C);
     pushBox(boxes, 8.70, 0.02, 9.46, 8.77, 0.18, 9.53, FRAME_C);
     pushBox(boxes, 6.90, 0.02, 11.11, 6.97, 0.18, 11.18, FRAME_C);
@@ -1197,22 +1791,61 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
     var cam = buildCamera(w, h);
     var scene = buildScene();
     var isFull = scene.isFull;
+    var sunOn = !!(state.sunlightEnabled && sunlightSim);
+    var sunEval = sunOn ? sunlightSim.evaluateSunlight(state.sunTermId, state.sunHour) : null;
+    var sunPos = sunEval ? sunEval.sun : null;
+    var activeSun = sunPos && sunPos.isDaylight ? [sunPos.dirX, sunPos.dirY, sunPos.dirZ] : SUN;
+    var showContext = sunOn && state.showSurroundings && !isFull && state.dist > 24;
 
-    // 背景：俯视用暖白渐变；室内第一人称用柔和窗外日光天空过渡，让窗户透亮清晰
-    var bg = ctx.createLinearGradient(0, 0, 0, h);
-    if (isFull) {
-      bg.addColorStop(0, '#EBF2F7');
-      bg.addColorStop(0.55, '#F6F3EE');
-      bg.addColorStop(1, '#EDE7DE');
-    } else {
-      bg.addColorStop(0, '#FBF9F6');
-      bg.addColorStop(1, '#F3EEE7');
+    // 根据太阳高度角平滑过渡天空渐变与色温系数（清晨暖金 -> 正午清亮 -> 午后暖阳 -> 傍晚橘红 -> 夜间蓝灰）
+    var skyTop = '#FBF9F6';
+    var skyMid = '#F6F3EE';
+    var skyBot = '#F3EEE7';
+    var lightWarmth = [1.0, 1.0, 1.0];
+    var ambientMin = isFull || state.cleanExport ? 0.84 : 0.80;
+    if (sunOn && sunPos) {
+      if (!sunPos.isDaylight) {
+        skyTop = '#2A3342';
+        skyMid = '#3C4658';
+        skyBot = '#4A5260';
+        lightWarmth = [0.68, 0.74, 0.86];
+        ambientMin = 0.56;
+      } else {
+        var altT = Math.max(0, Math.min(1, (sunPos.altitudeDeg - 6) / 34));
+        var isAfternoon = sunPos.azimuthDeg > 180;
+        var lowTop = isAfternoon ? [232, 206, 186] : [224, 214, 198];
+        var lowMid = isAfternoon ? [246, 222, 198] : [248, 232, 206];
+        var lowBot = isAfternoon ? [238, 212, 190] : [242, 224, 200];
+        var highTop = [212, 228, 244];
+        var highMid = [244, 242, 236];
+        var highBot = [236, 231, 222];
+        skyTop = rgbCss(lerpColorRGB(lowTop, highTop, altT));
+        skyMid = rgbCss(lerpColorRGB(lowMid, highMid, altT));
+        skyBot = rgbCss(lerpColorRGB(lowBot, highBot, altT));
+        lightWarmth = [
+          1.0 + (1 - altT) * 0.08,
+          1.0 - (1 - altT) * 0.02,
+          1.0 - (1 - altT) * 0.14,
+        ];
+        ambientMin = isFull ? 0.72 : 0.66;
+      }
+    } else if (isFull) {
+      skyTop = '#EBF2F7';
+      skyMid = '#F6F3EE';
+      skyBot = '#EDE7DE';
     }
+
+    var bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, skyTop);
+    if (sunOn || isFull) bg.addColorStop(0.55, skyMid);
+    bg.addColorStop(1, skyBot);
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
     var baseFaces = [];
     var solidFaces = [];
+    var surrBackFaces = [];
+    var surrFrontFaces = [];
     var FACE_DEFS = [
       { idx: [0, 1, 2, 3], n: [0, 0, -1] },
       { idx: [4, 5, 6, 7], n: [0, 0, 1] },
@@ -1222,8 +1855,126 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
       { idx: [0, 1, 5, 4], n: [0, -1, 0] }, // 底面（室内抬头看吊柜/吊灯底部时可见）
     ];
 
-    var ambientMin = isFull || state.cleanExport ? 0.84 : 0.80;
     var ambientDiff = 1 - ambientMin;
+
+    // 周边日照鸟瞰基地地面、西侧开阔道路带与楼体地面阴影（Y = GROUND_Y）
+    if (showContext) {
+      var gY = sunlightSim.GROUND_Y;
+      var siteClip = clipAndProjectPoly(cam, [
+        [-125, gY, -70],
+        [95, gY, -70],
+        [95, gY, 85],
+        [-125, gY, 85],
+      ]);
+      if (siteClip) {
+        ctx.beginPath();
+        ctx.moveTo(siteClip.pts[0].x, siteClip.pts[0].y);
+        for (var si0 = 1; si0 < siteClip.pts.length; si0++) ctx.lineTo(siteClip.pts[si0].x, siteClip.pts[si0].y);
+        ctx.closePath();
+        ctx.fillStyle = sunPos && !sunPos.isDaylight ? '#555C68' : '#E7E2D9';
+        ctx.fill();
+      }
+
+      // 基地淡网格与西侧开阔道路带（x: -72..-18）
+      var roadClip = clipAndProjectPoly(cam, [
+        [-72, gY + 0.08, -68],
+        [-18, gY + 0.08, -68],
+        [-18, gY + 0.08, 82],
+        [-72, gY + 0.08, 82],
+      ]);
+      if (roadClip) {
+        ctx.beginPath();
+        ctx.moveTo(roadClip.pts[0].x, roadClip.pts[0].y);
+        for (var rdi = 1; rdi < roadClip.pts.length; rdi++) ctx.lineTo(roadClip.pts[rdi].x, roadClip.pts[rdi].y);
+        ctx.closePath();
+        ctx.fillStyle = sunPos && !sunPos.isDaylight ? '#4B525E' : '#DADCE0';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(120,126,136,0.28)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      var roadCenter = clipAndProjectSeg(cam, -45, gY + 0.12, -62, -45, gY + 0.12, 76);
+      if (roadCenter) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.moveTo(roadCenter.x0, roadCenter.y0);
+        ctx.lineTo(roadCenter.x1, roadCenter.y1);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 周边楼体投射在室外基地地面上的实时建筑长影
+      if (sunPos && sunPos.isDaylight) {
+        var bldList = sunlightSim.SURROUNDING_BUILDINGS;
+        for (var sbi = 0; sbi < bldList.length; sbi++) {
+          var sb = bldList[sbi];
+          var shHull = projectBoxShadowXZ(sb, gY, activeSun, 180);
+          if (!shHull || shHull.length < 3) continue;
+          var shWorld = [];
+          for (var shi = 0; shi < shHull.length; shi++) {
+            shWorld.push([shHull[shi][0], gY + 0.14, shHull[shi][1]]);
+          }
+          var shClip = clipAndProjectPoly(cam, shWorld);
+          if (!shClip) continue;
+          ctx.beginPath();
+          ctx.moveTo(shClip.pts[0].x, shClip.pts[0].y);
+          for (var shpi = 1; shpi < shClip.pts.length; shpi++) ctx.lineTo(shClip.pts[shpi].x, shClip.pts[shpi].y);
+          ctx.closePath();
+          ctx.fillStyle = sb.kind === 'highrise' ? 'rgba(36,48,72,0.28)' : 'rgba(54,60,72,0.20)';
+          ctx.fill();
+        }
+      }
+
+      // 收集周边建筑体块 3D 面片（按与本户中心的深度远近自动切分前后层，杜绝穿插）
+      var aptDepth = toView(cam, 5.78, 0.7, 6.61).vz;
+      var surrBuildings = sunlightSim.SURROUNDING_BUILDINGS;
+      for (var sbi2 = 0; sbi2 < surrBuildings.length; sbi2++) {
+        var sb2 = surrBuildings[sbi2];
+        var sbCorners = [
+          [sb2.x0, sb2.y0, sb2.z0], [sb2.x1, sb2.y0, sb2.z0], [sb2.x1, sb2.y1, sb2.z0], [sb2.x0, sb2.y1, sb2.z0],
+          [sb2.x0, sb2.y0, sb2.z1], [sb2.x1, sb2.y0, sb2.z1], [sb2.x1, sb2.y1, sb2.z1], [sb2.x0, sb2.y1, sb2.z1],
+        ];
+        var sbCenterDepth = toView(cam, (sb2.x0 + sb2.x1) * 0.5, (sb2.y0 + sb2.y1) * 0.5, (sb2.z0 + sb2.z1) * 0.5).vz;
+        for (var sfi2 = 0; sfi2 < 5; sfi2++) {
+          var sfd = FACE_DEFS[sfi2];
+          var swPts = [
+            sbCorners[sfd.idx[0]],
+            sbCorners[sfd.idx[1]],
+            sbCorners[sfd.idx[2]],
+            sbCorners[sfd.idx[3]],
+          ];
+          var smx = (swPts[0][0] + swPts[1][0] + swPts[2][0] + swPts[3][0]) * 0.25;
+          var smy = (swPts[0][1] + swPts[1][1] + swPts[2][1] + swPts[3][1]) * 0.25;
+          var smz = (swPts[0][2] + swPts[1][2] + swPts[2][2] + swPts[3][2]) * 0.25;
+          var sFacing = (cam.cx - smx) * sfd.n[0] + (cam.cy - smy) * sfd.n[1] + (cam.cz - smz) * sfd.n[2];
+          if (sFacing <= 0) continue;
+          var sClip = clipAndProjectPoly(cam, swPts);
+          if (!sClip) continue;
+          var sDiff = Math.max(0, sfd.n[0] * activeSun[0] + sfd.n[1] * activeSun[1] + sfd.n[2] * activeSun[2]);
+          var sShade = ambientMin + ambientDiff * sDiff;
+          var sCol = sfd.n[1] === 1 && sb2.topColor ? sb2.topColor : sb2.color;
+          var sFill = shadeHexTint(sCol, sShade * lightWarmth[0], sShade * lightWarmth[1], sShade * lightWarmth[2], sb2.alpha);
+          var sFace = {
+            pts: sClip.pts,
+            depth: sClip.avgDepth,
+            fill: sFill,
+            stroke: sb2.kind === 'self-base' ? 'rgba(92,76,62,0.34)' : 'rgba(66,76,92,0.28)',
+            glass: false,
+            dashed: false,
+          };
+          if (sb2.kind === 'self-base') {
+            baseFaces.push(sFace);
+          } else if (sbCenterDepth > aptDepth) {
+            surrBackFaces.push(sFace);
+          } else {
+            surrFrontFaces.push(sFace);
+          }
+        }
+      }
+    }
 
     for (var bi = 0; bi < scene.boxes.length; bi++) {
       var b = scene.boxes[bi];
@@ -1265,11 +2016,17 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
         var clipped = clipAndProjectPoly(cam, wPts);
         if (!clipped) continue;
 
-        var diff = Math.max(0, nx * SUN[0] + ny * SUN[1] + nz * SUN[2]);
+        var diff = Math.max(0, nx * activeSun[0] + ny * activeSun[1] + nz * activeSun[2]);
         var shade = ambientMin + ambientDiff * diff;
-        if (ny === -1) shade = 0.88;
+        if (ny === -1) shade = sunOn ? 0.78 : 0.88;
         var baseColor = ny === 1 && b.topColor ? b.topColor : b.color;
-        var fill = ny === 1 && b.topColor ? shadeHex(baseColor, 0.99, b.alpha) : shadeHex(baseColor, shade, b.alpha);
+        var fill;
+        if (sunOn) {
+          var topShade = ny === 1 && b.topColor ? (sunPos && sunPos.isDaylight ? 0.96 : 0.62) : shade;
+          fill = shadeHexTint(baseColor, topShade * lightWarmth[0], topShade * lightWarmth[1], topShade * lightWarmth[2], b.alpha);
+        } else {
+          fill = ny === 1 && b.topColor ? shadeHex(baseColor, 0.99, b.alpha) : shadeHex(baseColor, shade, b.alpha);
+        }
         var dyWeight = Math.abs(ny) < 0.5 ? 0.25 : 1.0;
         var dist3 = Math.hypot(mx - cam.cx, (my - cam.cy) * dyWeight, mz - cam.cz);
         var depth = (isFull ? dist3 : clipped.avgDepth) + (b.depthBias || 0);
@@ -1314,6 +2071,11 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
         ctx.stroke();
         ctx.restore();
       }
+    }
+
+    if (surrBackFaces.length) {
+      surrBackFaces.sort(function (a, b) { return b.depth - a.depth; });
+      for (var sbi3 = 0; sbi3 < surrBackFaces.length; sbi3++) drawFace(surrBackFaces[sbi3]);
     }
 
     baseFaces.sort(function (a, b) { return b.depth - a.depth; });
@@ -1364,6 +2126,148 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
       }
     }
 
+    // 实时室内日照光斑、周边高层投影遮挡带与家具墙体阴影（开启日照模拟时绘制）
+    if (sunOn && sunPos && floorHitPolys.length > 0) {
+      ctx.save();
+      // 裁剪到本户室内地坪合集
+      ctx.beginPath();
+      for (var cfl = 0; cfl < floorHitPolys.length; cfl++) {
+        var fp = floorHitPolys[cfl].pts;
+        ctx.moveTo(fp[0].x, fp[0].y);
+        for (var fpi = 1; fpi < fp.length; fpi++) ctx.lineTo(fp[fpi].x, fp[fpi].y);
+        ctx.closePath();
+      }
+      ctx.clip();
+
+      // 1) 室内漫射暗底（让阳光直射光斑与阴影形成肉眼清晰可辨的明暗层次）
+      ctx.fillStyle = sunPos.isDaylight ? 'rgba(34,46,68,0.17)' : 'rgba(24,32,48,0.46)';
+      ctx.fillRect(0, 0, w, h);
+
+      if (sunPos.isDaylight) {
+        var sunDir = [sunPos.dirX, sunPos.dirY, sunPos.dirZ];
+        var invY = 1 / Math.max(0.14, sunPos.dirY);
+        var altWarm = Math.max(0, Math.min(1, (sunPos.altitudeDeg - 8) / 36));
+        var beamNear = rgbCss(lerpColorRGB([255, 206, 108], [255, 232, 146], altWarm), 0.72);
+        var beamFar = rgbCss(lerpColorRGB([255, 198, 96], [255, 224, 132], altWarm), 0.36);
+
+        // 2) 各实际外窗透入室内的实时阳光光斑（逐窗检测朝向与周边楼体遮挡）
+        var apertures = [
+          // 南阳台 4 扇全景大玻璃（照入阳台与 63㎡ 大横厅）
+          { p0: [0.20, 0.34, 13.12], p1: [1.52, 0.34, 13.12], yTop: 2.52, normal: [0, 0, 1], probe: [0.86, 1.2, 13.15], room: [0.16, 6.56, 3.44, 13.12] },
+          { p0: [1.58, 0.34, 13.12], p1: [3.37, 0.34, 13.12], yTop: 2.52, normal: [0, 0, 1], probe: [2.48, 1.2, 13.15], room: [0.16, 6.56, 3.44, 13.12] },
+          { p0: [3.43, 0.34, 13.12], p1: [5.17, 0.34, 13.12], yTop: 2.52, normal: [0, 0, 1], probe: [4.30, 1.2, 13.15], room: [0.16, 6.56, 3.44, 13.12] },
+          { p0: [5.23, 0.34, 13.12], p1: [6.62, 0.34, 13.12], yTop: 2.52, normal: [0, 0, 1], probe: [5.92, 1.2, 13.15], room: [0.16, 6.56, 3.44, 13.12] },
+          // 主卧东南 L 型飘窗（南窗 + 东窗）
+          { p0: [7.50, 0.46, 12.00], p1: [10.35, 0.46, 12.00], yTop: 2.42, normal: [0, 0, 1], probe: [8.92, 1.2, 12.04], room: [6.74, 10.27, 7.04, 12.00] },
+          { p0: [10.35, 0.46, 10.25], p1: [10.35, 0.46, 12.00], yTop: 2.42, normal: [1, 0, 0], probe: [10.38, 1.2, 11.12], room: [6.74, 10.35, 7.04, 12.00] },
+          // 主卫东明窗
+          { p0: [10.33, 0.56, 5.62], p1: [10.33, 0.56, 6.56], yTop: 2.42, normal: [1, 0, 0], probe: [10.36, 1.2, 6.08], room: [6.74, 10.33, 5.19, 6.92] },
+          // 卧室 B 东窗 + 北窗
+          { p0: [11.46, 0.42, 2.52], p1: [11.46, 0.42, 4.18], yTop: 2.42, normal: [1, 0, 0], probe: [11.50, 1.2, 3.35], room: [8.49, 11.46, 1.88, 4.97] },
+          { p0: [9.20, 0.42, 1.80], p1: [10.76, 0.42, 1.80], yTop: 2.42, normal: [0, 0, -1], probe: [9.98, 1.2, 1.78], room: [8.49, 11.40, 1.80, 4.97] },
+          // 卧室 A 健身房北窗 + 厨房北窗 + 公卫北窗
+          { p0: [1.90, 0.42, 0.08], p1: [3.38, 0.42, 0.08], yTop: 2.42, normal: [0, 0, -1], probe: [2.64, 1.2, 0.06], room: [1.29, 4.07, 0.08, 3.32] },
+          { p0: [4.62, 0.94, 0.80], p1: [6.16, 0.94, 0.80], yTop: 2.42, normal: [0, 0, -1], probe: [5.39, 1.2, 0.78], room: [4.19, 6.62, 0.80, 3.36] },
+          { p0: [7.08, 0.60, 0.80], p1: [7.98, 0.60, 0.80], yTop: 2.42, normal: [0, 0, -1], probe: [7.53, 1.2, 0.78], room: [6.74, 8.37, 0.80, 2.48] },
+        ];
+
+        for (var ai = 0; ai < apertures.length; ai++) {
+          var ap = apertures[ai];
+          var nDot = ap.normal[0] * sunDir[0] + ap.normal[1] * sunDir[1] + ap.normal[2] * sunDir[2];
+          if (nDot <= 0.06) continue;
+          if (sunlightSim.findOccludingBuilding(ap.probe, sunDir)) continue;
+
+          var tSill = Math.min(8.5, ap.p0[1] * invY);
+          var tHead = Math.min(8.5, ap.yTop * invY);
+          var b0 = [ap.p0[0] - sunDir[0] * tSill, 0.015, ap.p0[2] - sunDir[2] * tSill];
+          var b1 = [ap.p1[0] - sunDir[0] * tSill, 0.015, ap.p1[2] - sunDir[2] * tSill];
+          var b2 = [ap.p1[0] - sunDir[0] * tHead, 0.015, ap.p1[2] - sunDir[2] * tHead];
+          var b3 = [ap.p0[0] - sunDir[0] * tHead, 0.015, ap.p0[2] - sunDir[2] * tHead];
+
+          var roomBounds = ap.room;
+          var roomClipPoly = clipAndProjectPoly(cam, [
+            [roomBounds[0], 0.015, roomBounds[2]],
+            [roomBounds[1], 0.015, roomBounds[2]],
+            [roomBounds[1], 0.015, roomBounds[3]],
+            [roomBounds[0], 0.015, roomBounds[3]],
+          ]);
+          var beamClip = clipAndProjectPoly(cam, [b0, b1, b2, b3]);
+          if (!roomClipPoly || !beamClip) continue;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(roomClipPoly.pts[0].x, roomClipPoly.pts[0].y);
+          for (var rpi = 1; rpi < roomClipPoly.pts.length; rpi++) ctx.lineTo(roomClipPoly.pts[rpi].x, roomClipPoly.pts[rpi].y);
+          ctx.closePath();
+          ctx.clip();
+
+          var nearPt = project(cam, (b0[0] + b1[0]) * 0.5, 0.015, (b0[2] + b1[2]) * 0.5);
+          var farPt = project(cam, (b2[0] + b3[0]) * 0.5, 0.015, (b2[2] + b3[2]) * 0.5);
+          var bGrad = nearPt && farPt
+            ? ctx.createLinearGradient(nearPt.x, nearPt.y, farPt.x, farPt.y)
+            : null;
+          if (bGrad) {
+            bGrad.addColorStop(0, beamNear);
+            bGrad.addColorStop(1, beamFar);
+          }
+          ctx.beginPath();
+          ctx.moveTo(beamClip.pts[0].x, beamClip.pts[0].y);
+          for (var bpi = 1; bpi < beamClip.pts.length; bpi++) ctx.lineTo(beamClip.pts[bpi].x, beamClip.pts[bpi].y);
+          ctx.closePath();
+          ctx.fillStyle = bGrad || beamNear;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,232,164,0.45)';
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 3) 周边高层楼体直接投射在本户地坪高度（Y = 0）的真实遮挡影区
+        var occList = sunlightSim.SURROUNDING_BUILDINGS;
+        for (var obi = 0; obi < occList.length; obi++) {
+          var ob = occList[obi];
+          if (!ob.occludes || ob.y1 <= 0.2) continue;
+          var floorShadowHull = projectBoxShadowXZ(ob, 0.016, sunDir, 170);
+          if (!floorShadowHull || floorShadowHull.length < 3) continue;
+          var fsWorld = [];
+          for (var fsi = 0; fsi < floorShadowHull.length; fsi++) {
+            fsWorld.push([floorShadowHull[fsi][0], 0.016, floorShadowHull[fsi][1]]);
+          }
+          var fsClip = clipAndProjectPoly(cam, fsWorld);
+          if (!fsClip) continue;
+          ctx.beginPath();
+          ctx.moveTo(fsClip.pts[0].x, fsClip.pts[0].y);
+          for (var fspi = 1; fspi < fsClip.pts.length; fspi++) ctx.lineTo(fsClip.pts[fspi].x, fsClip.pts[fspi].y);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(28,40,66,0.34)';
+          ctx.fill();
+        }
+
+        // 4) 室内墙体与家具向地面投射的柔和建筑阴影（增强空间光影立体感）
+        if (state.dist <= 30) {
+          ctx.fillStyle = 'rgba(34,42,58,0.16)';
+          for (var shbi = 0; shbi < scene.boxes.length; shbi++) {
+            var shb = scene.boxes[shbi];
+            if (shb.bias < 0 || shb.glass || shb.y1 < 0.22 || shb.y0 > 1.8) continue;
+            var objHull = projectBoxShadowXZ(shb, 0.017, sunDir, 3.6);
+            if (!objHull || objHull.length < 3) continue;
+            var objWorld = [];
+            for (var ohi = 0; ohi < objHull.length; ohi++) {
+              objWorld.push([objHull[ohi][0], 0.017, objHull[ohi][1]]);
+            }
+            var objClip = clipAndProjectPoly(cam, objWorld);
+            if (!objClip) continue;
+            ctx.beginPath();
+            ctx.moveTo(objClip.pts[0].x, objClip.pts[0].y);
+            for (var opi = 1; opi < objClip.pts.length; opi++) ctx.lineTo(objClip.pts[opi].x, objClip.pts[opi].y);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      }
+      ctx.restore();
+    }
+
     // 室内吊顶绘制（仅在室内模式且相机低于吊顶时绘制，位于所有墙体/家具之前）
     if (isFull && cam.cy < 2.74) {
       for (var ci0 = 0; ci0 < scene.ceilings.length; ci0++) {
@@ -1412,12 +2316,163 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
     solidFaces.sort(function (a, b) { return b.depth - a.depth; });
     for (var sfi = 0; sfi < solidFaces.length; sfi++) drawFace(solidFaces[sfi]);
 
+    if (surrFrontFaces.length) {
+      surrFrontFaces.sort(function (a, b) { return b.depth - a.depth; });
+      for (var sfi3 = 0; sfi3 < surrFrontFaces.length; sfi3++) drawFace(surrFrontFaces[sfi3]);
+    }
+
+    // 3D 太阳运行轨迹弧线（Sun Path Arc）与当前时刻发光太阳球
+    if (sunOn && sunPos && !isFull) {
+      var arcCx = 5.78;
+      var arcCz = 6.61;
+      var arcR = showContext ? 48.0 : 8.6;
+      var arcBaseY = showContext ? 8.0 : 1.5;
+      var sunPath = sunlightSim.computeSunPath(state.sunTermId);
+
+      // 地平方位参考环（仅周边鸟瞰展示）
+      if (showContext) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(182,140,78,0.28)';
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        var ringStarted = false;
+        for (var rDeg = 0; rDeg <= 360; rDeg += 10) {
+          var rr = (rDeg * Math.PI) / 180;
+          var rp0 = project(cam, arcCx + Math.sin(rr) * arcR, 0.2, arcCz - Math.cos(rr) * arcR);
+          if (!rp0) continue;
+          if (!ringStarted) { ctx.moveTo(rp0.x, rp0.y); ringStarted = true; }
+          else ctx.lineTo(rp0.x, rp0.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 太阳运行轨迹弧线
+      if (sunPath.length >= 2) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(218,146,42,0.82)';
+        ctx.lineWidth = showContext ? 2.2 : 1.6;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        var arcStarted = false;
+        for (var spi = 0; spi < sunPath.length; spi++) {
+          var spt = sunPath[spi];
+          var ap3 = project(cam, arcCx + spt.dirX * arcR, arcBaseY + spt.dirY * arcR, arcCz + spt.dirZ * arcR);
+          if (!ap3) continue;
+          if (!arcStarted) { ctx.moveTo(ap3.x, ap3.y); arcStarted = true; }
+          else ctx.lineTo(ap3.x, ap3.y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 整点刻度微点（08:00 / 10:00 / 12:00 / 14:00 / 16:00）
+        for (var spi2 = 0; spi2 < sunPath.length; spi2++) {
+          var spt2 = sunPath[spi2];
+          var hrRound = Math.round(spt2.hour);
+          if (Math.abs(spt2.hour - hrRound) > 0.01 || hrRound % 2 !== 0) continue;
+          var tp3 = project(cam, arcCx + spt2.dirX * arcR, arcBaseY + spt2.dirY * arcR, arcCz + spt2.dirZ * arcR);
+          if (!tp3 || tp3.x < 12 || tp3.x > w - 12 || tp3.y < 12 || tp3.y > h - 12) continue;
+          ctx.fillStyle = 'rgba(214,138,34,0.88)';
+          ctx.beginPath();
+          ctx.arc(tp3.x, tp3.y, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+          if (showContext) {
+            ctx.font = '600 9.5px "PingFang SC",system-ui,sans-serif';
+            ctx.fillStyle = '#7A4F16';
+            ctx.textAlign = 'center';
+            ctx.fillText(spt2.timeLabel, tp3.x, tp3.y - 8);
+          }
+        }
+
+        // 当前时刻发光太阳球与入射光线方向引导
+        if (sunPos.isDaylight) {
+          var sunWx = arcCx + sunPos.dirX * arcR;
+          var sunWy = arcBaseY + sunPos.dirY * arcR;
+          var sunWz = arcCz + sunPos.dirZ * arcR;
+          var sunP = project(cam, sunWx, sunWy, sunWz);
+          var ctrP = project(cam, arcCx, 0.8, arcCz);
+          if (sunP && ctrP) {
+            ctx.strokeStyle = 'rgba(232,164,46,0.45)';
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(sunP.x, sunP.y);
+            ctx.lineTo(ctrP.x, ctrP.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          if (sunP) {
+            var orbR = showContext ? 11 : 9;
+            var glow = ctx.createRadialGradient(sunP.x, sunP.y, 2, sunP.x, sunP.y, orbR * 2.8);
+            glow.addColorStop(0, 'rgba(255,244,196,0.98)');
+            glow.addColorStop(0.35, 'rgba(255,196,74,0.82)');
+            glow.addColorStop(1, 'rgba(255,180,48,0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(sunP.x, sunP.y, orbR * 2.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#FFF6CF';
+            ctx.strokeStyle = '#E29724';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(sunP.x, sunP.y, orbR * 0.72, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+    }
+
     // 纯净导出模式或室内透视模式：隐藏所有 2D 文字浮层/标签/箭头，保持纯粹建筑透视
     labelHitBoxes = [];
     pinHitBoxes = [];
     if (state.cleanExport) return;
 
-    if (!isFull) {
+    if (!isFull && showContext) {
+      // 周边日照鸟瞰模式：仅显示克制脱敏的周边方位楼体标注，不堆砌室内小标签
+      ctx.textBaseline = 'middle';
+      var ctxLabels = [
+        { text: '本户 · 8层顶层（基准 0m）', x: 5.8, y: 2.5, z: 6.6, accent: true },
+        { text: '正南前排同高洋房（8层 · 距约24m）', x: 5.0, y: 5.0, z: 44.0, accent: false },
+        { text: '东侧近邻高层（约26层 · +56m）', x: 51.6, y: 40.0, z: 3.0, accent: true },
+        { text: '东南偏东高层（约26层 · +56m）', x: 53.6, y: 40.0, z: 43.0, accent: true },
+        { text: '正北后排同高洋房（8层 · 距约24m）', x: 5.0, y: 5.0, z: -30.5, accent: false },
+        { text: '西侧开阔道路带（西距约75m+远景）', x: -34.0, y: -16.0, z: 10.0, accent: false },
+      ];
+      var ctxPlaced = [];
+      for (var cli = 0; cli < ctxLabels.length; cli++) {
+        var cl = ctxLabels[cli];
+        var cp = project(cam, cl.x, cl.y, cl.z);
+        if (!cp || cp.x < 10 || cp.x > w - 10 || cp.y < 42 || cp.y > h - 14) continue;
+        ctx.font = cl.accent ? '600 11px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif' : '500 10.5px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
+        var cw = ctx.measureText(cl.text).width + 14;
+        var ch = 22;
+        var bx0 = Math.max(12, Math.min(w - 68 - cw, cp.x - cw * 0.5));
+        var by0 = Math.max(46, Math.min(h - 14 - ch, cp.y - ch * 0.5));
+        for (var cpi0 = 0; cpi0 < ctxPlaced.length; cpi0++) {
+          var po = ctxPlaced[cpi0];
+          if (Math.min(bx0 + cw, po.x1) - Math.max(bx0, po.x0) > -4 && Math.min(by0 + ch, po.y1) - Math.max(by0, po.y0) > -4) {
+            by0 = Math.max(46, po.y0 - ch - 6);
+          }
+        }
+        ctxPlaced.push({ x0: bx0, y0: by0, x1: bx0 + cw, y1: by0 + ch });
+        ctx.save();
+        ctx.fillStyle = cl.accent ? 'rgba(31,30,28,0.88)' : 'rgba(255,255,255,0.92)';
+        ctx.strokeStyle = cl.accent ? '#EED6AA' : 'rgba(130,124,114,0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        rrect(ctx, bx0, by0, cw, ch, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = cl.accent ? '#FAF8F5' : '#3E3B37';
+        ctx.textAlign = 'center';
+        ctx.fillText(cl.text, bx0 + cw * 0.5, by0 + ch * 0.5 + 0.5);
+        ctx.restore();
+      }
+    } else if (!isFull) {
       // 跑步机 -> 东墙大电视正面视线提示
       var sightFrom = project(cam, 3.22, 1.18, 12.16);
       var sightTo = project(cam, 6.42, 0.98, 9.65);
@@ -1513,11 +2568,13 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
 
       var isMasterView = state.activeView === 'master';
       var isDiningView = state.activeView === 'dining-kitchen';
+      var isGymView = state.activeView === 'gym';
       var roomCards = [];
       for (var ri = 0; ri < rooms.length; ri++) {
         var rm = rooms[ri];
         if (isMasterView && rm.id !== 'master') continue;
         if (isDiningView && rm.id !== 'kitchen' && rm.id !== 'entry' && rm.id !== 'bath') continue;
+        if (isGymView && rm.id !== 'bedroom-a') continue;
         var cardX = isMasterView && rm.id === 'master' ? 7.30 : rm.cx;
         var cardZ = isMasterView && rm.id === 'master' ? 11.65 : rm.cz;
         var rp = project(cam, cardX, 1.52, cardZ);
@@ -1547,9 +2604,18 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
             { text: '悬空梳妆台 + 到顶吊柜', x: 10.06, y: 1.24, z: 8.22, accent: true },
             { text: '轻量柔性隔断（帘+长虹移门）', x: 7.75, y: 1.42, z: 8.88, accent: true },
             { text: '西墙真隔音 + 无厚床头高脚床', x: 7.35, y: 0.72, z: 10.22, accent: false },
+            { text: '西墙上方正投投影仪（直投东墙）', x: 7.02, y: 1.44, z: 10.32, accent: true },
             { text: '睡眠区零衣柜 · 东墙留白约 1.60m', x: 9.58, y: 0.30, z: 9.75, accent: false },
             { text: '保留干净东南 L 型飘窗', x: 9.45, y: 0.65, z: 11.78, accent: false },
           ]
+        : isGymView
+          ? [
+              { text: '深蹲架 / 龙门架', x: 1.98, y: 1.38, z: 0.94, accent: true },
+              { text: '卧推凳', x: 3.18, y: 0.56, z: 1.46, accent: false },
+              { text: '哑铃架 + 胡桃木洞洞板', x: 1.54, y: 1.12, z: 2.58, accent: false },
+              { text: '东墙灯带整墙镜', x: 3.98, y: 1.24, z: 1.65, accent: false },
+              { text: '天猫精灵闺蜜机停靠位（30cm插座+网口）', x: 3.80, y: 1.36, z: 2.94, accent: true },
+            ]
         : isDiningView
           ? [
               { text: '高低台厨房（93–95 / 84–85cm）', x: 5.15, y: 1.18, z: 1.45, accent: true },
@@ -1770,9 +2836,11 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
       : null;
     var modeBadge = activeCamObj
       ? '📷 室内人眼透视 · ' + activeCamObj.label + '（可拖拽环视）'
-      : state.glassDoor
-        ? '可选预留预览：极窄黑框隐藏轨道移门（闭合态）'
-        : '默认完全敞开：63.0㎡ 大横厅 · 餐厨方案 A 咖啡水吧与餐岛一体';
+      : sunOn && sunPos
+        ? '☀️ 日照模拟 · ' + sunPos.termLabel + ' ' + sunPos.timeLabel + ' · 高度角 ' + sunPos.altitudeDeg.toFixed(1) + '° · 方位 ' + sunPos.compassLabel + ' (' + Math.round(sunPos.azimuthDeg) + '°)'
+        : state.glassDoor
+          ? '可选预留预览：极窄黑框隐藏轨道移门（闭合态）'
+          : '默认完全敞开：63.0㎡ 大横厅 · 餐厨方案 A 咖啡水吧与餐岛一体';
     ctx.save();
     ctx.font = '500 11px "PingFang SC","Hiragino Sans GB",system-ui,sans-serif';
     var mbW = Math.min(w - 92, ctx.measureText(modeBadge).width + 18);
@@ -1989,7 +3057,8 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
       schedule();
       return;
     }
-    state.targetDist = Math.max(6.8, Math.min(28, state.targetDist * factor));
+    var maxDist = state.sunlightEnabled ? 150 : 28;
+    state.targetDist = Math.max(6.8, Math.min(maxDist, state.targetDist * factor));
     syncOrbitTargets();
     schedule();
   }
@@ -2014,7 +3083,8 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
         if (state.mode === 'interior') {
           state.targetFov = Math.max(40, Math.min(68, state.targetFov * (pinchDist / next)));
         } else {
-          state.targetDist = Math.max(6.8, Math.min(28, state.targetDist * (pinchDist / next)));
+          var maxDist = state.sunlightEnabled ? 150 : 28;
+          state.targetDist = Math.max(6.8, Math.min(maxDist, state.targetDist * (pinchDist / next)));
           syncOrbitTargets();
         }
         pinchDist = next;
@@ -2075,7 +3145,7 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
       } else if (v.id === 'great-hall') {
         state.selectedRoom = 'bedroom-d';
         onSelectRoom('bedroom-d');
-      } else if (v.id === 'overview') {
+      } else if (v.id === 'overview' || v.id === 'sunlight-context') {
         state.selectedRoom = null;
         onSelectRoom(null);
       }
@@ -2158,13 +3228,22 @@ window.__mountFloorPlan3D = function mountFloorPlan3D(canvas, options) {
         schedule();
       }
     },
+    setSunlight: function (patch) {
+      if (!patch) return;
+      if (patch.enabled !== undefined) state.sunlightEnabled = !!patch.enabled;
+      if (patch.termId !== undefined) state.sunTermId = patch.termId;
+      if (typeof patch.hour === 'number') state.sunHour = patch.hour;
+      if (patch.showSurroundings !== undefined) state.showSurroundings = !!patch.showSurroundings;
+      draw();
+    },
     zoomBy: function (factor) {
       if (state.mode === 'interior') {
         state.targetFov = Math.max(40, Math.min(68, state.targetFov * factor));
         schedule();
         return;
       }
-      state.targetDist = Math.max(6.8, Math.min(28, state.targetDist * factor));
+      var maxDist = state.sunlightEnabled ? 150 : 28;
+      state.targetDist = Math.max(6.8, Math.min(maxDist, state.targetDist * factor));
       syncOrbitTargets();
       schedule();
     },
@@ -2405,6 +3484,7 @@ window.__computeTimelineSchedule = function computeTimelineSchedule(plan) {
   var envelopePromise = null;
   var data = null;
   var fp3dCtrl = null;
+  var fp3dSunTimer = null;
 
   var HOUSE_FIELDS = [
     ['area', '面积'], ['layout', '格局'], ['floor', '楼层'], ['handover', '交付现状'], ['household', '常住成员'],
@@ -2523,6 +3603,7 @@ window.__computeTimelineSchedule = function computeTimelineSchedule(plan) {
   function lock() {
     store('del');
     data = null;
+    if (fp3dSunTimer) { clearInterval(fp3dSunTimer); fp3dSunTimer = null; }
     if (fp3dCtrl) { fp3dCtrl.destroy(); fp3dCtrl = null; }
     closeLightbox();
     document.querySelectorAll('.sheet,.toast,.toc-mask,.toc-drawer').forEach(function (el) { el.remove(); });
@@ -2946,7 +4027,10 @@ window.__computeTimelineSchedule = function computeTimelineSchedule(plan) {
     ]));
 
     // 四、全屋功能布局
+    if (fp3dSunTimer) { clearInterval(fp3dSunTimer); fp3dSunTimer = null; }
     if (fp3dCtrl) { fp3dCtrl.destroy(); fp3dCtrl = null; }
+    var sunSim = typeof window.__createSunlightSim === 'function' ? window.__createSunlightSim() : null;
+    if (sunSim) window.__sunlightSim = sunSim;
     var model3dBlock = null;
     var mountModel3d = null;
     var focusCameraFn = null;
@@ -2966,12 +4050,151 @@ window.__computeTimelineSchedule = function computeTimelineSchedule(plan) {
       var btnGlass = h('button', { type: 'button', text: '可选预留：极窄黑框隐藏轨道移门（默认敞开）' });
       var showPinsFlag = true;
       var btnPins = h('button', { class: 'fp3d-vbtn on', type: 'button', text: '📷 锚点开' });
+      var sunOn = false;
+      var sunTermId = 'winter-solstice';
+      var sunHour = 12.0;
+      var sunSurr = true;
+      var sunPlaying = false;
+      var sunCollapsed = false;
+      var btnSun = sunSim ? h('button', { class: 'fp3d-sunbtn', type: 'button', text: '☀️ 日照模拟' }) : null;
+      var sunBar = h('div', { class: 'fp3d-sunbar hidden' });
+      var sunCard = h('aside', { class: 'fp3d-suncard hidden' });
       var isFs = false;
       var btnFs = h('button', { class: 'btn', type: 'button', text: '全屏观看' });
       var viewBtns = {};
       var camBtns = {};
       var curCamId = null;
       var curCmpMode = '3d';
+      var curViewId = mViews[0] ? mViews[0].id : 'overview';
+
+      function stopSunPlay() {
+        sunPlaying = false;
+        if (fp3dSunTimer) { clearInterval(fp3dSunTimer); fp3dSunTimer = null; }
+      }
+      function syncSunlightUI() {
+        if (!sunSim || !btnSun) return;
+        btnSun.classList.toggle('on', sunOn);
+        btnSun.textContent = '☀️ 日照模拟' + (sunOn ? ' · 开' : '');
+        sunBar.classList.toggle('hidden', !sunOn);
+        sunCard.classList.toggle('hidden', !sunOn);
+        if (fp3dCtrl) {
+          fp3dCtrl.setSunlight({ enabled: sunOn, termId: sunTermId, hour: sunHour, showSurroundings: sunSurr });
+        }
+        if (!sunOn) {
+          sunBar.replaceChildren();
+          sunCard.replaceChildren();
+          return;
+        }
+        var ev = sunSim.evaluateSunlight(sunTermId, sunHour);
+        var sum = sunSim.computeDaySummary(sunTermId);
+        var slider = h('input', {
+          type: 'range',
+          class: 'fp3d-sunrange',
+          min: '6',
+          max: '19',
+          step: '0.25',
+          value: String(sunHour),
+          'aria-label': '日照模拟时间',
+        });
+        slider.addEventListener('input', function () {
+          stopSunPlay();
+          sunHour = Number(slider.value);
+          syncSunlightUI();
+        });
+        sunBar.replaceChildren(
+          h('div', { style: 'display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px' },
+            h('span', { style: 'font-size:11.5px;font-weight:600;color:#7A4B0E', text: '节气：' }),
+            sunSim.SOLAR_TERMS.map(function (t) {
+              return h('button', {
+                type: 'button',
+                class: 'fp3d-termbtn' + (sunTermId === t.id ? ' on' : ''),
+                text: t.shortLabel,
+                onclick: function () { sunTermId = t.id; syncSunlightUI(); },
+              });
+            })),
+          h('div', { style: 'display:flex;flex:1;min-width:200px;align-items:center;gap:8px' },
+            h('button', {
+              type: 'button',
+              class: sunPlaying ? 'fp3d-cbtn on' : 'fp3d-termbtn',
+              text: sunPlaying ? '⏸ 暂停' : '▶ 播放',
+              onclick: function () {
+                if (sunPlaying) {
+                  stopSunPlay();
+                  syncSunlightUI();
+                } else {
+                  sunPlaying = true;
+                  syncSunlightUI();
+                  fp3dSunTimer = setInterval(function () {
+                    sunHour = Math.round((sunHour + 0.25) * 4) / 4;
+                    if (sunHour > 19) sunHour = 6;
+                    syncSunlightUI();
+                  }, 360);
+                }
+              },
+            }),
+            slider,
+            h('span', { class: 'fp3d-suntime', text: ev.sun.timeLabel })),
+          h('div', { style: 'display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px' },
+            sunSim.QUICK_HOURS.map(function (qh) {
+              return h('button', {
+                type: 'button',
+                class: 'fp3d-vbtn' + (Math.abs(sunHour - qh.hour) < 0.01 ? ' on' : ''),
+                style: 'padding:3px 8px;font-size:11.5px',
+                text: qh.label,
+                onclick: function () { stopSunPlay(); sunHour = qh.hour; syncSunlightUI(); },
+              });
+            }),
+            h('button', {
+              type: 'button',
+              class: 'fp3d-vbtn' + (sunSurr ? ' on' : ''),
+              style: 'padding:3px 8px;font-size:11.5px;margin-left:2px',
+              text: '周边楼体' + (sunSurr ? '开' : '关'),
+              onclick: function () { sunSurr = !sunSurr; syncSunlightUI(); },
+            })));
+
+        var dayLines = sum.windows
+          .filter(function (w) { return w.id === 'south-hall' || w.id === 'master-bay'; })
+          .map(function (w) {
+            return h('span', null,
+              h('span', { style: 'color:var(--mute)', text: w.shortLabel + '全天有效直射：' }),
+              h('b', { style: 'color:var(--walnut-deep)', text: w.rangeText + (w.totalHours > 0 ? '（约 ' + w.totalHours.toFixed(1) + 'h）' : '') }));
+          });
+        sunCard.replaceChildren(
+          h('div', { class: 'fp3d-suncard-h' },
+            h('span', { text: '☀️ ' + ev.sun.termLabel + ' ' + ev.sun.timeLabel + ' · 高度角 ' + ev.sun.altitudeDeg.toFixed(1) + '° · 方位 ' + ev.sun.compassLabel + ' ' + Math.round(ev.sun.azimuthDeg) + '° · 正午高度 ' + sum.noonAltitudeDeg + '°' }),
+            h('button', {
+              type: 'button',
+              style: 'border:0;background:transparent;font-size:11px;color:var(--mute)',
+              text: sunCollapsed ? '展开读数明细' : '收起明细',
+              onclick: function () { sunCollapsed = !sunCollapsed; syncSunlightUI(); },
+            })),
+          sunCollapsed
+            ? null
+            : h('div', { class: 'fp3d-suncard-b' },
+              h('div', { class: 'fp3d-sungrid' },
+                ev.windows.map(function (win) {
+                  return h('div', { class: 'fp3d-sunrow' },
+                    h('span', { style: 'color:var(--soft);font-weight:500', text: win.label }),
+                    h('span', { class: 'fp3d-sunpill ' + win.status, text: win.statusLabel }));
+                })),
+              h('div', { class: 'fp3d-sunsum' },
+                h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px 14px' },
+                  dayLines,
+                  ev.westSunAlert ? h('span', { style: 'color:#965A12;font-weight:500', text: '提示：西侧开阔无近距遮挡，盛夏午后建议拉浅白纱/遮阳帘控热' }) : null),
+                h('span', { style: 'font-size:10.5px;color:var(--mute)', text: ev.disclaimer }))));
+      }
+      if (btnSun) {
+        btnSun.addEventListener('click', function () {
+          sunOn = !sunOn;
+          if (!sunOn) {
+            stopSunPlay();
+            if (curViewId === 'sunlight-context' && fp3dCtrl) fp3dCtrl.setView(mViews[0].id);
+          } else {
+            sunCollapsed = false;
+          }
+          syncSunlightUI();
+        });
+      }
 
       function findRenderByCam(camId) {
         return rendersAll.find(function (r) { return r.cameraId === camId; }) || null;
@@ -3037,6 +4260,7 @@ window.__computeTimelineSchedule = function computeTimelineSchedule(plan) {
           h('div', { style: 'margin-top:4px', text: rm.note }));
       }
       function markView(vid) {
+        curViewId = vid;
         Object.keys(viewBtns).forEach(function (k) { viewBtns[k].classList.toggle('on', !curCamId && k === vid); });
       }
       function markCam(cid) {
@@ -3069,7 +4293,15 @@ window.__computeTimelineSchedule = function computeTimelineSchedule(plan) {
             type: 'button',
             class: 'fp3d-vbtn' + (vi === 0 ? ' on' : ''),
             text: v.label,
-            onclick: function () { if (fp3dCtrl) fp3dCtrl.setView(v.id); },
+            onclick: function () {
+              if (v.id === 'sunlight-context' && sunSim) {
+                sunOn = true;
+                sunSurr = true;
+                sunCollapsed = false;
+                syncSunlightUI();
+              }
+              if (fp3dCtrl) fp3dCtrl.setView(v.id);
+            },
           });
           viewBtns[v.id] = b;
           return b;
@@ -3103,6 +4335,7 @@ window.__computeTimelineSchedule = function computeTimelineSchedule(plan) {
         h('div', { class: 'fp3d-bar' },
           h('div', { class: 'fp3d-seg' }, btnOpen, btnGlass),
           h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' },
+            btnSun,
             btnPins,
             h('button', { class: 'btn', type: 'button', text: '放大 +', onclick: function () { if (fp3dCtrl) fp3dCtrl.zoomBy(0.86); } }),
             h('button', { class: 'btn', type: 'button', text: '缩小 −', onclick: function () { if (fp3dCtrl) fp3dCtrl.zoomBy(1.16); } }),
@@ -3110,7 +4343,9 @@ window.__computeTimelineSchedule = function computeTimelineSchedule(plan) {
             btnFs)),
         viewsRow,
         camsRow,
+        sunBar,
         h('div', { class: 'fp3d-stage' }, stageGrid, cmpCard),
+        sunCard,
         infoBox,
         footEl);
       function setFullscreen(nextFs) {
@@ -3139,6 +4374,8 @@ window.__computeTimelineSchedule = function computeTimelineSchedule(plan) {
           views: mViews,
           rooms: mRooms,
           cameras: mCameras,
+          sunlightSim: sunSim,
+          initialSunlight: { enabled: sunOn, termId: sunTermId, hour: sunHour, showSurroundings: sunSurr },
           initialGlassDoor: false,
           initialShowPins: true,
           onSelectRoom: renderInfo,
