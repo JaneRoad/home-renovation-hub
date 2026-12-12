@@ -17,8 +17,9 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as esbuild from 'esbuild';
 import { CONCEPT_RENDERS, CONCEPT_RENDERS_FOOTNOTE } from '../shared/concept-renders.mjs';
-import { FLOORPLAN_3D_ROOMS, FLOORPLAN_3D_VIEWS, INTERIOR_CAMERA_VIEWS, mountFloorPlan3D } from '../shared/floorplan3d-engine.mjs';
+import { FLOORPLAN_3D_ROOMS, FLOORPLAN_3D_VIEWS, INTERIOR_CAMERA_VIEWS } from '../shared/floorplan3d-engine.mjs';
 import { createSunlightSim } from '../shared/sunlight-sim.mjs';
 import { computeTimelineSchedule, createDefaultTimeline } from '../shared/timeline.mjs';
 
@@ -569,58 +570,71 @@ footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--sand);font-si
 .lb-prev{left:12px;top:50%;margin-top:-21px}
 .lb-next{right:12px;top:50%;margin-top:-21px}
 .lb-count{position:absolute;top:18px;left:18px;color:#A59E95;font-size:12px}
-/* 3D 交互户型、全屏观看、室内人眼机位对照与 3×2 意向效果图 */
-.fp3d{border:1px solid var(--sand);border-radius:12px;background:#fff;overflow:hidden;box-shadow:var(--shadow)}
-.fp3d.is-fs{position:fixed;inset:0;z-index:55;border:0;border-radius:0;display:flex;flex-direction:column;background:var(--paper)}
-.fp3d-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:var(--linen);border-bottom:1px solid var(--sand)}
-.fp3d-seg{display:inline-flex;flex-wrap:wrap;background:#fff;border:1px solid var(--sand);border-radius:8px;padding:2px;gap:2px}
-.fp3d-seg button{border:0;background:transparent;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:500;color:var(--mute)}
-.fp3d-seg button.on{background:var(--ink);color:var(--paper)}
-.fp3d-views{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 14px;background:var(--paper);border-bottom:1px solid var(--sand)}
-.fp3d-cams{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 14px;background:var(--tint-warm);border-bottom:1px solid var(--sand)}
-.fp3d-vbtn{border:1px solid var(--sand);background:#fff;border-radius:6px;padding:4px 10px;font-size:12px;color:var(--soft)}
-.fp3d-vbtn.on{border-color:var(--walnut);background:var(--walnut-wash);color:var(--walnut-deep);font-weight:600}
-.fp3d-cbtn{border:1px solid var(--sand);background:#fff;border-radius:6px;padding:3px 9px;font-size:11.5px;color:var(--soft)}
-.fp3d-cbtn.on{border-color:var(--ink);background:var(--ink);color:var(--paper);font-weight:600}
-.fp3d-stage{position:relative;height:460px;width:100%;background:var(--paper)}
+/* 极简建筑级 5 模式空间模型（平面图 / 3D / 室内 / 漫游 / 日照）与 3×2 意向效果图 */
+.fp3d{border:1px solid var(--sand);border-radius:16px;background:#fff;overflow:hidden;box-shadow:var(--shadow)}
+.fp3d.is-fs{position:fixed;inset:0;z-index:55;border:0;border-radius:0;display:flex;flex-direction:column;background:#fff}
+.fp3d-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:11px 16px;background:#fff;border-bottom:1px solid rgba(231,226,218,.8)}
+.fp3d-top-l{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.fp3d-title{font-size:15px;font-weight:600;color:var(--ink);line-height:1.25}
+.fp3d-sub{font-size:11.5px;color:var(--mute);line-height:1.3}
+.fp3d-pill{display:inline-flex;flex-wrap:wrap;align-items:center;background:#F4F3F1;border-radius:10px;padding:3px;gap:2px}
+.fp3d-pill button{border:0;background:transparent;padding:4px 11px;border-radius:7px;font-size:12px;font-weight:500;color:var(--mute)}
+.fp3d-pill button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.07)}
+.fp3d-pill.sm button{padding:3px 9px;font-size:11.5px}
+.fp3d-stage{position:relative;height:510px;width:100%;background:#FAF9F7}
+.fp3d-stage.framed{background:#fff;padding:10px 12px}
 .fp3d.is-fs .fp3d-stage{flex:1;min-height:0;height:auto}
+.fp3d-plan-wrap{position:relative;width:100%;height:100%;overflow:hidden;background:#fff;cursor:grab;user-select:none}
+.fp3d-plan-inner{width:100%;height:100%;transform-origin:center center}
 .fp3d-grid{display:grid;grid-template-columns:1fr;width:100%;height:100%}
+.fp3d-stage.framed .fp3d-grid{border-radius:12px;overflow:hidden;border:1px solid rgba(231,226,218,.8)}
 .fp3d-grid.split{grid-template-columns:1fr 1fr}
 .fp3d-pane{position:relative;width:100%;height:100%;min-width:0;min-height:0}
 .fp3d-grid.split .fp3d-pane:first-child{border-right:1px solid var(--sand)}
 .fp3d-pane canvas{display:block;width:100%;height:100%}
-.fp3d-rpane{display:flex;flex-direction:column;width:100%;height:100%;background:var(--linen)}
+.fp3d-rpane{display:flex;flex-direction:column;width:100%;height:100%;background:#F6F4F0}
 .fp3d-rpane-h{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-bottom:1px solid var(--sand);background:#fff;font-size:11.5px;color:var(--walnut-deep)}
 .fp3d-rpane-b{flex:1;min-height:0;border:0;background:transparent;padding:8px;display:flex;align-items:center;justify-content:center;cursor:zoom-in}
 .fp3d-rpane-b img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
-.fp3d-cmp{position:absolute;right:12px;bottom:12px;z-index:20;width:276px;max-width:calc(100% - 24px);background:rgba(255,255,255,.96);border:1px solid var(--sand);border-radius:12px;box-shadow:0 8px 24px rgba(31,30,28,.12);overflow:hidden}
-.fp3d-cmp-h{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--linen);border-bottom:1px solid var(--sand);font-size:11.5px;font-weight:600;color:var(--walnut-deep)}
-.fp3d-cmp-b{padding:8px 10px;display:flex;flex-direction:column;gap:7px}
-.fp3d-cmp-thumb{border:1px solid var(--sand);border-radius:8px;overflow:hidden;padding:0;background:var(--linen);aspect-ratio:16/9;width:100%;cursor:zoom-in}
-.fp3d-cmp-thumb img{width:100%;height:100%;object-fit:cover}
-.fp3d-cmp-seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:var(--paper);border:1px solid var(--sand);border-radius:7px;padding:2px}
-.fp3d-cmp-seg button{border:0;background:transparent;border-radius:5px;padding:4px 0;font-size:11px;color:var(--mute)}
-.fp3d-cmp-seg button.on{background:var(--ink);color:var(--paper);font-weight:600}
-.fp3d-sunbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 14px;background:#FBF4E6;border-bottom:1px solid #EBD7B3;font-size:12px}
-.fp3d-sunbtn{border:1px solid var(--sand);background:#fff;border-radius:6px;padding:4px 10px;font-size:12px;color:var(--soft);font-weight:500}
-.fp3d-sunbtn.on{border-color:#C98A2E;background:#FDF4E3;color:#7A4B0E;font-weight:600}
-.fp3d-termbtn{border:1px solid #E6D2AE;background:#fff;border-radius:6px;padding:3px 8px;font-size:11.5px;color:var(--soft)}
-.fp3d-termbtn.on{border-color:#965A12;background:#965A12;color:#FAF8F5;font-weight:600}
-.fp3d-suntime{display:inline-block;padding:2px 8px;border-radius:5px;border:1px solid #E6D2AE;background:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:600;color:#7A4B0E}
-.fp3d-sunrange{flex:1;min-width:110px;accent-color:#965A12;cursor:pointer}
-.fp3d-suncard{border-top:1px solid #EBD7B3;background:#fff;padding:10px 14px;font-size:12px}
+.fp3d-qlight{position:absolute;right:14px;top:14px;z-index:20;display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(20,19,17,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.fp3d-qlight button{border:0;background:transparent;color:rgba(255,255,255,.88);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:500}
+.fp3d-qlight button.on{background:#fff;color:var(--ink);font-weight:600}
+.fp3d-qlight button.on-eve{background:#FDE68A;color:var(--ink);font-weight:600}
+.fp3d-joy{position:absolute;left:20px;bottom:20px;z-index:20;width:82px;height:82px;border-radius:50%;border:1px solid rgba(255,255,255,.78);background:rgba(0,0,0,.26);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;cursor:grab}
+.fp3d-joy-up{position:absolute;top:7px;font-size:10px;color:rgba(255,255,255,.82);pointer-events:none}
+.fp3d-joy-dot{width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.28);pointer-events:none}
+.fp3d-bot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:9px 16px;background:#fff;border-top:1px solid rgba(231,226,218,.85);font-size:12px}
+.fp3d-bot-l,.fp3d-bot-c,.fp3d-bot-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.fp3d-bot-c{flex:1;justify-content:center;min-width:190px}
+.fp3d-chk{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;padding:3px 5px;font-size:12px;font-weight:500;color:var(--soft)}
+.fp3d-chk:hover{color:var(--ink)}
+.fp3d-chk i{font-style:normal;width:16px;height:16px;border-radius:50%;border:1px solid var(--stone);display:inline-flex;align-items:center;justify-content:center;font-size:10px;background:#fff;color:transparent}
+.fp3d-chk.on i{border-color:var(--ink);background:var(--ink);color:#fff}
+.fp3d-time-play{width:24px;height:24px;border-radius:50%;border:1px solid var(--sand);background:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:10px;color:var(--ink)}
+.fp3d-time-range{width:128px;accent-color:var(--ink);cursor:pointer}
+.fp3d-time-val{min-width:42px;text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:500;color:var(--ink)}
+.fp3d-zoom{display:inline-flex;align-items:center;border:1px solid var(--sand);border-radius:8px;background:#fff}
+.fp3d-zoom button{border:0;background:transparent;padding:3px 8px;color:var(--soft);font-size:12.5px}
+.fp3d-zoom span{min-width:40px;text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--soft)}
+.fp3d-camnav{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--sand);border-radius:8px;background:#fff;padding:2px 4px}
+.fp3d-camnav button{border:0;background:transparent;width:22px;height:22px;border-radius:5px;color:var(--soft)}
+.fp3d-camnav button:hover{background:var(--linen);color:var(--ink)}
+.fp3d-camnav span{min-width:96px;text-align:center;font-size:12px;font-weight:500;color:var(--ink)}
+.fp3d-gotowrap{position:relative}
+.fp3d-gotomenu{position:absolute;bottom:calc(100% + 6px);right:0;z-index:30;width:168px;background:#fff;border:1px solid var(--sand);border-radius:12px;box-shadow:0 10px 28px rgba(31,30,28,.14);padding:4px 0}
+.fp3d-gotomenu button{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;background:transparent;padding:6px 12px;font-size:12px;color:var(--soft);text-align:left}
+.fp3d-gotomenu button:hover{background:var(--paper);color:var(--ink)}
+.fp3d-gotomenu button.on{background:var(--linen);color:var(--ink);font-weight:600}
+.fp3d-suncard{border-top:1px solid #EBD7B3;background:#FDFCF9;padding:10px 16px;font-size:12px}
 .fp3d-suncard-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#6E4410}
-.fp3d-suncard-b{margin-top:8px;display:flex;flex-direction:column;gap:8px}
-.fp3d-sungrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px}
-.fp3d-sunrow{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--sand);border-radius:8px;background:var(--paper);padding:5px 8px;font-size:11.5px}
+.fp3d-sungrid{margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px}
+.fp3d-sunrow{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--sand);border-radius:8px;background:#fff;padding:5px 8px;font-size:11.5px}
 .fp3d-sunpill{flex-shrink:0;padding:1px 6px;border-radius:4px;border:1px solid var(--sand);font-size:10.5px;font-weight:500}
 .fp3d-sunpill.direct{border-color:#E7BA68;background:#FEF6E4;color:#824E0E}
 .fp3d-sunpill.occluded{border-color:#CBD5E1;background:#F1F5F9;color:#334155}
 .fp3d-sunpill.diffuse{border-color:var(--sand);background:var(--linen);color:var(--soft)}
 .fp3d-sunpill.night{border-color:#D6D3CE;background:#E7E5E0;color:#57534E}
-.fp3d-sunsum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;border:1px solid var(--sand);border-radius:8px;background:var(--linen);padding:6px 10px;font-size:11px;color:var(--soft);line-height:1.5}
-.fp3d-info{padding:10px 14px;background:var(--tint-warm);border-top:1px solid var(--sand);font-size:12.5px;color:var(--soft)}
-.fp3d-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:8px 14px;background:#fff;border-top:1px solid var(--sand);font-size:11.5px;color:var(--mute)}
+.fp3d-info{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 16px;background:var(--tint-warm);border-top:1px solid var(--sand);font-size:12px;color:var(--soft)}
 .renders-grid{display:grid;gap:14px;grid-template-columns:1fr}
 @media(min-width:680px){.renders-grid{grid-template-columns:1fr 1fr}}
 @media(min-width:960px){.renders-grid{grid-template-columns:1fr 1fr 1fr}}
@@ -1252,334 +1266,384 @@ function clientApp() {
       var mViews = d.model3d.views;
       var mRooms = d.model3d.rooms;
       var mCameras = Array.isArray(d.model3d.cameras) ? d.model3d.cameras : [];
-      var canvas3d = h('canvas', { 'aria-label': '交互式 3D 户型示意模型（上北下南左西右东）' });
-      var canvasPane = h('div', { class: 'fp3d-pane' }, canvas3d);
-      var renderPane = h('div', { class: 'fp3d-rpane hidden' });
-      var stageGrid = h('div', { class: 'fp3d-grid' }, canvasPane, renderPane);
-      var cmpCard = h('aside', { class: 'fp3d-cmp hidden' });
-      var infoBox = h('div', { class: 'fp3d-info' });
-      var btnOpen = h('button', { type: 'button', class: 'on', text: '完全敞开大横厅（沙发背长电竞桌）' });
-      var btnGlass = h('button', { type: 'button', text: '可选预留：极窄黑框隐藏轨道移门（默认敞开）' });
-      var showPinsFlag = true;
-      var btnPins = h('button', { class: 'fp3d-vbtn on', type: 'button', text: '📷 锚点开' });
-      var sunOn = false;
+      var mWaypoints = Array.isArray(window.__WALK_WAYPOINTS) ? window.__WALK_WAYPOINTS : [];
+      var curMode = '3d';
+      var glassDoorFlag = false;
+      var showFurnFlag = true;
+      var showDimsFlag = true;
+      var showLabelsFlag = false;
+      var showPinsFlag = false;
+      var sunSurrFlag = true;
+      var sunReadoutFlag = true;
+      var splitRenderFlag = false;
+      var walkMenuFlag = false;
+      var curCamId = mCameras[0] ? mCameras[0].id : null;
+      var curWpId = mWaypoints[0] ? mWaypoints[0].id : 'living';
+      var curRoomId = null;
+      var curHour = 10.5;
       var sunTermId = 'winter-solstice';
-      var sunHour = 12.0;
-      var sunSurr = true;
-      var sunPlaying = false;
-      var sunCollapsed = false;
-      var btnSun = sunSim ? h('button', { class: 'fp3d-sunbtn', type: 'button', text: '☀️ 日照模拟' }) : null;
-      var sunBar = h('div', { class: 'fp3d-sunbar hidden' });
-      var sunCard = h('aside', { class: 'fp3d-suncard hidden' });
+      var timePlaying = false;
       var isFs = false;
-      var btnFs = h('button', { class: 'btn', type: 'button', text: '全屏观看' });
-      var viewBtns = {};
-      var camBtns = {};
-      var curCamId = null;
-      var curCmpMode = '3d';
-      var curViewId = mViews[0] ? mViews[0].id : 'overview';
+      var zoomPct = 100;
+      var planScale = 1;
+      var planPan = { x: 0, y: 0 };
+      var planDrag = { on: false, x: 0, y: 0, px: 0, py: 0 };
 
-      function stopSunPlay() {
-        sunPlaying = false;
+      function fmtHour24(hr) {
+        var mins = Math.round(hr * 60);
+        var hh = Math.floor(mins / 60);
+        var mm = mins % 60;
+        return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+      }
+      function stopTimePlay() {
+        timePlaying = false;
         if (fp3dSunTimer) { clearInterval(fp3dSunTimer); fp3dSunTimer = null; }
       }
-      function syncSunlightUI() {
-        if (!sunSim || !btnSun) return;
-        btnSun.classList.toggle('on', sunOn);
-        btnSun.textContent = '☀️ 日照模拟' + (sunOn ? ' · 开' : '');
-        sunBar.classList.toggle('hidden', !sunOn);
-        sunCard.classList.toggle('hidden', !sunOn);
-        if (fp3dCtrl) {
-          fp3dCtrl.setSunlight({ enabled: sunOn, termId: sunTermId, hour: sunHour, showSurroundings: sunSurr });
-        }
-        if (!sunOn) {
-          sunBar.replaceChildren();
-          sunCard.replaceChildren();
-          return;
-        }
-        var ev = sunSim.evaluateSunlight(sunTermId, sunHour);
-        var sum = sunSim.computeDaySummary(sunTermId);
-        var slider = h('input', {
-          type: 'range',
-          class: 'fp3d-sunrange',
-          min: '6',
-          max: '19',
-          step: '0.25',
-          value: String(sunHour),
-          'aria-label': '日照模拟时间',
-        });
-        slider.addEventListener('input', function () {
-          stopSunPlay();
-          sunHour = Number(slider.value);
-          syncSunlightUI();
-        });
-        sunBar.replaceChildren(
-          h('div', { style: 'display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px' },
-            h('span', { style: 'font-size:11.5px;font-weight:600;color:#7A4B0E', text: '节气：' }),
-            sunSim.SOLAR_TERMS.map(function (t) {
-              return h('button', {
-                type: 'button',
-                class: 'fp3d-termbtn' + (sunTermId === t.id ? ' on' : ''),
-                text: t.shortLabel,
-                onclick: function () { sunTermId = t.id; syncSunlightUI(); },
-              });
-            })),
-          h('div', { style: 'display:flex;flex:1;min-width:200px;align-items:center;gap:8px' },
-            h('button', {
-              type: 'button',
-              class: sunPlaying ? 'fp3d-cbtn on' : 'fp3d-termbtn',
-              text: sunPlaying ? '⏸ 暂停' : '▶ 播放',
-              onclick: function () {
-                if (sunPlaying) {
-                  stopSunPlay();
-                  syncSunlightUI();
-                } else {
-                  sunPlaying = true;
-                  syncSunlightUI();
-                  fp3dSunTimer = setInterval(function () {
-                    sunHour = Math.round((sunHour + 0.25) * 4) / 4;
-                    if (sunHour > 19) sunHour = 6;
-                    syncSunlightUI();
-                  }, 360);
-                }
-              },
-            }),
-            slider,
-            h('span', { class: 'fp3d-suntime', text: ev.sun.timeLabel })),
-          h('div', { style: 'display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px' },
-            sunSim.QUICK_HOURS.map(function (qh) {
-              return h('button', {
-                type: 'button',
-                class: 'fp3d-vbtn' + (Math.abs(sunHour - qh.hour) < 0.01 ? ' on' : ''),
-                style: 'padding:3px 8px;font-size:11.5px',
-                text: qh.label,
-                onclick: function () { stopSunPlay(); sunHour = qh.hour; syncSunlightUI(); },
-              });
-            }),
-            h('button', {
-              type: 'button',
-              class: 'fp3d-vbtn' + (sunSurr ? ' on' : ''),
-              style: 'padding:3px 8px;font-size:11.5px;margin-left:2px',
-              text: '周边楼体' + (sunSurr ? '开' : '关'),
-              onclick: function () { sunSurr = !sunSurr; syncSunlightUI(); },
-            })));
 
-        var dayLines = sum.windows
-          .filter(function (w) { return w.id === 'south-hall' || w.id === 'master-bay'; })
-          .map(function (w) {
-            return h('span', null,
-              h('span', { style: 'color:var(--mute)', text: w.shortLabel + '全天有效直射：' }),
-              h('b', { style: 'color:var(--walnut-deep)', text: w.rangeText + (w.totalHours > 0 ? '（约 ' + w.totalHours.toFixed(1) + 'h）' : '') }));
-          });
-        sunCard.replaceChildren(
-          h('div', { class: 'fp3d-suncard-h' },
-            h('span', { text: '☀️ ' + ev.sun.termLabel + ' ' + ev.sun.timeLabel + ' · 高度角 ' + ev.sun.altitudeDeg.toFixed(1) + '° · 方位 ' + ev.sun.compassLabel + ' ' + Math.round(ev.sun.azimuthDeg) + '° · 正午高度 ' + sum.noonAltitudeDeg + '°' }),
-            h('button', {
-              type: 'button',
-              style: 'border:0;background:transparent;font-size:11px;color:var(--mute)',
-              text: sunCollapsed ? '展开读数明细' : '收起明细',
-              onclick: function () { sunCollapsed = !sunCollapsed; syncSunlightUI(); },
-            })),
-          sunCollapsed
-            ? null
-            : h('div', { class: 'fp3d-suncard-b' },
-              h('div', { class: 'fp3d-sungrid' },
-                ev.windows.map(function (win) {
-                  return h('div', { class: 'fp3d-sunrow' },
-                    h('span', { style: 'color:var(--soft);font-weight:500', text: win.label }),
-                    h('span', { class: 'fp3d-sunpill ' + win.status, text: win.statusLabel }));
-                })),
-              h('div', { class: 'fp3d-sunsum' },
-                h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px 14px' },
-                  dayLines,
-                  ev.westSunAlert ? h('span', { style: 'color:#965A12;font-weight:500', text: '提示：西侧开阔无近距遮挡，盛夏午后建议拉浅白纱/遮阳帘控热' }) : null),
-                h('span', { style: 'font-size:10.5px;color:var(--mute)', text: ev.disclaimer }))));
-      }
-      if (btnSun) {
-        btnSun.addEventListener('click', function () {
-          sunOn = !sunOn;
-          if (!sunOn) {
-            stopSunPlay();
-            if (curViewId === 'sunlight-context' && fp3dCtrl) fp3dCtrl.setView(mViews[0].id);
-          } else {
-            sunCollapsed = false;
-          }
-          syncSunlightUI();
+      var cleanArea = filled(hs.area) ? hs.area.trim() : '';
+      var modelTitle = cleanArea && cleanArea !== '140㎡' ? cleanArea + ' 空间模型' : '套内空间模型';
+      var btnDoorOpen = h('button', { type: 'button', class: 'on', text: '横厅敞开' });
+      var btnDoorGlass = h('button', { type: 'button', text: '隐藏移门' });
+      var modeBtns = {};
+      var modeDefs = [
+        ['plan', '平面图'],
+        ['3d', '3D'],
+        ['interior', '室内'],
+        ['walk', '漫游'],
+        ['sunlight', '☀️ 日照'],
+      ];
+      var modePill = h('div', { class: 'fp3d-pill' }, modeDefs.map(function (md) {
+        var b = h('button', {
+          type: 'button',
+          class: md[0] === curMode ? 'on' : '',
+          text: md[1],
+          onclick: function () { setMode(md[0]); },
         });
+        modeBtns[md[0]] = b;
+        return b;
+      }));
+
+      var planInner = h('div', { class: 'fp3d-plan-inner' });
+      var planWrap = h('div', { class: 'fp3d-plan-wrap hidden' }, planInner);
+      planWrap.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0) return;
+        planDrag = { on: true, x: e.clientX, y: e.clientY, px: planPan.x, py: planPan.y };
+        if (planWrap.setPointerCapture) try { planWrap.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      planWrap.addEventListener('pointermove', function (e) {
+        if (!planDrag.on) return;
+        planPan.x = planDrag.px + (e.clientX - planDrag.x);
+        planPan.y = planDrag.py + (e.clientY - planDrag.y);
+        planInner.style.transform = 'translate(' + planPan.x + 'px,' + planPan.y + 'px) scale(' + planScale + ')';
+      });
+      planWrap.addEventListener('pointerup', function () { planDrag.on = false; });
+      planWrap.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        planScale = Math.max(0.6, Math.min(2.8, planScale * (e.deltaY > 0 ? 0.92 : 1.09)));
+        planInner.style.transform = 'translate(' + planPan.x + 'px,' + planPan.y + 'px) scale(' + planScale + ')';
+        zoomPct = Math.round(planScale * 100);
+        syncBottomBar();
+      }, { passive: false });
+
+      function renderPlanSvg() {
+        if (typeof window.__createBlueprintSvg !== 'function') return;
+        var svg = window.__createBlueprintSvg(document, {
+          showFurniture: showFurnFlag,
+          showDimensions: showDimsFlag,
+          glassDoor: glassDoorFlag,
+        });
+        planInner.replaceChildren(svg);
       }
 
-      function findRenderByCam(camId) {
-        return rendersAll.find(function (r) { return r.cameraId === camId; }) || null;
+      var canvas3d = h('canvas', { 'aria-label': '交互式 3D 户型模型（上北下南左西右东）' });
+      var qLightBar = h('div', { class: 'fp3d-qlight hidden' });
+      var joyDot = h('span', { class: 'fp3d-joy-dot' });
+      var joyEl = h('div', { class: 'fp3d-joy hidden', 'aria-label': '漫游虚拟摇杆' },
+        h('span', { class: 'fp3d-joy-up', text: '⌃' }),
+        joyDot);
+      var joyActive = false;
+      function updateJoy(clientX, clientY) {
+        var r = joyEl.getBoundingClientRect();
+        var dx = clientX - (r.left + r.width * 0.5);
+        var dy = clientY - (r.top + r.height * 0.5);
+        var dist = Math.hypot(dx, dy);
+        var maxR = 26;
+        if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+        joyDot.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+        if (fp3dCtrl) fp3dCtrl.setWalkInput(dx / maxR, dy / maxR);
       }
-      function updateCompareUI() {
-        var camObj = curCamId ? mCameras.find(function (c) { return c.id === curCamId; }) : null;
-        var rnd = curCamId ? findRenderByCam(curCamId) : null;
-        stageGrid.classList.toggle('split', !!(rnd && curCmpMode === 'split'));
-        canvasPane.classList.toggle('hidden', !!(rnd && curCmpMode === 'render'));
-        renderPane.classList.toggle('hidden', !(rnd && (curCmpMode === 'split' || curCmpMode === 'render')));
-        if (rnd && (curCmpMode === 'split' || curCmpMode === 'render')) {
+      function releaseJoy() {
+        if (!joyActive) return;
+        joyActive = false;
+        joyDot.style.transform = '';
+        if (fp3dCtrl) fp3dCtrl.setWalkInput(0, 0);
+      }
+      joyEl.addEventListener('pointerdown', function (e) {
+        e.stopPropagation();
+        joyActive = true;
+        if (joyEl.setPointerCapture) try { joyEl.setPointerCapture(e.pointerId); } catch (err) {}
+        updateJoy(e.clientX, e.clientY);
+      });
+      joyEl.addEventListener('pointermove', function (e) { if (joyActive) { e.stopPropagation(); updateJoy(e.clientX, e.clientY); } });
+      joyEl.addEventListener('pointerup', function (e) { e.stopPropagation(); releaseJoy(); });
+      joyEl.addEventListener('pointercancel', releaseJoy);
+
+      var canvasPane = h('div', { class: 'fp3d-pane' }, canvas3d, qLightBar, joyEl);
+      var renderPane = h('div', { class: 'fp3d-rpane hidden' });
+      var stageGrid = h('div', { class: 'fp3d-grid' }, canvasPane, renderPane);
+      var stageBox = h('div', { class: 'fp3d-stage' }, planWrap, stageGrid);
+      var botBar = h('div', { class: 'fp3d-bot' });
+      var sunCard = h('section', { class: 'fp3d-suncard hidden' });
+      var infoBox = h('div', { class: 'fp3d-info hidden' });
+
+      function mkCheck(checked, label, onClick) {
+        return h('button', { type: 'button', class: 'fp3d-chk' + (checked ? ' on' : ''), onclick: onClick },
+          h('i', { text: '✓' }),
+          h('span', { text: label }));
+      }
+      function findRenderByCam(cid) {
+        return rendersAll.find(function (r) { return r.cameraId === cid; }) || null;
+      }
+      function syncEngine() {
+        if (!fp3dCtrl) return;
+        fp3dCtrl.setShowFurniture(showFurnFlag);
+        fp3dCtrl.setShowLabels(showLabelsFlag);
+        fp3dCtrl.setShowPins(showPinsFlag);
+        fp3dCtrl.setTimeOfDay(curHour);
+        fp3dCtrl.setSunlight({ enabled: curMode === 'sunlight', termId: sunTermId, hour: curHour, showSurroundings: sunSurrFlag });
+      }
+      function syncStageVisuals() {
+        var isFramed = curMode === 'interior' || curMode === 'walk';
+        stageBox.classList.toggle('framed', isFramed);
+        planWrap.classList.toggle('hidden', curMode !== 'plan');
+        stageGrid.classList.toggle('hidden', curMode === 'plan');
+        joyEl.classList.toggle('hidden', curMode !== 'walk');
+        qLightBar.classList.toggle('hidden', !isFramed);
+        if (isFramed) {
+          qLightBar.replaceChildren(
+            h('button', { type: 'button', class: curHour < 17 ? 'on' : '', text: '☀️ 日间', onclick: function () { stopTimePlay(); curHour = 10.5; syncAll(); } }),
+            h('button', { type: 'button', class: curHour >= 17 ? 'on-eve' : '', text: '🌇 19:00 暮色', onclick: function () { stopTimePlay(); curHour = 19.0; syncAll(); } }));
+        }
+        var rnd = curMode === 'interior' && splitRenderFlag && curCamId ? findRenderByCam(curCamId) : null;
+        stageGrid.classList.toggle('split', !!rnd);
+        renderPane.classList.toggle('hidden', !rnd);
+        if (rnd) {
           var lbIdx = rendersAll.indexOf(rnd);
           renderPane.replaceChildren(
             h('div', { class: 'fp3d-rpane-h' },
-              h('span', { text: '📷 机位 ' + (rnd.cameraCode || '') + ' · 同视角照片级意向参考' }),
+              h('span', { text: '📷 机位 ' + (rnd.cameraCode || '') + ' · 同视角照片级参考' }),
               h('button', { type: 'button', class: 'btn', text: '高清放大', onclick: function () { openLightbox(rendersLb, lbIdx >= 0 ? lbIdx : 0); } })),
             h('button', { type: 'button', class: 'fp3d-rpane-b', onclick: function () { openLightbox(rendersLb, lbIdx >= 0 ? lbIdx : 0); } }, safeImg(rnd.dataUrl, rnd.title)));
         }
-        if (!camObj || !rnd) {
-          cmpCard.classList.add('hidden');
-          cmpCard.replaceChildren();
-        } else {
-          var rIdx = rendersAll.indexOf(rnd);
-          cmpCard.classList.remove('hidden');
-          cmpCard.replaceChildren(
-            h('div', { class: 'fp3d-cmp-h' },
-              h('span', { text: '📷 机位 ' + camObj.code + ' · 同机位效果图对照' }),
-              h('button', { type: 'button', style: 'border:0;background:transparent;font-size:11px;color:var(--mute)', text: '退出', onclick: function () { if (fp3dCtrl) fp3dCtrl.exitInteriorCamera(); } })),
-            h('div', { class: 'fp3d-cmp-b' },
-              curCmpMode === '3d'
-                ? h('button', { type: 'button', class: 'fp3d-cmp-thumb', onclick: function () { openLightbox(rendersLb, rIdx >= 0 ? rIdx : 0); } }, safeImg(rnd.dataUrl, rnd.title))
-                : null,
-              h('div', { class: 'fp3d-cmp-seg' },
-                [['3d', '3D 空间'], ['render', '同视角图'], ['split', '左右分屏']].map(function (pair) {
-                  return h('button', {
-                    type: 'button',
-                    class: curCmpMode === pair[0] ? 'on' : '',
-                    text: pair[1],
-                    onclick: function () { curCmpMode = pair[0]; updateCompareUI(); if (fp3dCtrl) requestAnimationFrame(function () { fp3dCtrl.resize(); }); },
-                  });
-                })),
-              h('div', { style: 'font-size:11.5px;color:var(--soft);line-height:1.5', text: camObj.note })));
-        }
-        if (fp3dCtrl) requestAnimationFrame(function () { fp3dCtrl.resize(); });
+        if (curMode === 'plan') renderPlanSvg();
       }
-      function renderInfo(roomId) {
-        if (curCamId) {
-          var camObj = mCameras.find(function (c) { return c.id === curCamId; });
-          if (camObj) {
-            infoBox.replaceChildren(
-              h('div', null, h('b', { text: '📷 ' + camObj.label }), h('span', { class: 'room-tag', style: 'margin-left:8px', text: '人眼高度约 ' + camObj.cameraPos[1].toFixed(2) + 'm · FOV ' + camObj.fov + '°' })),
-              h('div', { style: 'margin-top:4px', text: camObj.note }));
-            return;
-          }
-        }
-        var rm = roomId ? mRooms.find(function (x) { return x.id === roomId; }) : null;
-        if (!rm) {
-          infoBox.replaceChildren(document.createTextNode('拖拽 360° 旋转 · 滚轮缩放 · 点击画布 📷 01–06 锚点飞入室内人眼透视并对照效果图（支持全屏观看）'));
+      function syncSunReadout() {
+        if (curMode !== 'sunlight' || !sunReadoutFlag || !sunSim) {
+          sunCard.classList.add('hidden');
+          sunCard.replaceChildren();
           return;
         }
+        var ev = sunSim.evaluateSunlight(sunTermId, Math.min(19.5, curHour));
+        var sum = sunSim.computeDaySummary(sunTermId);
+        sunCard.classList.remove('hidden');
+        sunCard.replaceChildren(
+          h('div', { class: 'fp3d-suncard-h' },
+            h('span', { text: '☀️ ' + ev.sun.termLabel + ' ' + ev.sun.timeLabel + ' · 高度角 ' + ev.sun.altitudeDeg.toFixed(1) + '° · 方位 ' + ev.sun.compassLabel + ' ' + Math.round(ev.sun.azimuthDeg) + '°' }),
+            h('span', { style: 'font-size:11px;font-weight:500;color:var(--mute)', text: '正午高度 ' + sum.noonAltitudeDeg + '°' })),
+          h('div', { class: 'fp3d-sungrid' }, ev.windows.map(function (win) {
+            return h('div', { class: 'fp3d-sunrow' },
+              h('span', { style: 'color:var(--soft);font-weight:500', text: win.label }),
+              h('span', { class: 'fp3d-sunpill ' + win.status, text: win.statusLabel }));
+          })));
+      }
+      function syncRoomInfo() {
+        var rm = curMode === '3d' && curRoomId ? mRooms.find(function (x) { return x.id === curRoomId; }) : null;
+        if (!rm) { infoBox.classList.add('hidden'); infoBox.replaceChildren(); return; }
+        infoBox.classList.remove('hidden');
         infoBox.replaceChildren(
-          h('div', null, h('b', { text: rm.label }), h('span', { class: 'room-tag', style: 'margin-left:8px', text: rm.area })),
-          h('div', { style: 'margin-top:4px', text: rm.note }));
+          h('div', null, h('b', { text: rm.label }), h('span', { class: 'room-tag', style: 'margin-left:8px', text: rm.area }), h('span', { style: 'margin-left:8px', text: rm.sub || '' })),
+          h('button', { type: 'button', style: 'border:0;background:transparent;font-size:11.5px;color:var(--mute)', text: '关闭', onclick: function () { curRoomId = null; syncRoomInfo(); } }));
       }
-      function markView(vid) {
-        curViewId = vid;
-        Object.keys(viewBtns).forEach(function (k) { viewBtns[k].classList.toggle('on', !curCamId && k === vid); });
-      }
-      function markCam(cid) {
-        curCamId = cid;
-        if (!cid) curCmpMode = '3d';
-        Object.keys(camBtns).forEach(function (k) { camBtns[k].classList.toggle('on', k === cid); });
-        Object.keys(viewBtns).forEach(function (k) { if (cid) viewBtns[k].classList.remove('on'); });
-        updateCompareUI();
-        renderInfo(null);
-      }
-      renderInfo(null);
-      btnOpen.addEventListener('click', function () {
-        btnOpen.classList.add('on'); btnGlass.classList.remove('on');
-        if (fp3dCtrl) fp3dCtrl.setGlassDoor(false);
-      });
-      btnGlass.addEventListener('click', function () {
-        btnGlass.classList.add('on'); btnOpen.classList.remove('on');
-        if (fp3dCtrl) fp3dCtrl.setGlassDoor(true);
-      });
-      btnPins.addEventListener('click', function () {
-        showPinsFlag = !showPinsFlag;
-        btnPins.classList.toggle('on', showPinsFlag);
-        btnPins.textContent = '📷 锚点' + (showPinsFlag ? '开' : '关');
-        if (fp3dCtrl) fp3dCtrl.setShowPins(showPinsFlag);
-      });
-      var viewsRow = h('div', { class: 'fp3d-views' },
-        h('span', { style: 'font-size:11.5px;color:var(--mute)', text: '快捷视角：' }),
-        mViews.map(function (v, vi) {
-          var b = h('button', {
-            type: 'button',
-            class: 'fp3d-vbtn' + (vi === 0 ? ' on' : ''),
-            text: v.label,
-            onclick: function () {
-              if (v.id === 'sunlight-context' && sunSim) {
-                sunOn = true;
-                sunSurr = true;
-                sunCollapsed = false;
-                syncSunlightUI();
-              }
-              if (fp3dCtrl) fp3dCtrl.setView(v.id);
-            },
-          });
-          viewBtns[v.id] = b;
-          return b;
-        }));
-      var camsRow = mCameras.length
-        ? h('div', { class: 'fp3d-cams' },
-          h('span', { style: 'font-size:11.5px;font-weight:600;color:var(--walnut-deep)', text: '📷 室内人眼机位（6 个）：' }),
-          mCameras.map(function (c) {
-            var cb = h('button', {
+      function syncBottomBar() {
+        var leftItems = [mkCheck(showFurnFlag, '家具', function () { showFurnFlag = !showFurnFlag; syncAll(); })];
+        if (curMode === 'plan') {
+          leftItems.push(mkCheck(showDimsFlag, '尺寸', function () { showDimsFlag = !showDimsFlag; syncAll(); }));
+          leftItems.push(h('button', { type: 'button', class: 'btn', style: 'padding:3px 9px;font-size:11.5px', text: '🖨 打印', onclick: function () { window.print(); } }));
+        } else if (curMode === '3d') {
+          leftItems.push(mkCheck(showLabelsFlag, '标注', function () { showLabelsFlag = !showLabelsFlag; syncAll(); }));
+          leftItems.push(mkCheck(showPinsFlag, '锚点', function () { showPinsFlag = !showPinsFlag; syncAll(); }));
+        } else if (curMode === 'sunlight') {
+          leftItems.push(mkCheck(sunSurrFlag, '周边楼体', function () { sunSurrFlag = !sunSurrFlag; syncAll(); }));
+          leftItems.push(mkCheck(sunReadoutFlag, '采光读数', function () { sunReadoutFlag = !sunReadoutFlag; syncSunReadout(); syncBottomBar(); }));
+        }
+
+        var centerNodes = [];
+        if (curMode === 'plan') {
+          centerNodes.push(h('span', { style: 'font-size:11.5px;color:var(--mute)', text: '套内实测比例蓝图 · 上北下南 · 滚轮缩放拖拽平移' }));
+        } else {
+          var tSlider = h('input', { type: 'range', class: 'fp3d-time-range', min: '6', max: '21', step: '0.25', value: String(curHour), 'aria-label': '全天光影时间' });
+          tSlider.addEventListener('input', function () { stopTimePlay(); curHour = Number(tSlider.value); syncAll(); });
+          centerNodes.push(
+            h('button', {
               type: 'button',
-              class: 'fp3d-cbtn',
-              text: c.code + ' · ' + (c.shortLabel || c.label),
+              class: 'fp3d-time-play',
+              text: timePlaying ? '⏸' : '▶',
               onclick: function () {
-                if (!fp3dCtrl) return;
-                if (curCamId === c.id) fp3dCtrl.exitInteriorCamera();
-                else fp3dCtrl.setInteriorCamera(c.id);
+                if (timePlaying) { stopTimePlay(); syncBottomBar(); }
+                else {
+                  timePlaying = true;
+                  syncBottomBar();
+                  fp3dSunTimer = setInterval(function () {
+                    curHour = Math.round((curHour + 0.25) * 4) / 4;
+                    if (curHour > 21) curHour = 6;
+                    syncAll();
+                  }, 320);
+                }
               },
-            });
-            camBtns[c.id] = cb;
-            return cb;
-          }))
-        : null;
-      var cleanArea = filled(hs.area) ? hs.area.trim() : '';
-      var footText = cleanArea && cleanArea !== '140㎡'
-        ? '按 ' + cleanArea + ' 实测尺寸比例建模示意，非最终施工图'
-        : '按套内实测尺寸比例建模示意，非最终施工图';
-      var footEl = h('div', { class: 'fp3d-foot' },
-        h('span', { text: footText }),
-        h('span', { text: '含餐厨方案 A（高低台厨房 93–95/84–85cm + 西墙 2.11m 咖啡水吧 + 居中餐岛一体）、阳台三段与猫房、主卧方案 B 零衣柜、卧室 B 主方案 B2（L 型双升降桌 + 折叠沙发床 + 通顶换季柜）与 6 个 📷 室内人眼机位对照' }));
+            }),
+            tSlider,
+            h('span', { class: 'fp3d-time-val', text: fmtHour24(curHour) }));
+          if (curMode === 'sunlight' && sunSim) {
+            centerNodes.push(h('div', { class: 'fp3d-pill sm' }, sunSim.SOLAR_TERMS.map(function (t) {
+              return h('button', { type: 'button', class: sunTermId === t.id ? 'on' : '', text: t.label, onclick: function () { sunTermId = t.id; syncAll(); } });
+            })));
+          } else if (curMode === 'walk') {
+            centerNodes.push(h('span', { style: 'font-size:11.5px;color:var(--mute)', text: 'WASD 移动 · 拖拽环视 · Esc 退出' }));
+          }
+        }
+
+        var rightNodes = [];
+        if (curMode === 'plan' || curMode === '3d' || curMode === 'sunlight') {
+          rightNodes.push(
+            h('div', { class: 'fp3d-zoom' },
+              h('button', { type: 'button', text: '−', onclick: function () {
+                if (curMode === 'plan') { planScale = Math.max(0.6, planScale * 0.87); planInner.style.transform = 'translate(' + planPan.x + 'px,' + planPan.y + 'px) scale(' + planScale + ')'; zoomPct = Math.round(planScale * 100); syncBottomBar(); }
+                else if (fp3dCtrl) fp3dCtrl.zoomBy(1.16);
+              } }),
+              h('span', { text: zoomPct + '%' }),
+              h('button', { type: 'button', text: '+', onclick: function () {
+                if (curMode === 'plan') { planScale = Math.min(2.8, planScale * 1.15); planInner.style.transform = 'translate(' + planPan.x + 'px,' + planPan.y + 'px) scale(' + planScale + ')'; zoomPct = Math.round(planScale * 100); syncBottomBar(); }
+                else if (fp3dCtrl) fp3dCtrl.zoomBy(0.86);
+              } })),
+            h('button', { type: 'button', class: 'btn', style: 'padding:4px 9px;font-size:11.5px', text: '重置', onclick: function () {
+              if (curMode === 'plan') { planScale = 1; planPan = { x: 0, y: 0 }; planInner.style.transform = ''; zoomPct = 100; syncBottomBar(); }
+              else if (fp3dCtrl) fp3dCtrl.reset();
+            } }));
+        } else if (curMode === 'interior') {
+          var cIdx = Math.max(0, mCameras.findIndex(function (c) { return c.id === curCamId; }));
+          var curCam = mCameras[cIdx] || mCameras[0];
+          rightNodes.push(
+            h('div', { class: 'fp3d-camnav' },
+              h('button', { type: 'button', text: '‹', onclick: function () {
+                var nxt = mCameras[(cIdx - 1 + mCameras.length) % mCameras.length];
+                if (nxt) { curCamId = nxt.id; if (fp3dCtrl) fp3dCtrl.setInteriorCamera(nxt.id); syncAll(); }
+              } }),
+              h('span', { text: curCam ? curCam.code + ' ' + (curCam.shortLabel || curCam.label) : '' }),
+              h('button', { type: 'button', text: '›', onclick: function () {
+                var nxt = mCameras[(cIdx + 1) % mCameras.length];
+                if (nxt) { curCamId = nxt.id; if (fp3dCtrl) fp3dCtrl.setInteriorCamera(nxt.id); syncAll(); }
+              } })),
+            h('button', {
+              type: 'button',
+              class: splitRenderFlag ? 'btn btn-ink' : 'btn',
+              style: 'padding:4px 9px;font-size:11.5px',
+              text: '📷 效果图分屏',
+              onclick: function () { splitRenderFlag = !splitRenderFlag; syncAll(); if (fp3dCtrl) requestAnimationFrame(function () { fp3dCtrl.resize(); }); },
+            }));
+        } else if (curMode === 'walk') {
+          var gotoWrap = h('div', { class: 'fp3d-gotowrap' },
+            h('button', { type: 'button', class: 'btn', style: 'padding:4px 10px;font-size:12px', text: '直达房间 ▾', onclick: function () { walkMenuFlag = !walkMenuFlag; syncBottomBar(); } }),
+            walkMenuFlag
+              ? h('div', { class: 'fp3d-gotomenu' }, mWaypoints.map(function (wp) {
+                return h('button', {
+                  type: 'button',
+                  class: curWpId === wp.id ? 'on' : '',
+                  text: wp.label,
+                  onclick: function () { curWpId = wp.id; walkMenuFlag = false; if (fp3dCtrl) fp3dCtrl.teleportWalk(wp.id); syncBottomBar(); },
+                });
+              }))
+              : null);
+          rightNodes.push(gotoWrap);
+        }
+        rightNodes.push(h('button', {
+          type: 'button',
+          class: isFs ? 'btn btn-ink' : 'btn',
+          style: 'padding:4px 8px;font-size:12.5px',
+          text: isFs ? '✕' : '⛶',
+          onclick: function () { setFullscreen(!isFs); },
+        }));
+
+        botBar.replaceChildren(
+          h('div', { class: 'fp3d-bot-l' }, leftItems),
+          h('div', { class: 'fp3d-bot-c' }, centerNodes),
+          h('div', { class: 'fp3d-bot-r' }, rightNodes));
+      }
+      function syncAll() {
+        Object.keys(modeBtns).forEach(function (k) { modeBtns[k].classList.toggle('on', k === curMode); });
+        syncEngine();
+        syncStageVisuals();
+        syncSunReadout();
+        syncRoomInfo();
+        syncBottomBar();
+      }
+      function setMode(nextMode) {
+        curMode = nextMode;
+        walkMenuFlag = false;
+        stopTimePlay();
+        if (nextMode === 'sunlight' && (curHour > 18 || curHour < 7)) curHour = 8.5;
+        if (fp3dCtrl && nextMode !== 'plan') {
+          if (nextMode === 'interior') fp3dCtrl.setMode('interior', { cameraId: curCamId });
+          else if (nextMode === 'walk') fp3dCtrl.setMode('walk', { waypointId: curWpId });
+          else fp3dCtrl.setMode(nextMode);
+        }
+        syncAll();
+        if (fp3dCtrl && nextMode !== 'plan') requestAnimationFrame(function () { fp3dCtrl.resize(); });
+      }
+      btnDoorOpen.addEventListener('click', function () {
+        glassDoorFlag = false; btnDoorOpen.classList.add('on'); btnDoorGlass.classList.remove('on');
+        if (fp3dCtrl) fp3dCtrl.setGlassDoor(false);
+        if (curMode === 'plan') renderPlanSvg();
+      });
+      btnDoorGlass.addEventListener('click', function () {
+        glassDoorFlag = true; btnDoorGlass.classList.add('on'); btnDoorOpen.classList.remove('on');
+        if (fp3dCtrl) fp3dCtrl.setGlassDoor(true);
+        if (curMode === 'plan') renderPlanSvg();
+      });
+
       model3dBlock = h('div', { class: 'fp3d' },
-        h('div', { class: 'fp3d-bar' },
-          h('div', { class: 'fp3d-seg' }, btnOpen, btnGlass),
-          h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' },
-            btnSun,
-            btnPins,
-            h('button', { class: 'btn', type: 'button', text: '放大 +', onclick: function () { if (fp3dCtrl) fp3dCtrl.zoomBy(0.86); } }),
-            h('button', { class: 'btn', type: 'button', text: '缩小 −', onclick: function () { if (fp3dCtrl) fp3dCtrl.zoomBy(1.16); } }),
-            h('button', { class: 'btn', type: 'button', text: '重置视角', onclick: function () { if (fp3dCtrl) fp3dCtrl.reset(); } }),
-            btnFs)),
-        viewsRow,
-        camsRow,
-        sunBar,
-        h('div', { class: 'fp3d-stage' }, stageGrid, cmpCard),
+        h('div', { class: 'fp3d-top' },
+          h('div', { class: 'fp3d-top-l' },
+            h('div', null, h('div', { class: 'fp3d-title', text: modelTitle }), h('div', { class: 'fp3d-sub', text: '四室两卫 · 63㎡ 大横厅' })),
+            h('div', { class: 'fp3d-pill sm' }, btnDoorOpen, btnDoorGlass)),
+          modePill),
+        stageBox,
+        botBar,
         sunCard,
-        infoBox,
-        footEl);
+        infoBox);
+
       function setFullscreen(nextFs) {
         isFs = nextFs;
         model3dBlock.classList.toggle('is-fs', isFs);
-        footEl.classList.toggle('hidden', isFs);
-        btnFs.textContent = isFs ? '退出全屏 (Esc)' : '全屏观看';
-        btnFs.classList.toggle('btn-ink', isFs);
         document.body.style.overflow = isFs ? 'hidden' : '';
         if (isFs && typeof model3dBlock.requestFullscreen === 'function') {
           model3dBlock.requestFullscreen().catch(function () {});
         } else if (!isFs && document.fullscreenElement) {
           document.exitFullscreen().catch(function () {});
         }
+        syncBottomBar();
         if (fp3dCtrl) requestAnimationFrame(function () { fp3dCtrl.resize(); });
       }
-      btnFs.addEventListener('click', function () { setFullscreen(!isFs); });
-      window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isFs) setFullscreen(false); });
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          if (isFs) setFullscreen(false);
+          else if (curMode === 'walk') setMode('3d');
+        }
+      });
       focusCameraFn = function (camId) {
         jumpTo('sec-model-3d');
-        curCmpMode = '3d';
-        if (fp3dCtrl) fp3dCtrl.setInteriorCamera(camId);
+        curCamId = camId;
+        splitRenderFlag = true;
+        setMode('interior');
       };
       mountModel3d = function () {
         fp3dCtrl = window.__mountFloorPlan3D(canvas3d, {
@@ -1587,13 +1651,19 @@ function clientApp() {
           rooms: mRooms,
           cameras: mCameras,
           sunlightSim: sunSim,
-          initialSunlight: { enabled: sunOn, termId: sunTermId, hour: sunHour, showSurroundings: sunSurr },
+          initialMode: curMode,
+          initialTimeOfDay: curHour,
+          initialSunlight: { enabled: false, termId: sunTermId, hour: curHour, showSurroundings: sunSurrFlag },
           initialGlassDoor: false,
-          initialShowPins: true,
-          onSelectRoom: renderInfo,
-          onViewChange: markView,
-          onSelectCamera: markCam,
+          initialShowPins: false,
+          initialShowLabels: false,
+          initialShowFurniture: true,
+          onSelectRoom: function (rid) { curRoomId = rid; syncRoomInfo(); },
+          onZoomChange: function (pct) { zoomPct = pct; syncBottomBar(); },
+          onSelectCamera: function (cid) { if (cid) { curCamId = cid; curMode = 'interior'; syncAll(); } },
+          onWalkExit: function () { setMode('3d'); },
         });
+        syncAll();
       };
     }
 
@@ -1876,8 +1946,34 @@ function clientApp() {
 }
 /* eslint-enable */
 
+let cachedFpBundle = null;
+function getFloorplanClientBundle() {
+  if (cachedFpBundle !== null) return cachedFpBundle;
+  const res = esbuild.buildSync({
+    stdin: {
+      contents: `
+        import { mountFloorPlan3D } from './shared/floorplan3d-engine.mjs';
+        import { createBlueprintSvgElement, WALK_WAYPOINTS } from './shared/floorplan-geometry.mjs';
+        window.__mountFloorPlan3D = mountFloorPlan3D;
+        window.__createBlueprintSvg = createBlueprintSvgElement;
+        window.__WALK_WAYPOINTS = WALK_WAYPOINTS;
+      `,
+      resolveDir: REPO_ROOT,
+      loader: 'js',
+    },
+    bundle: true,
+    minify: true,
+    format: 'iife',
+    target: ['es2020'],
+    write: false,
+  });
+  cachedFpBundle = res.outputFiles[0].text.replace(/<\/script>/gi, '<\\/script>');
+  return cachedFpBundle;
+}
+
 export function renderIndexHtml() {
-  const script = `\nwindow.__createSunlightSim = ${createSunlightSim.toString()};\nwindow.__mountFloorPlan3D = ${mountFloorPlan3D.toString()};\nwindow.__computeTimelineSchedule = ${computeTimelineSchedule.toString()};\n(${clientApp.toString()})();\n`;
+  const fpBundle = getFloorplanClientBundle();
+  const script = `\nwindow.__createSunlightSim = ${createSunlightSim.toString()};\n${fpBundle}\nwindow.__computeTimelineSchedule = ${computeTimelineSchedule.toString()};\n(${clientApp.toString()})();\n`;
   const hash = crypto.createHash('sha256').update(script, 'utf8').digest('base64');
   const csp = [
     "default-src 'none'",

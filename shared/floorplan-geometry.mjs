@@ -1,0 +1,828 @@
+/**
+ * 同源套内空间实测几何数据 + Walk 第一人称碰撞滑墙 + 全天日夜光照曲线 + 2D 建筑蓝图 SVG 构造器。
+ *
+ * 坐标系（上北下南、左西右东，绝不翻转，单位：米）：
+ *   X: 西 (0) -> 东 (11.56m)
+ *   Z: 北 (0) -> 南 (13.22m)
+ */
+
+export const PLAN_BOUNDS = {
+  minX: 0,
+  maxX: 11.56,
+  minZ: 0,
+  maxZ: 13.22,
+  widthM: 11.56,
+  depthM: 13.22,
+};
+
+/** 室内可行走地板区块（12 块拼出完整真实套内轮廓） */
+export const FLOOR_ZONES = [
+  { id: 'bedroom-a', x0: 1.13, z0: 0.0, x1: 4.13, z1: 3.44, material: 'gymRubber' },
+  { id: 'kitchen', x0: 4.13, z0: 0.72, x1: 6.68, z1: 3.44, material: 'tileBath' },
+  { id: 'bath-wet', roomId: 'bath', x0: 6.68, z0: 0.72, x1: 8.43, z1: 2.52, material: 'tileBath' },
+  { id: 'bath-dry', roomId: 'bath', x0: 6.68, z0: 2.52, x1: 8.43, z1: 3.44, material: 'tileLight' },
+  { id: 'bedroom-b', x0: 8.43, z0: 1.72, x1: 11.56, z1: 5.13, material: 'walnutPlank' },
+  { id: 'entry', x0: 1.13, z0: 5.55, x1: 2.85, z1: 7.04, material: 'tileLight' },
+  { id: 'living', x0: 2.85, z0: 3.44, x1: 6.68, z1: 11.57, material: 'tileLight' },
+  { id: 'hall-ne', roomId: 'living', x0: 6.68, z0: 3.44, x1: 8.43, z1: 5.13, material: 'tileLight' },
+  { id: 'bedroom-d', x0: 0.0, z0: 7.58, x1: 2.95, z1: 11.57, material: 'tileLight' },
+  { id: 'balcony', roomId: 'living', x0: 0.0, z0: 11.57, x1: 6.68, z1: 13.22, material: 'tileLight' },
+  { id: 'master-bath', roomId: 'master', x0: 6.68, z0: 5.13, x1: 10.43, z1: 6.98, material: 'tileBath' },
+  { id: 'master', x0: 6.68, z0: 6.98, x1: 10.43, z1: 12.1, material: 'walnutPlank' },
+];
+
+/** Walk 漫游模式「直达房间 ▾」9 大瞬移锚点（yaw 为水平视角：0=+Z 南, Math.PI=-Z 北, Math.PI/2=+X 东, -Math.PI/2=-X 西） */
+export const WALK_WAYPOINTS = [
+  { id: 'living', label: '63㎡ 大横厅', x: 5.55, z: 11.40, yaw: -2.42, pitch: -0.04 },
+  { id: 'dining', label: '餐厨水吧岛台', x: 6.08, z: 7.20, yaw: -2.68, pitch: -0.05 },
+  { id: 'entry', label: '玄关入户', x: 2.05, z: 6.30, yaw: 1.38, pitch: -0.04 },
+  { id: 'balcony', label: '南阳台与猫房', x: 3.95, z: 12.18, yaw: 1.48, pitch: -0.05 },
+  { id: 'master-sleep', label: '主卧睡眠区', x: 9.48, z: 11.08, yaw: -2.55, pitch: -0.06 },
+  { id: 'master-dress', label: '主卧北侧更衣梳妆', x: 7.65, z: 8.22, yaw: 1.15, pitch: -0.05 },
+  { id: 'study', label: '北次卧书房客卧', x: 9.45, z: 4.18, yaw: 2.48, pitch: -0.06 },
+  { id: 'gym', label: '卧室 A 力量健身房', x: 3.55, z: 2.75, yaw: -2.42, pitch: -0.05 },
+  { id: 'bath-dry', label: '公卫干区', x: 7.68, z: 4.22, yaw: -3.02, pitch: -0.05 },
+];
+
+/**
+ * 实心墙体碰撞盒（保留所有门洞净宽，确保漫游模式既不穿墙又能顺畅步入每个房间）。
+ * 注：主卧入口门（x=6.68, z=7.12..7.88）、卧室 A 门（x=3.14..3.96, z=3.38）、
+ * 卧室 B 门（x=8.43, z=3.60..4.44）、主卫门（x=7.36..8.16, z=6.98）、
+ * 中厨三联动口（x=4.21..5.96, z=3.42）、公卫玻璃门（x=7.56..8.36, z=2.50）均留空通行。
+ */
+export const COLLISION_WALLS = [
+  // 外墙
+  { id: 'ext-n-a', x0: 1.13, z0: 0.0, x1: 4.13, z1: 0.18 },
+  { id: 'ext-w-a', x0: 1.13, z0: 0.0, x1: 1.31, z1: 3.44 },
+  { id: 'ext-n-kb', x0: 4.13, z0: 0.72, x1: 8.43, z1: 0.90 },
+  { id: 'ext-e-b1', x0: 8.27, z0: 0.72, x1: 8.45, z1: 1.88 },
+  { id: 'ext-n-b', x0: 8.43, z0: 1.72, x1: 11.56, z1: 1.90 },
+  { id: 'ext-e-b2', x0: 11.38, z0: 1.72, x1: 11.56, z1: 5.13 },
+  { id: 'ext-s-b-over', x0: 10.43, z0: 4.95, x1: 11.56, z1: 5.15 },
+  { id: 'ext-e-master', x0: 10.25, z0: 5.13, x1: 10.43, z1: 12.10 },
+  { id: 'ext-s-master', x0: 6.68, z0: 11.92, x1: 10.43, z1: 12.10 },
+  { id: 'ext-s-a', x0: 1.13, z0: 3.28, x1: 2.96, z1: 3.46 },
+  { id: 'ext-w-dining', x0: 2.80, z0: 3.44, x1: 2.98, z1: 5.61 },
+  { id: 'ext-n-entry', x0: 1.13, z0: 5.45, x1: 2.96, z1: 5.62 },
+  { id: 'ext-w-entry', x0: 1.13, z0: 5.55, x1: 1.31, z1: 7.08 },
+  { id: 'ext-s-entry', x0: 1.13, z0: 6.94, x1: 2.85, z1: 7.12 },
+  { id: 'ext-w-d-corner', x0: 0.0, z0: 7.46, x1: 1.31, z1: 7.64 },
+  { id: 'ext-w-d', x0: 0.0, z0: 7.58, x1: 0.18, z1: 13.22 },
+  { id: 'ext-s-bal', x0: 0.0, z0: 13.04, x1: 6.68, z1: 13.22 },
+  { id: 'ext-e-bal', x0: 6.54, z0: 11.57, x1: 6.72, z1: 13.22 },
+
+  // 内隔墙（门洞处断开）
+  { id: 'int-a-s-left', x0: 2.95, z0: 3.32, x1: 3.14, z1: 3.46 },
+  { id: 'int-a-s-right', x0: 3.96, z0: 3.32, x1: 4.19, z1: 3.46 },
+  { id: 'int-a-k', x0: 4.06, z0: 0.16, x1: 4.20, z1: 3.44 },
+  { id: 'int-k-bath', x0: 6.60, z0: 0.84, x1: 6.75, z1: 3.44 },
+  { id: 'int-k-s-east', x0: 5.96, z0: 3.34, x1: 6.70, z1: 3.48 },
+  { id: 'int-bath-b-n', x0: 8.36, z0: 1.72, x1: 8.50, z1: 3.60 },
+  { id: 'int-bath-b-s', x0: 8.36, z0: 4.44, x1: 8.50, z1: 5.13 },
+  { id: 'int-bath-split', x0: 6.74, z0: 2.46, x1: 7.56, z1: 2.56 },
+  { id: 'int-mbath-n', x0: 6.68, z0: 5.06, x1: 10.43, z1: 5.20 },
+  { id: 'int-mbath-s-w', x0: 6.74, z0: 6.91, x1: 7.36, z1: 7.05 },
+  { id: 'int-mbath-s-e', x0: 8.16, z0: 6.91, x1: 10.27, z1: 7.05 },
+  { id: 'int-master-w-n', x0: 6.60, z0: 5.13, x1: 6.75, z1: 7.12 },
+  { id: 'int-master-w-s', x0: 6.60, z0: 7.88, x1: 6.75, z1: 11.96 },
+];
+
+export function isPointInsideFloorZones(x, z, margin = 0.08) {
+  for (let i = 0; i < FLOOR_ZONES.length; i++) {
+    const f = FLOOR_ZONES[i];
+    if (x >= f.x0 - margin && x <= f.x1 + margin && z >= f.z0 - margin && z <= f.z1 + margin) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function collidesWithAnyWall(x, z, radius, walls) {
+  for (let i = 0; i < walls.length; i++) {
+    const w = walls[i];
+    const cx = Math.max(w.x0, Math.min(w.x1, x));
+    const cz = Math.max(w.z0, Math.min(w.z1, z));
+    const dx = x - cx;
+    const dz = z - cz;
+    if (dx * dx + dz * dz < radius * radius) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * 第一人称 Walk 碰撞检测与沿墙顺滑滑行（纯函数，可独立单测）。
+ */
+export function resolveWalkMovement(pos, dx, dz, opts = {}) {
+  const radius = opts.radius !== undefined ? opts.radius : 0.22;
+  const glassDoorClosed = !!opts.glassDoorClosed;
+  const walls = glassDoorClosed
+    ? COLLISION_WALLS.concat([{ id: 'opt-glass-door', x0: 2.90, z0: 7.60, x1: 3.02, z1: 11.54 }])
+    : COLLISION_WALLS;
+
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.12));
+  const sx = dx / steps;
+  const sz = dz / steps;
+
+  let x = pos.x;
+  let z = pos.z;
+  let hitX = false;
+  let hitZ = false;
+
+  for (let s = 0; s < steps; s++) {
+    const tryX = x + sx;
+    if (isPointInsideFloorZones(tryX, z, 0.02) && !collidesWithAnyWall(tryX, z, radius, walls)) {
+      x = tryX;
+    } else if (Math.abs(sx) > 1e-6) {
+      hitX = true;
+    }
+
+    const tryZ = z + sz;
+    if (isPointInsideFloorZones(x, tryZ, 0.02) && !collidesWithAnyWall(x, tryZ, radius, walls)) {
+      z = tryZ;
+    } else if (Math.abs(sz) > 1e-6) {
+      hitZ = true;
+    }
+  }
+
+  return { x, z, hitX, hitZ, collided: hitX || hitZ };
+}
+
+/**
+ * 全天候日夜光照与天空参数计算（06:00 – 21:00，驱动 3D / 室内 / 漫游 / 日照 统一光影）。
+ */
+export function computeLightingProfile(hour, mode = '3d', sunAltDeg = null) {
+  const h = Math.max(6, Math.min(21, Number.isFinite(hour) ? hour : 10.5));
+  const isInteriorLike = mode === 'interior' || mode === 'walk';
+
+  // Estimate solar altitude if caller did not supply astronomical sunAltDeg
+  const alt = sunAltDeg !== null
+    ? sunAltDeg
+    : Math.max(-18, Math.sin(((h - 6.2) / 12.6) * Math.PI) * 58);
+
+  // Indoor 3500K warm lamp factor: gentle fill in daytime interior, strong rich warm glow 17:00..21:00
+  let lampFactor = 0;
+  if (h >= 19.2) {
+    lampFactor = 1.0;
+  } else if (h >= 16.8) {
+    const t = (h - 16.8) / (19.2 - 16.8);
+    lampFactor = t * t * (3 - 2 * t); // smoothstep 0 -> 1
+  } else if (h <= 7.2) {
+    const t = Math.max(0, (7.2 - h) / 1.2);
+    lampFactor = t * 0.65;
+  } else {
+    lampFactor = isInteriorLike ? 0.28 : 0.08;
+  }
+
+  // Phase classification
+  let phase = 'day';
+  if (h < 7.5) phase = 'dawn';
+  else if (h >= 19.6) phase = 'night';
+  else if (h >= 17.2) phase = 'dusk';
+
+  // Sky dome colors (zenith, horizon, ground) + studio backdrop
+  let skyZenith = '#92BCE6';
+  let skyHorizon = '#F2ECE3';
+  let skyGlow = '#FFF5E2';
+  let sunColor = '#FFF6E8';
+  let sunIntensity = 2.15;
+  let hemiSky = '#F5F7FA';
+  let hemiGround = '#C8BEB0';
+  let hemiIntensity = 0.92;
+  let exposure = 1.08;
+
+  if (phase === 'dawn') {
+    const t = Math.max(0, Math.min(1, (h - 6.0) / 1.5));
+    skyZenith = t < 0.5 ? '#5E7299' : '#7393BC';
+    skyHorizon = '#F2CBB0';
+    skyGlow = '#FFD5A8';
+    sunColor = '#FFCC99';
+    sunIntensity = 0.85 + t * 0.95;
+    hemiSky = '#F0DFD4';
+    hemiGround = '#9B8B7C';
+    hemiIntensity = 0.62 + t * 0.2;
+    exposure = 1.02 + t * 0.04;
+  } else if (phase === 'dusk') {
+    const t = Math.max(0, Math.min(1, (h - 17.2) / 2.4)); // 0 at 17:12 -> 1 at 19:36
+    // Smooth golden hour -> twilight dusk (19:00 = t ~0.75: indigo zenith + warm amber/lavender horizon)
+    skyZenith = t < 0.45 ? '#566A94' : '#263252';
+    skyHorizon = t < 0.45 ? '#E8A87C' : '#967682';
+    skyGlow = t < 0.55 ? '#F6B882' : '#D4987A';
+    sunColor = '#FFAB6B';
+    sunIntensity = Math.max(0.18, 1.55 * (1 - t * 0.88));
+    hemiSky = t < 0.5 ? '#B8B8D0' : '#4E5B80';
+    hemiGround = '#6E5A49';
+    hemiIntensity = 0.68 - t * 0.34;
+    exposure = isInteriorLike ? 1.04 - t * 0.04 : 1.02 - t * 0.10;
+  } else if (phase === 'night') {
+    skyZenith = '#111829';
+    skyHorizon = '#25314B';
+    skyGlow = '#313F5E';
+    sunColor = '#7088B8';
+    sunIntensity = 0.12;
+    hemiSky = '#334263';
+    hemiGround = '#4C3D30';
+    hemiIntensity = 0.28;
+    exposure = isInteriorLike ? 0.98 : 0.90;
+  } else {
+    // Crisp bright daytime (07:30 - 17:12)
+    const noonProx = Math.max(0, 1 - Math.abs(h - 12.5) / 5.0);
+    sunIntensity = 1.75 + noonProx * 0.55;
+    hemiIntensity = isInteriorLike ? 0.88 + noonProx * 0.14 : 0.92 + noonProx * 0.16;
+    exposure = isInteriorLike ? 1.06 : 1.08;
+  }
+
+  // Override if real astronomical sun is below horizon in sunlight mode
+  if (mode === 'sunlight' && alt <= 0) {
+    sunIntensity = 0.08;
+    lampFactor = Math.max(lampFactor, 0.85);
+  }
+
+  return {
+    hour: h,
+    phase,
+    altitudeDeg: alt,
+    lampFactor,
+    emissiveBoost: 0.35 + lampFactor * 2.15,
+    pointLightIntensity: lampFactor * (isInteriorLike ? 1.55 : 0.95),
+    skyZenith,
+    skyHorizon,
+    skyGlow,
+    sunColor,
+    sunIntensity,
+    hemiSky,
+    hemiGround,
+    hemiIntensity,
+    exposure,
+    useStudioBackdrop: mode === '3d' && phase === 'day',
+  };
+}
+
+/**
+ * 2D 建筑施工风蓝图 SVG DOM 构造器（零 innerHTML，React 与加密静态站 100% 复用）。
+ * 严格遵循套内实测几何（上北下南左西右东，绝不翻转）。
+ */
+export const BLUEPRINT_SPEC = {
+  viewBoxW: 1080,
+  viewBoxH: 880,
+  scale: 52, // 1m = 52 SVG units
+  originX: 220,
+  originY: 96,
+};
+
+export function createBlueprintSvgElement(doc, opts = {}) {
+  const showFurniture = opts.showFurniture !== false;
+  const showDimensions = opts.showDimensions !== false;
+  const glassDoor = !!opts.glassDoor;
+  const NS = 'http://www.w3.org/2000/svg';
+
+  const S = BLUEPRINT_SPEC.scale;
+  const OX = BLUEPRINT_SPEC.originX;
+  const OY = BLUEPRINT_SPEC.originY;
+  const px = (x) => +(OX + x * S).toFixed(2);
+  const pz = (z) => +(OY + z * S).toFixed(2);
+  const len = (m) => +(m * S).toFixed(2);
+
+  function el(tag, attrs, parent) {
+    const node = doc.createElementNS(NS, tag);
+    if (attrs) {
+      const keys = Object.keys(attrs);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        if (attrs[k] !== undefined && attrs[k] !== null) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  function textNode(parent, x, y, content, attrs = {}) {
+    const t = el(
+      'text',
+      {
+        x,
+        y,
+        'font-family': '"PingFang SC","Hiragino Sans GB","Noto Sans SC",-apple-system,system-ui,sans-serif',
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+        ...attrs,
+      },
+      parent,
+    );
+    t.textContent = content;
+    return t;
+  }
+
+  const svg = el('svg', {
+    viewBox: `0 0 ${BLUEPRINT_SPEC.viewBoxW} ${BLUEPRINT_SPEC.viewBoxH}`,
+    xmlns: NS,
+    width: '100%',
+    height: '100%',
+    'data-blueprint-svg': 'true',
+    style: 'display:block;width:100%;height:100%;background:#FFFFFF;',
+  });
+
+  // Subtle architectural paper background
+  el('rect', { x: 0, y: 0, width: BLUEPRINT_SPEC.viewBoxW, height: BLUEPRINT_SPEC.viewBoxH, fill: '#FFFFFF' }, svg);
+
+  // Layer groups
+  const gFloor = el('g', { id: 'bp-floors' }, svg);
+  const gFurn = el('g', { id: 'bp-furniture', opacity: showFurniture ? '1' : '0' }, svg);
+  const gWalls = el('g', { id: 'bp-walls' }, svg);
+  const gOpenings = el('g', { id: 'bp-openings' }, svg);
+  const gLabels = el('g', { id: 'bp-labels' }, svg);
+  const gDims = el('g', { id: 'bp-dimensions' }, svg);
+  const gChrome = el('g', { id: 'bp-chrome' }, svg);
+
+  // 1) Subtle room floor fills + delicate flooring hatch
+  for (let i = 0; i < FLOOR_ZONES.length; i++) {
+    const f = FLOOR_ZONES[i];
+    const fill =
+      f.material === 'gymRubber'
+        ? '#F6F6F5'
+        : f.material === 'walnutPlank'
+          ? '#FDFBF8'
+          : f.material === 'tileBath'
+            ? '#F8F9FA'
+            : '#FFFFFF';
+    el(
+      'rect',
+      {
+        x: px(f.x0),
+        y: pz(f.z0),
+        width: len(f.x1 - f.x0),
+        height: len(f.z1 - f.z0),
+        fill,
+      },
+      gFloor,
+    );
+    // Subtle wood plank lines for Balcony/Master/Bedroom B
+    if (f.id === 'balcony') {
+      for (let gx = f.x0 + 0.45; gx < f.x1 - 0.1; gx += 0.45) {
+        el(
+          'line',
+          {
+            x1: px(gx),
+            y1: pz(f.z0),
+            x2: px(gx),
+            y2: pz(f.z1),
+            stroke: '#ECEAE6',
+            'stroke-width': 0.7,
+          },
+          gFloor,
+        );
+      }
+    }
+  }
+
+  // 2) Architectural fine-line furniture symbols (matching 100% of our 10 finalized rooms)
+  if (showFurniture) {
+    const fStroke = '#6E6B66';
+    const fThin = '#9B968F';
+    const fFill = '#FFFFFF';
+    const fSoft = '#F9F8F6';
+
+    const fRect = (x0, z0, x1, z1, opts = {}) =>
+      el(
+        'rect',
+        {
+          x: px(x0),
+          y: pz(z0),
+          width: len(x1 - x0),
+          height: len(z1 - z0),
+          fill: opts.fill || fFill,
+          stroke: opts.stroke || fStroke,
+          'stroke-width': opts.sw || 0.9,
+          rx: opts.rx || 0,
+          'stroke-dasharray': opts.dash || undefined,
+          transform: opts.transform || undefined,
+        },
+        gFurn,
+      );
+
+    const fCircle = (cx, cz, r, opts = {}) =>
+      el(
+        'circle',
+        {
+          cx: px(cx),
+          cy: pz(cz),
+          r: len(r),
+          fill: opts.fill || fFill,
+          stroke: opts.stroke || fStroke,
+          'stroke-width': opts.sw || 0.85,
+        },
+        gFurn,
+      );
+
+    const fLine = (x0, z0, x1, z1, opts = {}) =>
+      el(
+        'line',
+        {
+          x1: px(x0),
+          y1: pz(z0),
+          x2: px(x1),
+          y2: pz(z1),
+          stroke: opts.stroke || fThin,
+          'stroke-width': opts.sw || 0.75,
+          'stroke-dasharray': opts.dash || undefined,
+        },
+        gFurn,
+      );
+
+    // Plant architectural star symbol
+    const drawPlant = (cx, cz, r = 0.24) => {
+      const g = el('g', { stroke: fStroke, 'stroke-width': 0.75, fill: '#FFFFFF' }, gFurn);
+      const pts = 7;
+      for (let k = 0; k < pts; k++) {
+        const a = (k / pts) * Math.PI * 2;
+        const a1 = a - 0.24;
+        const a2 = a + 0.24;
+        const x1 = px(cx + Math.cos(a) * r);
+        const y1 = pz(cz + Math.sin(a) * r);
+        const cx1 = px(cx + Math.cos(a1) * r * 0.55);
+        const cy1 = pz(cz + Math.sin(a1) * r * 0.55);
+        const cx2 = px(cx + Math.cos(a2) * r * 0.55);
+        const cy2 = pz(cz + Math.sin(a2) * r * 0.55);
+        el('path', { d: `M ${px(cx)} ${pz(cz)} Q ${cx1} ${cy1} ${x1} ${y1} Q ${cx2} ${cy2} ${px(cx)} ${pz(cz)}` }, g);
+      }
+      el('circle', { cx: px(cx), cy: pz(cz), r: 2.2, fill: '#FFFFFF', stroke: fStroke, 'stroke-width': 0.7 }, g);
+    };
+
+    // Wardrobe architectural hanger hatch
+    const drawWardrobe = (x0, z0, x1, z1, horizontal = true) => {
+      fRect(x0, z0, x1, z1, { fill: fSoft });
+      if (horizontal) {
+        const midZ = (z0 + z1) * 0.5;
+        fLine(x0 + 0.08, midZ, x1 - 0.08, midZ, { stroke: fThin, sw: 0.7 });
+        for (let hx = x0 + 0.16; hx < x1 - 0.1; hx += 0.18) {
+          fLine(hx, z0 + 0.1, hx + 0.04, z1 - 0.1, { stroke: '#BDB8B0', sw: 0.65 });
+        }
+      } else {
+        const midX = (x0 + x1) * 0.5;
+        fLine(midX, z0 + 0.08, midX, z1 - 0.08, { stroke: fThin, sw: 0.7 });
+        for (let hz = z0 + 0.16; hz < z1 - 0.1; hz += 0.18) {
+          fLine(x0 + 0.1, hz, x1 - 0.1, hz + 0.04, { stroke: '#BDB8B0', sw: 0.65 });
+        }
+      }
+    };
+
+    // --- 63㎡ 大横厅 + 卧室 D 沙发背电竞区 ---
+    // Living rug
+    fRect(3.25, 8.0, 5.85, 11.05, { fill: 'none', stroke: '#D5D1CA', sw: 0.8 });
+    // Modular sofa (facing east)
+    fRect(3.04, 8.18, 4.06, 10.82, { rx: 3 });
+    fRect(3.04, 8.18, 3.30, 10.82, { fill: fSoft, rx: 2 }); // backrest
+    fLine(3.30, 9.06, 4.06, 9.06);
+    fLine(3.30, 9.94, 4.06, 9.94);
+    fRect(3.04, 8.18, 4.02, 8.40, { fill: fSoft, rx: 2 }); // north arm
+    fRect(3.04, 10.60, 4.02, 10.82, { fill: fSoft, rx: 2 }); // south arm
+    // Dual rounded coffee tables
+    fCircle(5.05, 9.42, 0.44);
+    fCircle(4.82, 9.98, 0.25);
+    // East TV console + TV line
+    fRect(6.14, 8.15, 6.55, 11.05, { fill: fSoft });
+    fLine(6.48, 8.70, 6.48, 10.55, { stroke: '#1F1E1C', sw: 2.2 });
+    // Behind-sofa 2.5m esports desk + dual monitors + 2 chairs
+    fRect(2.16, 8.24, 3.00, 10.76, { fill: fSoft });
+    fLine(2.78, 8.58, 2.78, 9.22, { stroke: '#3E3B37', sw: 1.5 });
+    fLine(2.78, 9.72, 2.78, 10.36, { stroke: '#3E3B37', sw: 1.5 });
+    fRect(1.52, 8.66, 1.98, 9.16, { rx: 4 });
+    fRect(1.52, 9.78, 1.98, 10.28, { rx: 4 });
+    // West 3.68m full-height storage cabinet
+    drawWardrobe(0.18, 7.68, 0.70, 11.36, false);
+    // Living & balcony accent plants
+    drawPlant(5.98, 7.72, 0.24);
+    drawPlant(1.22, 11.22, 0.22);
+
+    // --- 封后南阳台三段式 ---
+    // West utility (washer/dryer + sink)
+    fRect(0.18, 11.60, 0.84, 12.28, { fill: fSoft });
+    fCircle(0.51, 11.94, 0.22, { stroke: fThin });
+    fRect(0.18, 12.28, 0.84, 12.92, { fill: fSoft });
+    fRect(0.28, 12.38, 0.74, 12.82, { rx: 2 });
+    // Treadmill angled 15 deg toward TV
+    const tmCx = px(2.70);
+    const tmCz = pz(12.36);
+    fRect(1.90, 12.02, 3.50, 12.70, {
+      rx: 3,
+      fill: fSoft,
+      transform: `rotate(-15 ${tmCx} ${tmCz})`,
+    });
+    fRect(3.16, 12.06, 3.46, 12.66, {
+      rx: 2,
+      transform: `rotate(-15 ${tmCx} ${tmCz})`,
+    });
+    // East glass cat room (1.20m x 1.65m)
+    fRect(5.36, 11.55, 6.56, 13.06, { fill: '#FCFBF9', stroke: '#3E3B37', sw: 1.1 });
+    fRect(5.92, 11.66, 6.44, 12.14, { rx: 2 });
+    fCircle(6.24, 12.38, 0.14);
+    fRect(6.10, 12.56, 6.46, 12.92);
+
+    // --- 餐厨方案 A（西墙 2.11m 咖啡水吧 + 居中 2.30m 餐岛一体） ---
+    fRect(2.97, 3.48, 3.50, 5.52, { fill: fSoft }); // coffee bar
+    fRect(3.08, 3.72, 3.42, 4.10, { rx: 1.5 }); // espresso machine
+    fRect(3.10, 4.74, 3.42, 5.08, { rx: 2 }); // mini cup sink
+    // Island (0.85x0.85) + Dining table (1.45x0.85)
+    fRect(4.68, 4.52, 5.53, 5.37, { fill: fSoft });
+    fRect(4.68, 5.37, 5.53, 6.82, { rx: 3 });
+    for (const czChair of [5.56, 6.22]) {
+      fRect(4.24, czChair, 4.64, czChair + 0.42, { rx: 3 });
+      fRect(5.57, czChair, 5.97, czChair + 0.42, { rx: 3 });
+    }
+
+    // --- 中厨 6.8㎡（高低台面 + 大单槽 + 双灶 + 冰箱） ---
+    fRect(4.21, 0.90, 6.58, 1.52, { fill: fSoft }); // high wash/prep
+    fRect(4.96, 0.98, 5.70, 1.44, { rx: 2 }); // big sink
+    fCircle(5.33, 1.06, 0.05, { stroke: fStroke });
+    fRect(4.21, 1.52, 4.84, 3.18, { fill: fSoft }); // low wok zone
+    fRect(4.30, 2.00, 4.74, 2.74, { rx: 2 }); // dual hob
+    fCircle(4.52, 2.21, 0.10);
+    fCircle(4.52, 2.55, 0.10);
+    fRect(5.96, 2.32, 6.58, 3.22, { fill: fSoft }); // fridge
+    fLine(5.96, 2.32, 6.58, 3.22, { stroke: '#CFCAC2', sw: 0.7 });
+
+    // --- 独立玄关 ---
+    drawWardrobe(1.48, 5.62, 2.74, 6.04, true);
+    fRect(1.56, 6.62, 2.52, 6.94, { rx: 2 });
+
+    // --- 公卫 B 4.7㎡（干湿二分离） ---
+    fRect(6.76, 2.60, 7.36, 3.36, { fill: fSoft }); // exterior vanity
+    fRect(6.86, 2.74, 7.26, 3.22, { rx: 2 });
+    fRect(6.78, 1.72, 7.26, 2.16, { rx: 4 }); // toilet
+    fRect(7.46, 0.90, 8.34, 1.88, { fill: fSoft }); // shower
+    fLine(7.46, 0.90, 8.34, 1.88, { stroke: '#CFCAC2', sw: 0.65 });
+    fLine(8.34, 0.90, 7.46, 1.88, { stroke: '#CFCAC2', sw: 0.65 });
+    fCircle(7.90, 1.39, 0.07);
+
+    // --- 卧室 A 力量健身房 ---
+    fRect(1.42, 0.42, 2.52, 1.46, { fill: 'none', stroke: '#3E3B37', sw: 1.1 }); // squat rack
+    fLine(1.26, 1.41, 2.68, 1.41, { stroke: '#3E3B37', sw: 1.4 }); // barbell
+    fRect(2.75, 1.25, 3.65, 1.68, { rx: 2, fill: fSoft }); // weight bench
+    fRect(1.34, 2.02, 1.78, 3.12, { fill: fSoft }); // dumbbell rack
+    fCircle(3.80, 2.94, 0.16, { fill: fSoft }); // rolling smart screen
+
+    // --- 卧室 B 主方案 B2（L 型双升降桌 + 窄高书架 + 通顶换季柜 + 1.5m 折叠沙发床） ---
+    fRect(9.15, 1.91, 10.75, 2.62, { fill: fSoft }); // north standing desk
+    fRect(8.51, 1.91, 9.15, 3.32, { fill: fSoft }); // west standing desk
+    fCircle(10.17, 2.86, 0.21); // chair 1
+    fCircle(9.30, 2.96, 0.20); // chair 2
+    fRect(10.77, 1.90, 11.38, 2.25, { fill: fSoft }); // NE bookshelf
+    drawWardrobe(8.51, 4.49, 9.69, 5.06, true); // south seasonal wardrobe
+    // SE 1.5m folding sofa bed
+    fRect(10.45, 2.92, 11.34, 4.46, { rx: 3 });
+    fRect(11.12, 2.98, 11.34, 4.40, { fill: fSoft, rx: 2 });
+    fLine(10.45, 3.69, 11.12, 3.69);
+    fCircle(11.06, 4.74, 0.12); // floor lamp
+
+    // --- 主卫 7.0㎡（双台盆 + 独立马桶 + 淋浴） ---
+    fRect(6.84, 5.20, 8.62, 5.74, { fill: fSoft });
+    fRect(7.00, 5.30, 7.58, 5.66, { rx: 2 });
+    fRect(7.88, 5.30, 8.46, 5.66, { rx: 2 });
+    fRect(8.76, 6.46, 9.22, 6.88, { rx: 4 }); // toilet
+    fRect(9.42, 5.20, 10.26, 6.88, { fill: fSoft }); // shower
+    fLine(9.42, 5.20, 10.26, 6.88, { stroke: '#CFCAC2', sw: 0.65 });
+    fLine(10.26, 5.20, 9.42, 6.88, { stroke: '#CFCAC2', sw: 0.65 });
+
+    // --- 主卧套房方案 B（北段更衣梳妆 + 柔性隔断 + 南段零衣柜睡眠区） ---
+    drawWardrobe(8.22, 7.05, 10.25, 7.62, true); // NE daily wardrobe
+    fRect(9.79, 7.72, 10.26, 8.76, { fill: fSoft }); // east vanity
+    fCircle(9.47, 8.23, 0.19); // vanity stool
+    // Flexible partition dashed line at z = 8.89
+    fLine(6.74, 8.89, 10.27, 8.89, { stroke: '#6E533E', sw: 1.0, dash: '5,4' });
+    // Minimalist bed (1.8m x 2.0m, no bulky headboard)
+    fRect(6.86, 9.42, 8.80, 11.22, { rx: 3 });
+    fRect(6.96, 9.56, 7.36, 10.24, { rx: 3, fill: fSoft }); // pillow 1
+    fRect(6.96, 10.40, 7.36, 11.08, { rx: 3, fill: fSoft }); // pillow 2
+    fLine(8.16, 9.42, 8.16, 11.22, { stroke: fThin, sw: 0.85 }); // duvet fold
+    fRect(6.86, 9.00, 7.26, 9.38, { fill: fSoft }); // nightstand N
+    fRect(6.86, 11.26, 7.26, 11.66, { fill: fSoft }); // nightstand S
+    // L-shaped bay window seat
+    fRect(9.90, 10.25, 10.30, 11.98, { fill: '#F5F2EC', stroke: '#C8C2B8' });
+    fRect(7.50, 11.55, 10.30, 11.98, { fill: '#F5F2EC', stroke: '#C8C2B8' });
+  }
+
+  // Optional hidden sliding door symbol between Bedroom D and Living Room
+  if (glassDoor) {
+    el(
+      'line',
+      {
+        x1: px(2.96),
+        y1: pz(7.60),
+        x2: px(2.96),
+        y2: pz(11.54),
+        stroke: '#1F1E1C',
+        'stroke-width': 2.0,
+        'stroke-dasharray': '7,4',
+      },
+      gOpenings,
+    );
+  }
+
+  // 3) Crisp solid black architectural walls
+  function wallRect(x0, z0, x1, z1) {
+    el(
+      'rect',
+      {
+        x: px(x0),
+        y: pz(z0),
+        width: Math.max(2, len(x1 - x0)),
+        height: Math.max(2, len(z1 - z0)),
+        fill: '#1A1918',
+      },
+      gWalls,
+    );
+  }
+
+  for (let i = 0; i < COLLISION_WALLS.length; i++) {
+    const w = COLLISION_WALLS[i];
+    wallRect(w.x0, w.z0, w.x1, w.z1);
+  }
+
+  // 4) Architectural double-line windows (white cutout + crisp double glass lines)
+  function drawWindowH(x0, x1, zCenter, thick = 0.18) {
+    el('rect', { x: px(x0), y: pz(zCenter - thick * 0.5), width: len(x1 - x0), height: len(thick), fill: '#FFFFFF', stroke: '#1A1918', 'stroke-width': 0.9 }, gOpenings);
+    el('line', { x1: px(x0), y1: pz(zCenter - 0.03), x2: px(x1), y2: pz(zCenter - 0.03), stroke: '#1A1918', 'stroke-width': 0.7 }, gOpenings);
+    el('line', { x1: px(x0), y1: pz(zCenter + 0.03), x2: px(x1), y2: pz(zCenter + 0.03), stroke: '#1A1918', 'stroke-width': 0.7 }, gOpenings);
+  }
+  function drawWindowV(xCenter, z0, z1, thick = 0.18) {
+    el('rect', { x: px(xCenter - thick * 0.5), y: pz(z0), width: len(thick), height: len(z1 - z0), fill: '#FFFFFF', stroke: '#1A1918', 'stroke-width': 0.9 }, gOpenings);
+    el('line', { x1: px(xCenter - 0.03), y1: pz(z0), x2: px(xCenter - 0.03), y2: pz(z1), stroke: '#1A1918', 'stroke-width': 0.7 }, gOpenings);
+    el('line', { x1: px(xCenter + 0.03), y1: pz(z0), x2: px(xCenter + 0.03), y2: pz(z1), stroke: '#1A1918', 'stroke-width': 0.7 }, gOpenings);
+  }
+
+  drawWindowH(1.90, 3.38, 0.09); // Bedroom A north window
+  drawWindowH(4.62, 6.16, 0.81); // Kitchen north window
+  drawWindowH(7.08, 7.98, 0.81); // Public bath north window
+  drawWindowH(9.20, 10.76, 1.81); // Bedroom B north window
+  drawWindowV(11.47, 2.52, 4.18); // Bedroom B east window
+  drawWindowV(10.34, 5.62, 6.56); // Master bath east window
+  drawWindowV(10.34, 10.25, 12.02); // Master bay east window
+  drawWindowH(7.50, 10.38, 12.01); // Master bay south window
+  drawWindowH(0.18, 6.62, 13.13); // 6.68m South Balcony panoramic window
+
+  // Kitchen 3-track slim sliding door symbol (x: 4.21..5.96, z: 3.42)
+  el('line', { x1: px(4.21), y1: pz(3.38), x2: px(5.96), y2: pz(3.38), stroke: '#1A1918', 'stroke-width': 1.1, 'stroke-dasharray': '4,2' }, gOpenings);
+  el('line', { x1: px(4.98), y1: pz(3.43), x2: px(5.96), y2: pz(3.43), stroke: '#1A1918', 'stroke-width': 1.5 }, gOpenings);
+
+  // Public bath frosted glass partition + door
+  el('line', { x1: px(7.56), y1: pz(2.51), x2: px(8.36), y2: pz(2.51), stroke: '#4A4743', 'stroke-width': 1.1, 'stroke-dasharray': '3,2' }, gOpenings);
+
+  // 90° architectural door swing symbols
+  function drawDoorSwing(hx, hz, leafX, leafZ, endX, endZ, sweepFlag) {
+    const r = len(Math.hypot(leafX - hx, leafZ - hz));
+    el('line', { x1: px(hx), y1: pz(hz), x2: px(leafX), y2: pz(leafZ), stroke: '#1A1918', 'stroke-width': 1.25 }, gOpenings);
+    el(
+      'path',
+      {
+        d: `M ${px(leafX)} ${pz(leafZ)} A ${r} ${r} 0 0 ${sweepFlag} ${px(endX)} ${pz(endZ)}`,
+        fill: 'none',
+        stroke: '#8B857D',
+        'stroke-width': 0.85,
+        'stroke-dasharray': '3,2.5',
+      },
+      gOpenings,
+    );
+  }
+
+  // Entry main door (west wall x=1.22, z=5.76..6.82, swings in east)
+  el('rect', { x: px(1.12), y: pz(5.76), width: len(0.20), height: len(1.06), fill: '#FFFFFF' }, gOpenings);
+  drawDoorSwing(1.28, 5.78, 2.26, 5.78, 1.28, 6.76, 1);
+  // Entry arrow from outside
+  el('path', { d: `M ${px(0.55)} ${pz(6.29)} L ${px(1.02)} ${pz(6.29)} M ${px(0.86)} ${pz(6.14)} L ${px(1.02)} ${pz(6.29)} L ${px(0.86)} ${pz(6.44)}`, fill: 'none', stroke: '#1A1918', 'stroke-width': 1.3 }, gOpenings);
+
+  // Bedroom A door (x=3.14..3.96, z=3.38, swings north into room)
+  drawDoorSwing(3.15, 3.36, 3.15, 2.56, 3.95, 3.36, 1);
+  // Bedroom B door (x=8.44, z=3.60..4.44, swings east into room)
+  drawDoorSwing(8.46, 4.42, 9.26, 4.42, 8.46, 3.62, 0);
+  // Master suite entry door (x=6.68, z=7.12..7.88, swings east into master)
+  drawDoorSwing(6.72, 7.14, 7.46, 7.14, 6.72, 7.88, 1);
+  // Master bath door (x=7.36..8.16, z=6.98, swings north into master bath)
+  drawDoorSwing(7.38, 6.94, 7.38, 6.18, 8.14, 6.94, 1);
+
+  // 5) Crisp architectural room labels
+  const roomLabels = [
+    { name: '卧室 A · 力量健身房', sub: '3.00 × 3.44m · 10.4㎡', x: 2.63, z: 1.88 },
+    { name: '中厨', sub: '2.55 × 2.65m · 6.8㎡', x: 5.45, z: 2.15 },
+    { name: '公卫', sub: '4.7㎡ 二分离', x: 7.55, z: 2.02 },
+    { name: '卧室 B · 书房客卧', sub: '3.13 × 3.41m · 10.7㎡', x: 10.02, z: 3.52 },
+    { name: '玄关', sub: '1.49m', x: 2.24, z: 6.26 },
+    { name: '餐厅 · 水吧餐岛', sub: '方案 A', x: 4.95, z: 4.10 },
+    { name: '客厅大横厅', sub: '39.2㎡（贯通 63.0㎡）', x: 4.95, z: 8.46 },
+    { name: '卧室 D · 电竞区', sub: '12.2㎡', x: 1.56, z: 8.12 },
+    { name: '封后南阳台', sub: '6.68 × 1.65m · 11.6㎡', x: 4.38, z: 12.24 },
+    { name: '主卫', sub: '7.0㎡ 双台盆', x: 8.55, z: 6.08 },
+    { name: '主卧更衣梳妆', sub: '北段 1.92m', x: 8.55, z: 8.15 },
+    { name: '主卧睡眠区', sub: '3.75 × 5.12m · 19.2㎡', x: 8.65, z: 10.35 },
+  ];
+  for (let i = 0; i < roomLabels.length; i++) {
+    const rl = roomLabels[i];
+    textNode(gLabels, px(rl.x), pz(rl.z), rl.name, {
+      'font-size': 11.5,
+      'font-weight': 600,
+      fill: '#1F1E1C',
+    });
+    textNode(gLabels, px(rl.x), pz(rl.z) + 14, rl.sub, {
+      'font-size': 9.2,
+      'font-weight': 400,
+      fill: '#706A62',
+    });
+  }
+
+  // 6) Architectural exterior dimension lines (controlled by showDimensions)
+  if (showDimensions) {
+    const dimColor = '#8B857D';
+    const dimText = '#3E3B37';
+
+    function drawDimH(x0, x1, ySvg, label, extStartZ = null) {
+      const sx0 = px(x0);
+      const sx1 = px(x1);
+      el('line', { x1: sx0, y1: ySvg, x2: sx1, y2: ySvg, stroke: dimColor, 'stroke-width': 0.85 }, gDims);
+      // Architectural 45-deg tick marks
+      el('line', { x1: sx0 - 3.5, y1: ySvg + 3.5, x2: sx0 + 3.5, y2: ySvg - 3.5, stroke: dimColor, 'stroke-width': 1.0 }, gDims);
+      el('line', { x1: sx1 - 3.5, y1: ySvg + 3.5, x2: sx1 + 3.5, y2: ySvg - 3.5, stroke: dimColor, 'stroke-width': 1.0 }, gDims);
+      if (extStartZ !== null) {
+        el('line', { x1: sx0, y1: pz(extStartZ), x2: sx0, y2: ySvg - 6, stroke: '#D4CFC7', 'stroke-width': 0.65 }, gDims);
+        el('line', { x1: sx1, y1: pz(extStartZ), x2: sx1, y2: ySvg - 6, stroke: '#D4CFC7', 'stroke-width': 0.65 }, gDims);
+      }
+      const mid = (sx0 + sx1) * 0.5;
+      const boxW = label.length * 6.5 + 10;
+      el('rect', { x: mid - boxW * 0.5, y: ySvg - 7, width: boxW, height: 14, fill: '#FFFFFF' }, gDims);
+      textNode(gDims, mid, ySvg, label, { 'font-size': 10.5, 'font-weight': 500, fill: dimText });
+    }
+
+    function drawDimV(z0, z1, xSvg, label, extStartX = null) {
+      const sz0 = pz(z0);
+      const sz1 = pz(z1);
+      el('line', { x1: xSvg, y1: sz0, x2: xSvg, y2: sz1, stroke: dimColor, 'stroke-width': 0.85 }, gDims);
+      el('line', { x1: xSvg - 3.5, y1: sz0 + 3.5, x2: xSvg + 3.5, y2: sz0 - 3.5, stroke: dimColor, 'stroke-width': 1.0 }, gDims);
+      el('line', { x1: xSvg - 3.5, y1: sz1 + 3.5, x2: xSvg + 3.5, y2: sz1 - 3.5, stroke: dimColor, 'stroke-width': 1.0 }, gDims);
+      if (extStartX !== null) {
+        el('line', { x1: px(extStartX), y1: sz0, x2: xSvg + (xSvg > px(extStartX) ? 6 : -6), y2: sz0, stroke: '#D4CFC7', 'stroke-width': 0.65 }, gDims);
+        el('line', { x1: px(extStartX), y1: sz1, x2: xSvg + (xSvg > px(extStartX) ? 6 : -6), y2: sz1, stroke: '#D4CFC7', 'stroke-width': 0.65 }, gDims);
+      }
+      const mid = (sz0 + sz1) * 0.5;
+      const g = el('g', { transform: `rotate(-90 ${xSvg} ${mid})` }, gDims);
+      const boxW = label.length * 6.5 + 10;
+      el('rect', { x: xSvg - boxW * 0.5, y: mid - 7, width: boxW, height: 14, fill: '#FFFFFF' }, g);
+      textNode(g, xSvg, mid, label, { 'font-size': 10.5, 'font-weight': 500, fill: dimText });
+    }
+
+    // North top overall + room widths
+    drawDimH(0.0, 11.56, OY - 48, '11.56 m');
+    drawDimH(1.13, 11.56, OY - 24, '10.43 m');
+    drawDimH(1.13, 4.13, OY - 10, '3.00 m');
+    drawDimH(4.13, 6.68, OY - 10, '2.55 m');
+    drawDimH(6.68, 8.43, OY - 10, '1.75 m');
+    drawDimH(8.43, 11.56, OY - 10, '3.13 m');
+
+    // South bottom span dimensions (6.68m South Balcony + 3.75m Master = 10.43m)
+    const botY1 = pz(13.22) + 26;
+    const botY2 = pz(13.22) + 50;
+    drawDimH(0.0, 6.68, botY1, '6.68 m');
+    drawDimH(6.68, 10.43, botY1, '3.75 m');
+    drawDimH(0.0, 10.43, botY2, '10.43 m（南向总面宽）');
+
+    // East right vertical dimensions
+    const rightX1 = px(11.56) + 28;
+    const rightX2 = px(11.56) + 56;
+    drawDimV(1.72, 5.13, rightX1, '3.41 m', 11.56);
+    drawDimV(5.13, 6.98, rightX1, '1.85 m', 10.43);
+    drawDimV(6.98, 12.10, rightX1, '5.12 m', 10.43);
+    drawDimV(1.72, 12.10, rightX2, '10.38 m');
+
+    // West left vertical dimensions
+    const leftX1 = px(0) - 28;
+    const leftX2 = px(0) - 56;
+    drawDimV(0.0, 3.44, leftX1, '3.44 m', 1.13);
+    drawDimV(3.44, 5.55, leftX1, '2.11 m', 2.80);
+    drawDimV(5.55, 7.04, leftX1, '1.49 m', 1.13);
+    drawDimV(7.58, 11.57, leftX1, '3.99 m', 0.0);
+    drawDimV(11.57, 13.22, leftX1, '1.65 m', 0.0);
+    drawDimV(0.0, 13.22, leftX2, '13.22 m');
+  }
+
+  // 7) Bottom-left metric scale bar (0 - 1 - 2 - 3 m) & bottom-right architectural North Arrow
+  const sbX = 76;
+  const sbY = BLUEPRINT_SPEC.viewBoxH - 42;
+  el('rect', { x: sbX, y: sbY, width: S, height: 5, fill: '#1F1E1C' }, gChrome);
+  el('rect', { x: sbX + S, y: sbY, width: S, height: 5, fill: '#FFFFFF', stroke: '#1F1E1C', 'stroke-width': 0.9 }, gChrome);
+  el('rect', { x: sbX + S * 2, y: sbY, width: S, height: 5, fill: '#1F1E1C' }, gChrome);
+  for (let m = 0; m <= 3; m++) {
+    const lx = sbX + m * S;
+    el('line', { x1: lx, y1: sbY, x2: lx, y2: sbY + 9, stroke: '#1F1E1C', 'stroke-width': 0.9 }, gChrome);
+    textNode(gChrome, lx, sbY + 18, m === 3 ? '3 m' : String(m), { 'font-size': 10, fill: '#57534E' });
+  }
+
+  // Bottom-right North arrow (Garden House crisp circle + split compass needle)
+  const naX = BLUEPRINT_SPEC.viewBoxW - 86;
+  const naY = BLUEPRINT_SPEC.viewBoxH - 48;
+  el('circle', { cx: naX, cy: naY, r: 19, fill: '#FFFFFF', stroke: '#1F1E1C', 'stroke-width': 1.1 }, gChrome);
+  el('polygon', { points: `${naX},${naY - 14} ${naX + 7},${naY + 11} ${naX},${naY + 5}`, fill: '#1F1E1C' }, gChrome);
+  el('polygon', { points: `${naX},${naY - 14} ${naX - 7},${naY + 11} ${naX},${naY + 5}`, fill: '#FFFFFF', stroke: '#1F1E1C', 'stroke-width': 1.0 }, gChrome);
+  textNode(gChrome, naX, naY - 29, 'N', { 'font-size': 11.5, 'font-weight': 700, fill: '#1F1E1C' });
+
+  return svg;
+}

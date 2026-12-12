@@ -1,3 +1,7 @@
+import type { SolarTermId, SunlightSimEngine } from './sunlight-sim.mjs';
+
+export type FloorPlan3DMode = '3d' | 'interior' | 'walk' | 'sunlight';
+
 export interface FloorPlan3DViewPreset {
   id: string;
   label: string;
@@ -38,8 +42,6 @@ export interface InteriorCameraView {
   note: string;
 }
 
-import type { SolarTermId, SunlightSimEngine } from './sunlight-sim.mjs';
-
 export interface FloorPlan3DSunlightState {
   enabled?: boolean;
   termId?: SolarTermId;
@@ -48,14 +50,21 @@ export interface FloorPlan3DSunlightState {
 }
 
 export interface FloorPlan3DController {
+  setMode: (mode: FloorPlan3DMode, opts?: { cameraId?: string; waypointId?: string; instant?: boolean }) => void;
   setView: (viewId: string, instant?: boolean) => void;
   setInteriorCamera: (camId: string, instant?: boolean) => void;
   exitInteriorCamera: (instant?: boolean) => void;
   setShowPins: (show: boolean) => void;
+  setShowLabels: (show: boolean) => void;
+  setShowFurniture: (show: boolean) => void;
+  setTimeOfDay: (hour: number) => void;
+  setWalkInput: (vx: number, vz: number) => void;
+  teleportWalk: (waypointId: string) => void;
   setCleanExportMode: (clean: boolean) => void;
   setGlassDoor: (closed: boolean, instant?: boolean) => void;
   setSunlight: (patch: FloorPlan3DSunlightState) => void;
   zoomBy: (factor: number) => void;
+  getZoomPercent: () => number;
   reset: () => void;
   selectRoom: (roomId: string | null) => void;
   resize: () => void;
@@ -67,13 +76,19 @@ export interface FloorPlan3DOptions {
   rooms: readonly FloorPlan3DRoomInfo[];
   cameras?: readonly InteriorCameraView[];
   sunlightSim?: SunlightSimEngine;
+  initialMode?: FloorPlan3DMode;
+  initialTimeOfDay?: number;
   initialSunlight?: FloorPlan3DSunlightState;
   initialGlassDoor?: boolean;
   initialShowPins?: boolean;
+  initialShowLabels?: boolean;
+  initialShowFurniture?: boolean;
   cleanExport?: boolean;
   onSelectRoom?: (roomId: string | null) => void;
   onViewChange?: (viewId: string | null) => void;
   onSelectCamera?: (camId: string | null) => void;
+  onZoomChange?: (percent: number) => void;
+  onWalkExit?: () => void;
 }
 
 export const FLOORPLAN_3D_VIEWS: readonly FloorPlan3DViewPreset[];
