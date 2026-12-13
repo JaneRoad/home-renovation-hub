@@ -1,4 +1,4 @@
-import type { WalkWaypoint } from './floorplan-geometry.mjs';
+import type { CollisionWall, WalkWaypoint } from './floorplan-geometry.mjs';
 
 type Position = { x: number; z: number };
 type Pose = Record<'slide' | 'fridge' | 'drawer' | 'cabinet', number>;
@@ -10,6 +10,7 @@ interface HitNode {
 }
 
 export const KITCHEN_STOPS: readonly WalkWaypoint[];
+export const KITCHEN_FIXTURES: readonly Pick<CollisionWall, 'x0' | 'z0' | 'x1' | 'z1'>[];
 export const ACTIONS: Readonly<Record<Action, string>>;
 export const DRAWER_TRAVEL: number;
 export const HINGES: Readonly<Record<'fridge' | 'cabinet', Position & { width: number; angle: number }>>;

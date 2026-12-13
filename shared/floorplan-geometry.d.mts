@@ -70,11 +70,35 @@ export interface BlueprintOptions {
   sofaBedOpen?: boolean;
 }
 
+export interface DoorwaySpec {
+  readonly id: string;
+  readonly label: string;
+  readonly axis: 'x' | 'z';
+  readonly x0: number;
+  readonly z0: number;
+  readonly x1: number;
+  readonly z1: number;
+  readonly netWidthM: number;
+  readonly approach: {
+    readonly x0: number;
+    readonly z0: number;
+    readonly x1: number;
+    readonly z1: number;
+  };
+}
+
+export interface FurnitureObstacle extends CollisionWall {
+  readonly foldedOnly?: boolean;
+}
+
 export const PLAN_BOUNDS: PlanBounds;
 export const FLOOR_ZONES: readonly FloorZone[];
 export const WALK_WAYPOINTS: readonly WalkWaypoint[];
+export const DOORWAYS: readonly DoorwaySpec[];
+export const COFFEE_BAR_BOX: CollisionWall;
 export const COLLISION_WALLS: readonly CollisionWall[];
 export const SOFA_BED_OPEN_BOX: CollisionWall;
+export const FURNITURE_OBSTACLES: readonly FurnitureObstacle[];
 export const BLUEPRINT_SPEC: {
   readonly viewBoxW: number;
   readonly viewBoxH: number;
@@ -84,6 +108,12 @@ export const BLUEPRINT_SPEC: {
 };
 
 export function isPointInsideFloorZones(x: number, z: number, margin?: number): boolean;
+export function collidesWithFurniture(
+  x: number,
+  z: number,
+  radius?: number,
+  opts?: { sofaBedOpen?: boolean },
+): string | null;
 export function resolveWalkMovement(
   pos: { x: number; z: number },
   dx: number,

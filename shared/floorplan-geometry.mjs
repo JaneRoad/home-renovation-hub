@@ -34,21 +34,113 @@ export const FLOOR_ZONES = [
 /** Walk 漫游模式「直达房间 ▾」9 大瞬移锚点（yaw 为水平视角：0=+Z 南, Math.PI=-Z 北, Math.PI/2=+X 东, -Math.PI/2=-X 西） */
 export const WALK_WAYPOINTS = [
   { id: 'living', label: '63㎡ 大横厅', x: 4.92, z: 11.75, yaw: -2.46, pitch: -0.02 },
-  { id: 'dining', label: '餐厨水吧岛台', x: 6.18, z: 7.95, yaw: -2.68, pitch: -0.03 },
+  { id: 'dining', label: '餐厨水吧岛台', x: 6.05, z: 7.72, yaw: -2.68, pitch: -0.03 },
   { id: 'entry', label: '玄关入户', x: 2.05, z: 6.30, yaw: 1.38, pitch: -0.02 },
-  { id: 'balcony', label: '南阳台与猫房', x: 3.72, z: 12.18, yaw: 1.52, pitch: -0.02 },
-  { id: 'master-sleep', label: '主卧睡眠区', x: 9.72, z: 11.30, yaw: -2.62, pitch: -0.03 },
+  { id: 'balcony', label: '南阳台与猫房', x: 4.20, z: 12.22, yaw: 1.52, pitch: -0.02 },
+  { id: 'master-sleep', label: '主卧睡眠区', x: 9.42, z: 11.15, yaw: -2.62, pitch: -0.03 },
   { id: 'master-dress', label: '主卧北侧更衣梳妆', x: 7.55, z: 8.22, yaw: 1.18, pitch: -0.03 },
   { id: 'study', label: '北次卧书房客卧', x: 8.92, z: 4.02, yaw: 2.34, pitch: -0.04 },
-  { id: 'gym', label: '卧室 A 力量健身房', x: 3.72, z: 2.95, yaw: -2.42, pitch: -0.03 },
+  { id: 'gym', label: '卧室 A 力量健身房', x: 3.48, z: 2.82, yaw: -2.42, pitch: -0.03 },
   { id: 'bath-dry', label: '公卫干区', x: 7.68, z: 4.22, yaw: -3.02, pitch: -0.03 },
 ];
 
 /**
+ * 同源室内门洞尺寸与净宽台账（2D 蓝图、3D 建模、Walk 碰撞与自动化可达性体检共用）。
+ */
+export const DOORWAYS = [
+  {
+    id: 'door-bedroom-a',
+    label: '卧室 A 力量健身房门洞',
+    axis: 'x',
+    x0: 3.10,
+    z0: 3.32,
+    x1: 4.00,
+    z1: 3.46,
+    netWidthM: 0.86,
+    approach: { x0: 3.10, z0: 3.46, x1: 4.00, z1: 4.26 },
+  },
+  {
+    id: 'door-kitchen',
+    label: '中厨极窄黑框三联动门洞',
+    axis: 'x',
+    x0: 4.20,
+    z0: 3.34,
+    x1: 5.30,
+    z1: 3.48,
+    netWidthM: 1.10,
+    approach: { x0: 4.20, z0: 3.48, x1: 5.30, z1: 4.30 },
+  },
+  {
+    id: 'door-bath-wet',
+    label: '公卫干湿分离玻璃门洞',
+    axis: 'x',
+    x0: 7.55,
+    z0: 2.46,
+    x1: 8.36,
+    z1: 2.56,
+    netWidthM: 0.81,
+    approach: { x0: 7.55, z0: 2.56, x1: 8.36, z1: 3.36 },
+  },
+  {
+    id: 'door-bedroom-b',
+    label: '北次卧 B 书房客卧门洞',
+    axis: 'z',
+    x0: 8.36,
+    z0: 3.56,
+    x1: 8.50,
+    z1: 4.46,
+    netWidthM: 0.86,
+    approach: { x0: 7.56, z0: 3.56, x1: 8.36, z1: 4.46 },
+  },
+  {
+    id: 'door-master-entry',
+    label: '主卧套房西北入口门洞',
+    axis: 'z',
+    x0: 6.60,
+    z0: 7.10,
+    x1: 6.75,
+    z1: 7.98,
+    netWidthM: 0.86,
+    approach: { x0: 5.80, z0: 7.10, x1: 6.60, z1: 7.98 },
+  },
+  {
+    id: 'door-master-bath',
+    label: '主卫入口门洞',
+    axis: 'x',
+    x0: 7.26,
+    z0: 6.91,
+    x1: 8.16,
+    z1: 7.05,
+    netWidthM: 0.86,
+    approach: { x0: 7.26, z0: 7.05, x1: 8.16, z1: 7.85 },
+  },
+  {
+    id: 'door-master-flex',
+    label: '主卧更衣区至睡眠区柔性隔断通行口',
+    axis: 'x',
+    x0: 8.31,
+    z0: 8.84,
+    x1: 9.77,
+    z1: 8.94,
+    netWidthM: 1.46,
+    approach: { x0: 8.31, z0: 8.94, x1: 9.77, z1: 9.42 },
+  },
+];
+
+/** 餐厅西墙咖啡水吧餐边柜实测落位（北端退让至 z=4.26，在卧室 A 门洞正前方留足 0.80m×0.90m 净空落脚区，深 0.48m） */
+export const COFFEE_BAR_BOX = {
+  id: 'furn-coffee-bar',
+  x0: 2.97,
+  z0: 4.26,
+  x1: 3.45,
+  z1: 5.60,
+};
+
+/**
  * 实心墙体碰撞盒（保留所有门洞净宽，确保漫游模式既不穿墙又能顺畅步入每个房间）。
- * 注：主卧入口门（x=6.68, z=7.12..7.88）、卧室 A 门（x=3.14..3.96, z=3.38）、
- * 卧室 B 门（x=8.43, z=3.60..4.44）、主卫门（x=7.36..8.16, z=6.98）、
- * 中厨三联动口（x=4.21..5.96, z=3.42）、公卫玻璃门（x=7.56..8.36, z=2.50）均留空通行。
+ * 注：主卧入口门（x=6.68, z=7.10..7.98）、卧室 A 门（x=3.10..4.00, z=3.38）、
+ * 卧室 B 门（x=8.43, z=3.56..4.46）、主卫门（x=7.26..8.16, z=6.98）、
+ * 中厨三联动口（x=4.20..5.96, z=3.42）、公卫玻璃门（x=7.55..8.36, z=2.50）均留空通行。
  */
 export const COLLISION_WALLS = [
   // 外墙
@@ -72,19 +164,19 @@ export const COLLISION_WALLS = [
   { id: 'ext-e-bal', x0: 6.54, z0: 11.57, x1: 6.72, z1: 13.22 },
 
   // 内隔墙（门洞处断开）
-  { id: 'int-a-s-left', x0: 2.95, z0: 3.32, x1: 3.14, z1: 3.46 },
-  { id: 'int-a-s-right', x0: 3.96, z0: 3.32, x1: 4.19, z1: 3.46 },
+  { id: 'int-a-s-left', x0: 2.95, z0: 3.32, x1: 3.10, z1: 3.46 },
+  { id: 'int-a-s-right', x0: 4.00, z0: 3.32, x1: 4.19, z1: 3.46 },
   { id: 'int-a-k', x0: 4.06, z0: 0.16, x1: 4.20, z1: 3.44 },
   { id: 'int-k-bath', x0: 6.60, z0: 0.84, x1: 6.75, z1: 3.44 },
   { id: 'int-k-s-east', x0: 5.96, z0: 3.34, x1: 6.70, z1: 3.48 },
-  { id: 'int-bath-b-n', x0: 8.36, z0: 1.72, x1: 8.50, z1: 3.60 },
-  { id: 'int-bath-b-s', x0: 8.36, z0: 4.44, x1: 8.50, z1: 5.13 },
-  { id: 'int-bath-split', x0: 6.74, z0: 2.46, x1: 7.56, z1: 2.56 },
+  { id: 'int-bath-b-n', x0: 8.36, z0: 1.72, x1: 8.50, z1: 3.56 },
+  { id: 'int-bath-b-s', x0: 8.36, z0: 4.46, x1: 8.50, z1: 5.13 },
+  { id: 'int-bath-split', x0: 6.74, z0: 2.46, x1: 7.55, z1: 2.56 },
   { id: 'int-mbath-n', x0: 6.68, z0: 5.06, x1: 10.43, z1: 5.20 },
-  { id: 'int-mbath-s-w', x0: 6.74, z0: 6.91, x1: 7.36, z1: 7.05 },
+  { id: 'int-mbath-s-w', x0: 6.74, z0: 6.91, x1: 7.26, z1: 7.05 },
   { id: 'int-mbath-s-e', x0: 8.16, z0: 6.91, x1: 10.27, z1: 7.05 },
-  { id: 'int-master-w-n', x0: 6.60, z0: 5.13, x1: 6.75, z1: 7.12 },
-  { id: 'int-master-w-s', x0: 6.60, z0: 7.88, x1: 6.75, z1: 11.96 },
+  { id: 'int-master-w-n', x0: 6.60, z0: 5.13, x1: 6.75, z1: 7.10 },
+  { id: 'int-master-w-s', x0: 6.60, z0: 7.98, x1: 6.75, z1: 11.96 },
 ];
 
 export function isPointInsideFloorZones(x, z, margin = 0.08) {
@@ -119,6 +211,74 @@ export const SOFA_BED_OPEN_BOX = {
   x1: 11.35,
   z1: 4.44,
 };
+
+/**
+ * 全屋非厨房实体家具碰撞盒（与 2D 蓝图和 3D 引擎 100% 同源，开启家具展示时防穿模、无空气墙）。
+ * 注：厨房及餐岛/咖啡水吧碰撞由 kitchen-simulation.mjs（引用同源 COFFEE_BAR_BOX）联合处理。
+ */
+export const FURNITURE_OBSTACLES = [
+  // 客厅大横厅 + 卧室 D 电竞区
+  { id: 'furn-tv-console', x0: 6.14, z0: 8.15, x1: 6.55, z1: 11.05 },
+  { id: 'furn-sofa', x0: 3.02, z0: 8.18, x1: 4.04, z1: 10.82 },
+  { id: 'furn-coffee-table', x0: 4.64, z0: 9.00, x1: 5.48, z1: 9.84 },
+  { id: 'furn-side-table', x0: 4.56, z0: 9.72, x1: 5.04, z1: 10.20 },
+  { id: 'furn-esports-desk', x0: 2.20, z0: 8.24, x1: 3.00, z1: 10.76 },
+  { id: 'furn-esports-chair-1', x0: 1.56, z0: 8.71, x1: 1.96, z1: 9.11 },
+  { id: 'furn-esports-chair-2', x0: 1.56, z0: 9.83, x1: 1.96, z1: 10.23 },
+  { id: 'furn-west-storage', x0: 0.20, z0: 7.68, x1: 0.68, z1: 11.36 },
+  // 南阳台三段
+  { id: 'furn-balcony-utility', x0: 0.20, z0: 11.60, x1: 0.84, z1: 12.92 },
+  { id: 'furn-treadmill', x0: 1.84, z0: 11.82, x1: 3.60, z1: 12.82 },
+  { id: 'furn-cat-room', x0: 5.36, z0: 11.55, x1: 6.54, z1: 13.00 },
+  // 独立玄关
+  { id: 'furn-entry-shoe', x0: 1.48, z0: 5.62, x1: 2.74, z1: 5.98 },
+  { id: 'furn-entry-bench', x0: 1.56, z0: 6.68, x1: 2.52, z1: 6.94 },
+  // 卧室 A 力量健身房
+  { id: 'furn-gym-rack', x0: 1.42, z0: 0.42, x1: 2.52, z1: 1.46 },
+  { id: 'furn-gym-bench', x0: 2.75, z0: 1.25, x1: 3.65, z1: 1.68 },
+  { id: 'furn-gym-dumbbells', x0: 1.34, z0: 2.02, x1: 1.78, z1: 3.12 },
+  { id: 'furn-gym-screen', x0: 3.69, z0: 2.00, x1: 3.99, z1: 2.30 },
+  // 卧室 B 书房客卧
+  { id: 'furn-study-desk-n', x0: 9.15, z0: 1.92, x1: 10.75, z1: 2.58 },
+  { id: 'furn-study-desk-w', x0: 8.51, z0: 1.92, x1: 9.15, z1: 3.32 },
+  { id: 'furn-study-bookshelf', x0: 10.77, z0: 1.92, x1: 11.35, z1: 2.25 },
+  { id: 'furn-study-wardrobe', x0: 8.51, z0: 4.50, x1: 9.69, z1: 5.06 },
+  { id: 'furn-study-sofabed-folded', x0: 10.45, z0: 2.93, x1: 11.35, z1: 4.47, foldedOnly: true },
+  // 公卫干湿分离
+  { id: 'furn-bath-vanity', x0: 6.76, z0: 2.60, x1: 7.36, z1: 3.36 },
+  { id: 'furn-bath-toilet', x0: 6.78, z0: 1.72, x1: 7.28, z1: 2.16 },
+  { id: 'furn-bath-shower-glass', x0: 7.44, z0: 0.90, x1: 7.49, z1: 1.88 },
+  // 主卫双台盆
+  { id: 'furn-mbath-vanity', x0: 6.84, z0: 5.20, x1: 8.62, z1: 5.74 },
+  { id: 'furn-mbath-toilet', x0: 8.76, z0: 6.46, x1: 9.22, z1: 6.88 },
+  { id: 'furn-mbath-shower-glass', x0: 9.38, z0: 5.20, x1: 9.43, z1: 6.32 },
+  // 主卧方案 B（更衣区 + 柔性隔断玻璃段 + 睡眠区）
+  { id: 'furn-master-wardrobe', x0: 8.20, z0: 7.05, x1: 10.22, z1: 7.62 },
+  { id: 'furn-master-vanity', x0: 9.77, z0: 7.72, x1: 10.22, z1: 8.76 },
+  { id: 'furn-master-flex-partition', x0: 6.74, z0: 8.84, x1: 8.31, z1: 8.94 },
+  { id: 'furn-master-bed', x0: 6.86, z0: 9.42, x1: 8.80, z1: 11.22 },
+  { id: 'furn-master-nightstand-n', x0: 6.86, z0: 9.00, x1: 7.24, z1: 9.38 },
+  { id: 'furn-master-nightstand-s', x0: 6.86, z0: 11.26, x1: 7.24, z1: 11.66 },
+  { id: 'furn-master-bay-e', x0: 9.90, z0: 10.20, x1: 10.43, z1: 12.10 },
+  { id: 'furn-master-bay-s', x0: 7.46, z0: 11.55, x1: 10.43, z1: 12.10 },
+];
+
+/** 检测玩家圆盘是否与任意非厨房实体家具碰撞（返回命中的家具 id 或 null） */
+export function collidesWithFurniture(x, z, radius = 0.22, opts = {}) {
+  const sofaBedOpen = !!opts.sofaBedOpen;
+  for (let i = 0; i < FURNITURE_OBSTACLES.length; i++) {
+    const b = FURNITURE_OBSTACLES[i];
+    if (b.foldedOnly && sofaBedOpen) continue;
+    const cx = Math.max(b.x0, Math.min(b.x1, x));
+    const cz = Math.max(b.z0, Math.min(b.z1, z));
+    const dx = x - cx;
+    const dz = z - cz;
+    if (dx * dx + dz * dz < radius * radius) {
+      return b.id;
+    }
+  }
+  return null;
+}
 
 /**
  * 第一人称 Walk 碰撞检测与沿墙顺滑滑行（纯函数，可独立单测）。
@@ -528,8 +688,8 @@ export function createBlueprintSvgElement(doc, opts = {}) {
     // West 3.68m full-height storage cabinet
     drawWardrobe(0.18, 7.68, 0.70, 11.36, false);
     // Living & balcony accent plants
-    drawPlant(5.98, 7.72, 0.24);
-    drawPlant(1.22, 11.22, 0.22);
+    drawPlant(5.78, 8.06, 0.22);
+    drawPlant(0.96, 11.08, 0.22);
 
     // --- 封后南阳台三段式 ---
     // West utility (washer/dryer + sink)
@@ -555,10 +715,10 @@ export function createBlueprintSvgElement(doc, opts = {}) {
     fCircle(6.24, 12.38, 0.14);
     fRect(6.10, 12.56, 6.46, 12.92);
 
-    // --- 餐厨方案 A（西墙 2.11m 咖啡水吧 + 居中 2.30m 餐岛一体） ---
-    fRect(2.97, 3.48, 3.50, 5.52, { fill: fSoft }); // coffee bar
-    fRect(3.08, 3.72, 3.42, 4.10, { rx: 1.5 }); // espresso machine
-    fRect(3.10, 4.74, 3.42, 5.08, { rx: 2 }); // mini cup sink
+    // --- 餐厨方案 A（西墙咖啡水吧退让避开卧室 A 门洞 + 居中 2.30m 餐岛一体） ---
+    fRect(COFFEE_BAR_BOX.x0, COFFEE_BAR_BOX.z0, COFFEE_BAR_BOX.x1, COFFEE_BAR_BOX.z1, { fill: fSoft }); // coffee bar
+    fRect(3.06, 4.34, 3.38, 4.70, { rx: 1.5 }); // espresso machine
+    fRect(3.08, 5.10, 3.38, 5.44, { rx: 2 }); // mini cup sink
     // Island (0.85x0.85) + Dining table (1.45x0.85)
     fRect(4.68, 4.52, 5.53, 5.37, { fill: fSoft });
     fRect(4.68, 5.37, 5.53, 6.82, { rx: 3 });
@@ -571,7 +731,7 @@ export function createBlueprintSvgElement(doc, opts = {}) {
     fRect(4.21, 0.90, 6.58, 1.52, { fill: fSoft }); // high wash/prep
     fRect(4.96, 0.98, 5.70, 1.44, { rx: 2 }); // big sink
     fCircle(5.33, 1.06, 0.05, { stroke: fStroke });
-    fRect(4.21, 1.52, 4.84, 3.18, { fill: fSoft }); // low wok zone
+    fRect(4.21, 1.52, 4.84, 3.06, { fill: fSoft }); // low wok zone
     fRect(4.30, 2.00, 4.74, 2.74, { rx: 2 }); // dual hob
     fCircle(4.52, 2.21, 0.10);
     fCircle(4.52, 2.55, 0.10);
@@ -579,8 +739,8 @@ export function createBlueprintSvgElement(doc, opts = {}) {
     fLine(5.96, 2.32, 6.58, 3.22, { stroke: '#CFCAC2', sw: 0.7 });
 
     // --- 独立玄关 ---
-    drawWardrobe(1.48, 5.62, 2.74, 6.04, true);
-    fRect(1.56, 6.62, 2.52, 6.94, { rx: 2 });
+    drawWardrobe(1.48, 5.62, 2.74, 5.98, true);
+    fRect(1.56, 6.68, 2.52, 6.94, { rx: 2 });
 
     // --- 公卫 B 4.7㎡（干湿二分离） ---
     fRect(6.76, 2.60, 7.36, 3.36, { fill: fSoft }); // exterior vanity
@@ -596,7 +756,7 @@ export function createBlueprintSvgElement(doc, opts = {}) {
     fLine(1.26, 1.41, 2.68, 1.41, { stroke: '#3E3B37', sw: 1.4 }); // barbell
     fRect(2.75, 1.25, 3.65, 1.68, { rx: 2, fill: fSoft }); // weight bench
     fRect(1.34, 2.02, 1.78, 3.12, { fill: fSoft }); // dumbbell rack
-    fCircle(3.80, 2.94, 0.16, { fill: fSoft }); // rolling smart screen
+    fCircle(3.84, 2.15, 0.15, { fill: fSoft }); // rolling smart screen (east wall clear of door)
 
     // --- 卧室 B 主方案 B2（L 型双升降桌 + 窄高书架 + 通顶换季柜 + 1.5m 折叠沙发床 收起/展开联动） ---
     fRect(9.15, 1.91, 10.75, 2.58, { fill: fSoft }); // north standing desk
@@ -775,14 +935,14 @@ export function createBlueprintSvgElement(doc, opts = {}) {
   // Entry arrow from outside
   el('path', { d: `M ${px(0.55)} ${pz(6.29)} L ${px(1.02)} ${pz(6.29)} M ${px(0.86)} ${pz(6.14)} L ${px(1.02)} ${pz(6.29)} L ${px(0.86)} ${pz(6.44)}`, fill: 'none', stroke: '#1A1918', 'stroke-width': 1.3 }, gOpenings);
 
-  // Bedroom A door (x=3.14..3.96, z=3.38, swings north into room)
-  drawDoorSwing(3.15, 3.36, 3.15, 2.56, 3.95, 3.36, 1);
-  // Bedroom B door (x=8.44, z=3.60..4.44, swings east into room)
-  drawDoorSwing(8.46, 4.42, 9.26, 4.42, 8.46, 3.62, 0);
-  // Master suite entry door (x=6.68, z=7.12..7.88, swings east into master)
-  drawDoorSwing(6.72, 7.14, 7.46, 7.14, 6.72, 7.88, 1);
-  // Master bath door (x=7.36..8.16, z=6.98, swings north into master bath)
-  drawDoorSwing(7.38, 6.94, 7.38, 6.18, 8.14, 6.94, 1);
+  // Bedroom A door (x=3.10..4.00, z=3.38, swings north into room)
+  drawDoorSwing(3.12, 3.36, 3.12, 2.50, 3.98, 3.36, 1);
+  // Bedroom B door (x=8.44, z=3.56..4.46, swings east into room)
+  drawDoorSwing(8.46, 4.44, 9.30, 4.44, 8.46, 3.60, 0);
+  // Master suite entry door (x=6.68, z=7.10..7.98, swings east into master)
+  drawDoorSwing(6.72, 7.12, 7.56, 7.12, 6.72, 7.96, 1);
+  // Master bath door (x=7.26..8.16, z=6.98, swings north into master bath)
+  drawDoorSwing(7.29, 6.94, 7.29, 6.08, 8.15, 6.94, 1);
 
   // 5) Crisp architectural room labels
   const roomLabels = [

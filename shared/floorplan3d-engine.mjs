@@ -13,9 +13,11 @@ import { installRoomLights, lightLevels, LIGHT_ROOMS } from './room-lighting.mjs
 import { mountRoomControls } from './room-controls.mjs';
 import { createPbrTextureLibrary } from './pbr-textures.mjs';
 import {
+  COFFEE_BAR_BOX,
   FLOOR_ZONES,
   SOFA_BED_OPEN_BOX,
   WALK_WAYPOINTS,
+  collidesWithFurniture,
   computeLightingProfile,
   resolveWalkMovement,
 } from './floorplan-geometry.mjs';
@@ -324,7 +326,7 @@ export function mountFloorPlan3D(canvas, options) {
   var scene = new THREE.Scene();
   scene.background = new THREE.Color('#FAF9F7');
 
-  var camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.08, 600);
+  var camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.10, 600);
 
   // =========================================================================
   // Procedural Scenic Sky Dome (Airy Blue-White Day / Sunset Glow + Misty Hills + Distant Skyline)
@@ -777,16 +779,16 @@ export function mountFloorPlan3D(canvas, options) {
   }
 
   // =========================================================================
-  // 1) Architectural Base Podium Slab + 12 Textured PBR Floor Zones
+  // 1) Architectural Base Podium Slab + 12 Textured PBR Floor Zones (zero coplanar overlaps)
   // =========================================================================
   var slabSpecs = [
-    [0.96, -0.22, -0.18, 4.28, 0, 3.60],
-    [4.05, -0.22, 0.54, 8.60, 0, 5.25],
-    [8.35, -0.22, 1.54, 11.74, 0, 5.30],
-    [2.70, -0.22, 3.30, 6.84, 0, 7.75],
-    [0.96, -0.22, 5.38, 3.00, 0, 7.22],
-    [-0.18, -0.22, 7.42, 6.84, 0, 13.40],
-    [6.54, -0.22, 4.98, 10.60, 0, 12.28],
+    [0.96, -0.220, -0.18, 4.28, -0.000, 3.60],
+    [4.05, -0.221, 0.54, 8.60, -0.001, 5.25],
+    [8.35, -0.222, 1.54, 11.74, -0.002, 5.30],
+    [2.70, -0.223, 3.30, 6.84, -0.003, 7.75],
+    [0.96, -0.224, 5.38, 3.00, -0.004, 7.22],
+    [-0.18, -0.225, 7.42, 6.84, -0.005, 13.40],
+    [6.54, -0.226, 4.98, 10.60, -0.006, 12.28],
   ];
   for (var sbi = 0; sbi < slabSpecs.length; sbi++) {
     var sp = slabSpecs[sbi];
@@ -795,12 +797,15 @@ export function mountFloorPlan3D(canvas, options) {
 
   for (var fi = 0; fi < FLOOR_ZONES.length; fi++) {
     var fz = FLOOR_ZONES[fi];
-    var fw = fz.x1 - fz.x0;
+    // Trim Bedroom D floor mesh at x=2.85 where Living starts so tiles meet flush with zero UV Z-fighting
+    var fx0 = fz.x0;
+    var fx1 = fz.id === 'bedroom-d' ? 2.85 : fz.x1;
+    var fw = fx1 - fx0;
     var fd = fz.z1 - fz.z0;
     var fMat = makeFloorMat(fz.material, fw, fd);
     var fMesh = new THREE.Mesh(new THREE.PlaneGeometry(fw, fd), fMat);
     fMesh.rotation.x = -Math.PI * 0.5;
-    fMesh.position.set((fz.x0 + fz.x1) * 0.5, 0.005, (fz.z0 + fz.z1) * 0.5);
+    fMesh.position.set((fx0 + fx1) * 0.5, 0.005, (fz.z0 + fz.z1) * 0.5);
     fMesh.receiveShadow = true;
     fMesh.userData.roomId = fz.roomId || fz.id;
     floorGroup.add(fMesh);
@@ -808,18 +813,18 @@ export function mountFloorPlan3D(canvas, options) {
   }
 
   // =========================================================================
-  // 2) Architectural Walls, Windows & Doors (with Smart Cutaway Side Tags)
+  // 2) Architectural Walls, Windows & Doors (with Smart Cutaway Side Tags, zero corner Z-fighting)
   // =========================================================================
   // 2.1 Bedroom A north & west exterior walls (maximized slim-frame tall window)
   addWall(1.13, 0, 1.85, EXT_T, 'north');
   addWall(1.85, 0, 3.44, EXT_T, 'north', 0, 0.38);
   addWindowPane(1.85, 0.38, 0.06, 3.44, WIN_TOP, 0.12, 'north', false);
-  addWindowPane(2.63, 0.38, 0.05, 2.658, WIN_TOP, 0.13, 'north', true);
+  addWindowPane(2.63, 0.41, 0.05, 2.658, WIN_TOP, 0.13, 'north', true);
   addWindowPane(1.85, 0.38, 0.05, 3.44, 0.41, 0.13, 'north', true);
   addWall(1.85, 0, 3.44, EXT_T, 'north', WIN_TOP, WALL_FULL_H);
   addWall(3.44, 0, 4.13, EXT_T, 'north');
-  addWall(1.13, 0, 1.13 + EXT_T, 3.44, 'west');
-  addWall(4.01, 0, 4.13, 0.84, 'north');
+  addWall(1.13, EXT_T, 1.13 + EXT_T, 3.24, 'west');
+  addWall(4.01, EXT_T, 4.13, 0.72, 'north');
 
   // 2.2 Kitchen & Public Bath north exterior wall
   addWall(4.13, 0.72, 4.58, 0.72 + EXT_T, 'north');
@@ -832,24 +837,24 @@ export function mountFloorPlan3D(canvas, options) {
   addWindowPane(7.06, 0.58, 0.78, 8.02, WIN_TOP, 0.84, 'north', false);
   addWall(7.06, 0.72, 8.02, 0.72 + EXT_T, 'north', WIN_TOP, WALL_FULL_H);
   addWall(8.02, 0.72, 8.43, 0.72 + EXT_T, 'north');
-  addWall(8.23, 0.72, 8.43, 1.84, 'north');
+  addWall(8.23, 0.72 + EXT_T, 8.43, 1.72, 'north');
 
   // 2.3 Bedroom B north + east exterior walls (dual-aspect maximized slim-frame windows)
   addWall(8.43, 1.72, 9.14, 1.72 + EXT_T, 'north');
   addWall(9.14, 1.72, 10.82, 1.72 + EXT_T, 'north', 0, 0.38);
   addWindowPane(9.14, 0.38, 1.78, 10.82, WIN_TOP, 1.84, 'north', false);
-  addWindowPane(9.96, 0.38, 1.77, 9.988, WIN_TOP, 1.85, 'north', true);
+  addWindowPane(9.96, 0.408, 1.77, 9.988, WIN_TOP, 1.85, 'north', true);
   addWindowPane(9.14, 0.38, 1.77, 10.82, 0.408, 1.85, 'north', true);
   addWall(9.14, 1.72, 10.82, 1.72 + EXT_T, 'north', WIN_TOP, WALL_FULL_H);
   addWall(10.82, 1.72, 11.56, 1.72 + EXT_T, 'north');
-  addWall(11.36, 1.72, 11.56, 2.46, 'east');
+  addWall(11.36, 1.72 + EXT_T, 11.56, 2.46, 'east');
   addWall(11.36, 2.46, 11.56, 4.30, 'east', 0, 0.38);
   addWindowPane(11.42, 0.38, 2.46, 11.48, WIN_TOP, 4.30, 'east', false);
-  addWindowPane(11.41, 0.38, 3.36, 11.49, WIN_TOP, 3.388, 'east', true);
+  addWindowPane(11.41, 0.408, 3.36, 11.49, WIN_TOP, 3.388, 'east', true);
   addWindowPane(11.41, 0.38, 2.46, 11.49, 0.408, 4.30, 'east', true);
   addWall(11.36, 2.46, 11.56, 4.30, 'east', WIN_TOP, WALL_FULL_H);
   addWall(11.36, 4.30, 11.56, 5.13, 'east');
-  addWall(10.43, 4.93, 11.56, 5.13, 'east');
+  addWall(10.43, 4.93, 11.36, 5.13, 'east');
   // Delicate sheer white curtains framing Bedroom B's north & east windows (interior/walk)
   var bedBSheerN1 = addBox(wallsGroup, 9.14, 0.04, 1.93, 9.36, WIN_TOP - 0.02, 1.98, mats.sheer, { castShadow: false });
   var bedBSheerN2 = addBox(wallsGroup, 10.60, 0.04, 1.93, 10.80, WIN_TOP - 0.02, 1.98, mats.sheer, { castShadow: false });
@@ -857,118 +862,121 @@ export function mountFloorPlan3D(canvas, options) {
   var bedBSheerE2 = addBox(wallsGroup, 11.30, 0.04, 4.08, 11.35, WIN_TOP - 0.02, 4.30, mats.sheer, { castShadow: false });
   upperOnlyMeshes.push(bedBSheerN1, bedBSheerN2, bedBSheerE1, bedBSheerE2);
 
-  // 2.4 Master Bath + Master Suite east wall & SE L-shaped bay window
+  // 2.4 Master Bath + Master Suite east wall & SE L-shaped bay window (non-overlapping L-seat!)
   addWall(10.23, 5.13, 10.43, 5.58, 'east');
   addWall(10.23, 5.58, 10.43, 6.60, 'east', 0, 0.52);
   addWindowPane(10.29, 0.52, 5.58, 10.35, WIN_TOP, 6.60, 'east', false);
   addWall(10.23, 5.58, 10.43, 6.60, 'east', WIN_TOP, WALL_FULL_H);
   addWall(10.23, 6.60, 10.43, 10.20, 'east');
-  // SE L-bay window seat + tall corner glass
-  addBox(wallsGroup, 9.90, 0, 10.20, 10.43, 0.44, 12.10, mats.marbleTop);
+  // SE L-bay window seat (strictly split at z=11.55 to eliminate corner marble Z-fighting!) + tall corner glass
+  addBox(wallsGroup, 9.90, 0, 10.20, 10.43, 0.44, 11.55, mats.marbleTop);
   addBox(wallsGroup, 7.46, 0, 11.55, 10.43, 0.44, 12.10, mats.marbleTop);
-  addWindowPane(10.32, 0.44, 10.20, 10.38, WIN_TOP, 12.06, 'east', false);
-  addWindowPane(7.46, 0.44, 11.98, 10.38, WIN_TOP, 12.04, 'south', false);
+  addWindowPane(10.32, 0.44, 10.20, 10.38, WIN_TOP, 11.98, 'east', false);
+  addWindowPane(7.46, 0.44, 11.98, 10.32, WIN_TOP, 12.04, 'south', false);
   addWindowPane(10.32, 0.44, 11.98, 10.38, WIN_TOP, 12.04, 'south', true);
-  addWall(10.23, 10.20, 10.43, 12.10, 'east', WIN_TOP, WALL_FULL_H);
+  addWall(10.23, 10.20, 10.43, 11.90, 'east', WIN_TOP, WALL_FULL_H);
   addWall(7.46, 11.90, 10.43, 12.10, 'south', WIN_TOP, WALL_FULL_H);
   addWall(6.68, 11.90, 7.46, 12.10, 'south');
 
-  // 2.5 West exterior wall (Dining 2.11m coffee bar wall + Entry + Bedroom D 3.68m wall)
+  // 2.5 West exterior wall (Dining 2.11m coffee bar wall + Entry + Bedroom D 3.68m wall, zero overlaps)
   addWall(1.13, 3.24, 2.95, 3.44, 'west');
-  addWall(2.76, 3.44, 2.96, 5.65, 'west');
+  addWall(2.76, 3.44, 2.96, 5.45, 'west');
   addWall(1.13, 5.45, 2.96, 5.61, 'west');
-  addWall(1.13, 5.55, 1.33, 5.76, 'west');
+  addWall(1.13, 5.61, 1.33, 5.76, 'west');
   addWall(1.15, 5.76, 1.29, 6.82, 'west', 0, DOOR_H, mats.walnut); // Entry main door
   addWall(1.13, 5.76, 1.33, 6.82, 'west', DOOR_H, WALL_FULL_H);
-  addWall(1.13, 6.82, 1.33, 7.08, 'west');
+  addWall(1.13, 6.82, 1.33, 6.94, 'west');
   addWall(1.13, 6.94, 2.85, 7.10, 'west');
+  addWall(1.13, 7.10, 1.33, 7.42, 'west');
   addWall(0, 7.42, 1.33, 7.62, 'west');
-  addWall(1.13, 7.04, 1.33, 7.62, 'west');
-  addWall(0, 7.58, EXT_T, 13.22, 'west');
+  addWall(0, 7.62, EXT_T, 13.22, 'west');
 
   // 2.6 6.68m South Balcony panoramic glass wall (ultra-slim matte-black frames, tall 2.82m opening!)
-  addWall(0.20, 13.02, 6.68, 13.22, 'south', 0, 0.26);
-  var winSpan = [0.20, 1.82, 3.44, 5.06, 6.68];
+  addWall(0.20, 13.02, 6.52, 13.22, 'south', 0, 0.26);
+  var winSpan = [0.20, 1.82, 3.44, 5.06, 6.52];
   for (var wi = 0; wi < winSpan.length - 1; wi++) {
-    addWindowPane(winSpan[wi] + 0.015, 0.26, 13.09, winSpan[wi + 1] - 0.015, BAL_WIN_TOP, 13.15, 'south', false);
-    addWindowPane(winSpan[wi], 0.26, 13.07, winSpan[wi] + 0.026, BAL_WIN_TOP + 0.01, 13.17, 'south', true);
+    addWindowPane(winSpan[wi] + 0.026, 0.26, 13.09, winSpan[wi + 1] - 0.002, BAL_WIN_TOP - 0.018, 13.15, 'south', false);
+    addWindowPane(winSpan[wi], 0.26, 13.07, winSpan[wi] + 0.026, BAL_WIN_TOP - 0.018, 13.17, 'south', true);
   }
-  addWindowPane(6.654, 0.26, 13.07, 6.68, BAL_WIN_TOP + 0.01, 13.17, 'south', true);
-  addWindowPane(0.20, BAL_WIN_TOP - 0.018, 13.07, 6.68, BAL_WIN_TOP + 0.014, 13.17, 'south', true);
-  addWall(0.20, 13.02, 6.68, 13.22, 'south', BAL_WIN_TOP + 0.014, WALL_FULL_H);
+  addWindowPane(6.494, 0.26, 13.07, 6.52, BAL_WIN_TOP - 0.018, 13.17, 'south', true);
+  addWindowPane(0.20, BAL_WIN_TOP - 0.018, 13.07, 6.52, BAL_WIN_TOP + 0.014, 13.17, 'south', true);
+  addWall(0.20, 13.02, 6.52, 13.22, 'south', BAL_WIN_TOP + 0.014, WALL_FULL_H);
   addWall(6.52, 11.57, 6.72, 13.22, 'south');
   // Airy sheer curtains tucked neatly to sides so view is maximally open
   addWindowPane(0.92, 0.04, 12.94, 1.32, BAL_WIN_TOP - 0.02, 13.00, 'south', false).material = mats.sheer;
   addWindowPane(4.92, 0.04, 12.94, 5.26, BAL_WIN_TOP - 0.02, 13.00, 'south', false).material = mats.sheer;
 
-  // 2.7 Interior Partitions (exact 0.12m architectural partition thickness + open doorways)
-  addWall(2.95, 3.32, 3.14, 3.44, 'interior');
-  addWall(3.96, 3.32, 4.07, 3.44, 'interior');
-  addWall(3.12, 3.32, 3.98, 3.44, 'interior', DOOR_H, WALL_FULL_H);
-  addBox(wallsGroup, 3.12, 0, 3.31, 3.16, DOOR_H, 3.45, mats.walnut);
-  addBox(wallsGroup, 3.94, 0, 3.31, 3.98, DOOR_H, 3.45, mats.walnut);
+  // 2.7 Interior Partitions (exact 0.12m architectural partition thickness + widened open doorways, zero jamb Z-fighting)
+  // Bedroom A doorway: wall opening x=3.10..4.00 (0.90m), net inside jambs x=3.13..3.97 (0.84m–0.86m), east stub 4.00..4.07
+  addWall(2.95, 3.32, 3.10, 3.44, 'interior');
+  addWall(4.00, 3.32, 4.07, 3.44, 'interior');
+  addWall(3.10, 3.32, 4.00, 3.44, 'interior', DOOR_H, WALL_FULL_H);
+  addBox(wallsGroup, 3.10, 0, 3.314, 3.13, DOOR_H, 3.446, mats.walnut);
+  addBox(wallsGroup, 3.97, 0, 3.314, 4.00, DOOR_H, 3.446, mats.walnut);
   addWall(4.07, 0.20, 4.19, 3.44, 'interior'); // Bedroom A / Kitchen
-  addWall(6.62, 0.88, 6.74, 3.44, 'interior'); // Kitchen / Public Bath
-  addWall(5.98, 3.36, 6.68, 3.48, 'interior'); // Kitchen south stub
+  addWall(6.62, 0.92, 6.74, 3.36, 'interior'); // Kitchen / Public Bath
+  addWall(5.98, 3.36, 6.74, 3.48, 'interior'); // Kitchen south stub
   // Kitchen 极窄黑框三联动玻璃移门 (tall 2.58m slim-frame panels, cleanly sliced in 3D cutaway)
   var kDoorTop = 2.58;
   addWall(4.19, 3.36, 5.98, 3.48, 'interior', kDoorTop, WALL_FULL_H);
   var kTopTrack = addBox(wallsGroup, 4.19, kDoorTop - 0.03, 3.36, 5.98, kDoorTop, 3.48, mats.frameBlack);
   upperOnlyMeshes.push(kTopTrack);
-  addCutawayBox(wallsGroup, 4.19, 0.01, 3.37, 4.22, kDoorTop, 3.47, mats.frameBlack, 'interior');
-  addCutawayBox(wallsGroup, 5.95, 0.01, 3.37, 5.98, kDoorTop, 3.47, mats.frameBlack, 'interior');
-  // Public Bath / Bedroom B partition + SW doorway (z=3.60..4.44 open!)
-  addWall(8.37, 0.88, 8.49, 3.60, 'interior');
-  addWall(8.37, 4.46, 8.49, 5.13, 'interior');
-  addWall(8.37, 3.58, 8.49, 4.48, 'interior', DOOR_H, WALL_FULL_H);
-  addBox(wallsGroup, 8.37, 0, 3.58, 8.49, DOOR_H, 3.62, mats.walnut);
-  addBox(wallsGroup, 8.37, 0, 4.44, 8.49, DOOR_H, 4.48, mats.walnut);
-  // Public bath dry-wet frosted glass screen
-  addBox(wallsGroup, 6.74, 0.02, 2.48, 7.56, 2.52, 2.53, mats.frostedGlass, { castShadow: false });
-  addBox(wallsGroup, 7.54, 0.02, 2.47, 7.58, 2.52, 2.54, mats.frameBlack);
+  addCutawayBox(wallsGroup, 4.19, 0.01, 3.37, 4.22, kDoorTop - 0.03, 3.47, mats.frameBlack, 'interior');
+  addCutawayBox(wallsGroup, 5.95, 0.01, 3.37, 5.98, kDoorTop - 0.03, 3.47, mats.frameBlack, 'interior');
+  // Public Bath / Bedroom B partition + SW doorway (z=3.56..4.46 open, 0.90m wall opening / 0.84m+ inside jambs!)
+  addWall(8.37, 0.92, 8.49, 3.56, 'interior');
+  addWall(8.37, 4.46, 8.49, 5.07, 'interior');
+  addWall(8.37, 3.56, 8.49, 4.46, 'interior', DOOR_H, WALL_FULL_H);
+  addBox(wallsGroup, 8.364, 0, 3.56, 8.496, DOOR_H, 3.59, mats.walnut);
+  addBox(wallsGroup, 8.364, 0, 4.43, 8.496, DOOR_H, 4.46, mats.walnut);
+  // Public bath dry-wet frosted glass screen (glass ends at 7.52, black frame 7.52..7.55 -> 0.81m clear door!)
+  addBox(wallsGroup, 6.74, 0.02, 2.48, 7.52, 2.52, 2.53, mats.frostedGlass, { castShadow: false });
+  addBox(wallsGroup, 7.52, 0.02, 2.47, 7.55, 2.52, 2.54, mats.frameBlack);
 
-  // Master Bath north wall + Master Bath / Master Suite wall with open door (x=7.36..8.16)
-  addWall(6.68, 5.07, 10.43, 5.19, 'interior');
-  addWall(6.74, 6.92, 7.36, 7.04, 'interior');
-  addWall(8.18, 6.92, 10.23, 7.04, 'interior');
-  addWall(7.34, 6.92, 8.20, 7.04, 'interior', DOOR_H, WALL_FULL_H);
-  addBox(wallsGroup, 7.34, 0, 6.91, 7.39, DOOR_H, 7.05, mats.walnut);
-  addBox(wallsGroup, 8.15, 0, 6.91, 8.20, DOOR_H, 7.05, mats.walnut);
+  // Master Bath north wall + Master Bath / Master Suite wall with open door (x=7.26..8.16, 0.90m!)
+  addWall(6.68, 5.07, 10.23, 5.19, 'interior');
+  addWall(6.74, 6.92, 7.26, 7.04, 'interior');
+  addWall(8.16, 6.92, 10.23, 7.04, 'interior');
+  addWall(7.26, 6.92, 8.16, 7.04, 'interior', DOOR_H, WALL_FULL_H);
+  addBox(wallsGroup, 7.26, 0, 6.914, 7.29, DOOR_H, 7.046, mats.walnut);
+  addBox(wallsGroup, 8.13, 0, 6.914, 8.16, DOOR_H, 7.046, mats.walnut);
 
-  // Master Suite west wall (living TV backing wall) with open doorway (z=7.12..7.88) for Walk traversal
-  addWall(6.62, 5.13, 6.74, 7.12, 'interior');
-  addWall(6.62, 7.90, 6.74, 11.96, 'interior');
-  addWall(6.62, 7.12, 6.74, 7.90, 'interior', DOOR_H, WALL_FULL_H);
-  addBox(wallsGroup, 6.63, 0, 7.10, 6.73, DOOR_H, 7.14, mats.walnut);
-  addBox(wallsGroup, 6.63, 0, 7.88, 6.73, DOOR_H, 7.92, mats.walnut);
+  // Master Suite west wall (living TV backing wall) with open doorway (z=7.10..7.98, 0.88m!) for Walk traversal
+  addWall(6.62, 5.19, 6.74, 7.10, 'interior');
+  addWall(6.62, 7.98, 6.74, 11.90, 'interior');
+  addWall(6.62, 7.10, 6.74, 7.98, 'interior', DOOR_H, WALL_FULL_H);
+  addBox(wallsGroup, 6.614, 0, 7.10, 6.746, DOOR_H, 7.13, mats.walnut);
+  addBox(wallsGroup, 6.614, 0, 7.95, 6.746, DOOR_H, 7.98, mats.walnut);
 
   // =========================================================================
   // 3) Complete 2.95m Clear Ceiling + Slim 18cm Edge Drop Cove + Sculptural Island Pendants
   // =========================================================================
   for (var cfi = 0; cfi < FLOOR_ZONES.length; cfi++) {
     var cf = FLOOR_ZONES[cfi];
-    var cw = cf.x1 - cf.x0;
+    var cx0 = cf.x0;
+    var cx1 = cf.id === 'bedroom-d' ? 2.85 : cf.x1;
+    var cw = cx1 - cx0;
     var cd = cf.z1 - cf.z0;
-    var cMesh = new THREE.Mesh(new THREE.PlaneGeometry(cw + 0.12, cd + 0.12), mats.ceiling);
+    var cMesh = new THREE.Mesh(new THREE.PlaneGeometry(cw, cd), mats.ceiling);
     cMesh.rotation.x = Math.PI * 0.5;
-    cMesh.position.set((cf.x0 + cf.x1) * 0.5, WALL_FULL_H, (cf.z0 + cf.z1) * 0.5);
+    cMesh.position.set((cx0 + cx1) * 0.5, WALL_FULL_H, (cf.z0 + cf.z1) * 0.5);
     cMesh.receiveShadow = true;
     ceilingGroup.add(cMesh);
   }
 
   // Ultra-slim 18cm perimeter tray drop + 3500K 回字形隐藏灯带 around 63㎡ Great Hall (central height stays full 2.95m!)
   var trayDrop = 0.18;
-  addBox(ceilingGroup, 0.22, WALL_FULL_H - trayDrop, 7.64, 6.56, WALL_FULL_H, 7.86, mats.ceiling, { castShadow: false });
-  addBox(ceilingGroup, 0.22, WALL_FULL_H - trayDrop, 11.38, 6.56, WALL_FULL_H, 11.60, mats.ceiling, { castShadow: false });
-  addBox(ceilingGroup, 6.34, WALL_FULL_H - trayDrop, 7.86, 6.56, WALL_FULL_H, 11.38, mats.ceiling, { castShadow: false });
-  addBox(ceilingGroup, 0.22, WALL_FULL_H - trayDrop, 7.86, 0.44, WALL_FULL_H, 11.38, mats.ceiling, { castShadow: false });
-  // Glowing 3500K recessed cove strips
-  addBox(ceilingGroup, 0.44, WALL_FULL_H - trayDrop + 0.03, 7.85, 6.34, WALL_FULL_H - trayDrop + 0.06, 7.90, mats.ledWarm, { castShadow: false });
-  addBox(ceilingGroup, 0.44, WALL_FULL_H - trayDrop + 0.03, 11.34, 6.34, WALL_FULL_H - trayDrop + 0.06, 11.39, mats.ledWarm, { castShadow: false });
-  addBox(ceilingGroup, 6.29, WALL_FULL_H - trayDrop + 0.03, 7.88, 6.34, WALL_FULL_H - trayDrop + 0.06, 11.36, mats.ledWarm, { castShadow: false });
-  addBox(ceilingGroup, 0.43, WALL_FULL_H - trayDrop + 0.03, 7.88, 0.48, WALL_FULL_H - trayDrop + 0.06, 11.36, mats.ledWarm, { castShadow: false });
+  addBox(ceilingGroup, 0.22, WALL_FULL_H - trayDrop, 7.64, 6.56, WALL_FULL_H - 0.002, 7.86, mats.ceiling, { castShadow: false });
+  addBox(ceilingGroup, 0.22, WALL_FULL_H - trayDrop, 11.38, 6.56, WALL_FULL_H - 0.002, 11.60, mats.ceiling, { castShadow: false });
+  addBox(ceilingGroup, 6.34, WALL_FULL_H - trayDrop, 7.86, 6.56, WALL_FULL_H - 0.002, 11.38, mats.ceiling, { castShadow: false });
+  addBox(ceilingGroup, 0.22, WALL_FULL_H - trayDrop, 7.86, 0.44, WALL_FULL_H - 0.002, 11.38, mats.ceiling, { castShadow: false });
+  // Glowing 3500K recessed cove strips (strictly inside tray perimeter, zero corner overlap)
+  addBox(ceilingGroup, 0.486, WALL_FULL_H - trayDrop + 0.03, 7.865, 6.294, WALL_FULL_H - trayDrop + 0.06, 7.905, mats.ledWarm, { castShadow: false });
+  addBox(ceilingGroup, 0.486, WALL_FULL_H - trayDrop + 0.03, 11.335, 6.294, WALL_FULL_H - trayDrop + 0.06, 11.375, mats.ledWarm, { castShadow: false });
+  addBox(ceilingGroup, 6.296, WALL_FULL_H - trayDrop + 0.03, 7.865, 6.336, WALL_FULL_H - trayDrop + 0.06, 11.375, mats.ledWarm, { castShadow: false });
+  addBox(ceilingGroup, 0.444, WALL_FULL_H - trayDrop + 0.03, 7.865, 0.484, WALL_FULL_H - trayDrop + 0.06, 11.375, mats.ledWarm, { castShadow: false });
   // Slim linear black AC vent along east tray edge
-  addBox(ceilingGroup, 6.40, WALL_FULL_H - trayDrop - 0.005, 8.60, 6.47, WALL_FULL_H - trayDrop + 0.005, 10.60, mats.frameBlack, { castShadow: false });
+  addBox(ceilingGroup, 6.40, WALL_FULL_H - trayDrop - 0.006, 8.60, 6.47, WALL_FULL_H - trayDrop - 0.001, 10.60, mats.frameBlack, { castShadow: false });
 
   // Two sculptural slender matte-black & warm-brass conical pendant lamps over the Dining Island
   function addIslandPendant(px, pz) {
@@ -1004,8 +1012,8 @@ export function mountFloorPlan3D(canvas, options) {
   ];
   for (var dli = 0; dli < downlightCoords.length; dli++) {
     var dl = downlightCoords[dli];
-    addCyl(ceilingGroup, dl[0], WALL_FULL_H - 0.008, dl[1], 0.058, 0.058, 0.016, mats.frameBlack, 14, false);
-    addCyl(ceilingGroup, dl[0], WALL_FULL_H - 0.012, dl[1], 0.040, 0.040, 0.012, mats.bulbWarm, 14, false);
+    addCyl(ceilingGroup, dl[0], WALL_FULL_H - 0.009, dl[1], 0.058, 0.058, 0.014, mats.frameBlack, 14, false);
+    addCyl(ceilingGroup, dl[0], WALL_FULL_H - 0.016, dl[1], 0.040, 0.040, 0.008, mats.bulbWarm, 14, false);
   }
 
   // =========================================================================
@@ -1032,17 +1040,17 @@ export function mountFloorPlan3D(canvas, options) {
   // =========================================================================
 
   // --- 5.1 63㎡ 南向大横厅（东墙大电视 + 悬浮高脚意式模块沙发 + 沙发背 2.5m 悬浮深胡桃木电竞桌 + 西墙 3.68m 通顶柜） ---
-  // East TV wall feature (clean full-height 2.77m matte cream + fluted walnut, sliced cleanly in 3D cutaway!)
-  addCutawayBox(furnitureGroup, 6.56, 0.02, 8.05, 6.62, 2.77, 11.15, mats.creamCab, 'interior');
-  addCutawayBox(furnitureGroup, 6.50, 0.02, 8.08, 6.57, 2.77, 8.85, mats.walnutFluted, 'interior');
-  addCutawayBox(furnitureGroup, 6.50, 0.02, 10.45, 6.57, 2.77, 11.12, mats.walnutFluted, 'interior');
+  // East TV wall feature (clean full-height 2.77m matte cream + fluted walnut, strictly non-overlapping!)
+  addCutawayBox(furnitureGroup, 6.555, 0.02, 8.05, 6.615, 2.77, 11.15, mats.creamCab, 'interior');
+  addCutawayBox(furnitureGroup, 6.495, 0.02, 8.08, 6.550, 2.77, 8.85, mats.walnutFluted, 'interior');
+  addCutawayBox(furnitureGroup, 6.495, 0.02, 10.45, 6.550, 2.77, 11.12, mats.walnutFluted, 'interior');
   addBox(furnitureGroup, 6.14, 0.20, 8.15, 6.54, 0.36, 11.05, mats.darkMetal);
-  addBox(furnitureGroup, 6.18, 0.175, 8.20, 6.51, 0.20, 11.00, mats.ledWarm, { castShadow: false });
+  addBox(furnitureGroup, 6.18, 0.172, 8.20, 6.51, 0.196, 11.00, mats.ledWarm, { castShadow: false });
   addBox(furnitureGroup, 6.45, 0.68, 8.68, 6.52, 1.70, 10.56, mats.frameBlack);
-  addBox(furnitureGroup, 6.442, 0.71, 8.71, 6.455, 1.67, 10.53, mats.screenDark, { castShadow: false });
+  addBox(furnitureGroup, 6.438, 0.71, 8.71, 6.446, 1.67, 10.53, mats.screenDark, { castShadow: false });
 
   // Woven living area rug
-  addBox(furnitureGroup, 3.25, 0.008, 8.00, 5.85, 0.024, 11.05, mats.rug, { castShadow: false });
+  addBox(furnitureGroup, 3.25, 0.009, 8.00, 5.85, 0.024, 11.05, mats.rug, { castShadow: false });
 
   // Italian minimalist floating-leg modular sofa (14cm clear slim metal legs revealing continuous floor!)
   var sofaLegs = [
@@ -1054,18 +1062,18 @@ export function mountFloorPlan3D(canvas, options) {
     addCyl(furnitureGroup, sofaLegs[sli][0], 0.075, sofaLegs[sli][1], 0.016, 0.012, 0.14, mats.frameBlack, 10, true);
   }
   addBox(furnitureGroup, 3.04, 0.14, 8.18, 4.04, 0.20, 10.82, mats.walnutDark); // sleek thin floating platform
-  addBox(furnitureGroup, 3.04, 0.20, 8.20, 4.04, 0.40, 9.04, mats.sofaMain);
-  addBox(furnitureGroup, 3.04, 0.20, 9.06, 4.04, 0.40, 9.94, mats.sofaMain);
-  addBox(furnitureGroup, 3.04, 0.20, 9.96, 4.04, 0.40, 10.80, mats.sofaMain);
-  addBox(furnitureGroup, 3.02, 0.20, 8.18, 3.26, 0.74, 10.82, mats.sofaBack); // sleek low backrest
-  addBox(furnitureGroup, 3.04, 0.38, 8.18, 4.00, 0.56, 8.36, mats.sofaBack); // slim north arm
-  addBox(furnitureGroup, 3.04, 0.38, 10.64, 4.00, 0.56, 10.82, mats.sofaBack); // slim south arm
+  addBox(furnitureGroup, 3.264, 0.204, 8.364, 4.04, 0.40, 9.11, mats.sofaMain);
+  addBox(furnitureGroup, 3.264, 0.204, 9.13, 4.04, 0.40, 9.87, mats.sofaMain);
+  addBox(furnitureGroup, 3.264, 0.204, 9.89, 4.04, 0.40, 10.636, mats.sofaMain);
+  addBox(furnitureGroup, 3.02, 0.204, 8.18, 3.26, 0.74, 10.82, mats.sofaBack); // sleek low backrest
+  addBox(furnitureGroup, 3.264, 0.204, 8.18, 4.00, 0.56, 8.36, mats.sofaBack); // slim north arm
+  addBox(furnitureGroup, 3.264, 0.204, 10.64, 4.00, 0.56, 10.82, mats.sofaBack); // slim south arm
   // Back cushions + terracotta & sage accent throw pillows
-  addBox(furnitureGroup, 3.25, 0.40, 8.44, 3.43, 0.70, 9.10, mats.pillowCream);
-  addBox(furnitureGroup, 3.25, 0.40, 9.16, 3.43, 0.70, 9.84, mats.pillowCream);
-  addBox(furnitureGroup, 3.25, 0.40, 9.90, 3.43, 0.70, 10.56, mats.pillowCream);
-  addBox(furnitureGroup, 3.40, 0.40, 8.48, 3.58, 0.66, 8.86, mats.pillowTerra, { rotY: 0.28, pivX: 3.49, pivZ: 8.67 });
-  addBox(furnitureGroup, 3.40, 0.40, 10.14, 3.58, 0.66, 10.52, mats.pillowSage, { rotY: -0.25, pivX: 3.49, pivZ: 10.33 });
+  addBox(furnitureGroup, 3.268, 0.404, 8.44, 3.43, 0.70, 9.10, mats.pillowCream);
+  addBox(furnitureGroup, 3.268, 0.404, 9.16, 3.43, 0.70, 9.84, mats.pillowCream);
+  addBox(furnitureGroup, 3.268, 0.404, 9.90, 3.43, 0.70, 10.56, mats.pillowCream);
+  addBox(furnitureGroup, 3.44, 0.404, 8.48, 3.60, 0.66, 8.86, mats.pillowTerra, { rotY: 0.28, pivX: 3.52, pivZ: 8.67 });
+  addBox(furnitureGroup, 3.44, 0.404, 10.14, 3.60, 0.66, 10.52, mats.pillowSage, { rotY: -0.25, pivX: 3.52, pivZ: 10.33 });
 
   // Sleek slender-pedestal dual round travertine & walnut coffee tables + ceramic vase & art books
   addCyl(furnitureGroup, 5.06, 0.24, 9.42, 0.42, 0.42, 0.032, mats.stoneTable, 28, true);
@@ -1074,30 +1082,30 @@ export function mountFloorPlan3D(canvas, options) {
   addCyl(furnitureGroup, 4.80, 0.15, 9.96, 0.045, 0.06, 0.28, mats.frameBlack, 14, true);
   // Vase + art book on coffee table
   addCyl(furnitureGroup, 5.14, 0.34, 9.34, 0.038, 0.062, 0.17, mats.ceramic, 16, true);
-  addBox(furnitureGroup, 4.84, 0.256, 9.38, 5.05, 0.282, 9.56, mats.pillowTerra);
-  addBox(furnitureGroup, 4.86, 0.282, 9.40, 5.03, 0.300, 9.54, mats.creamCab);
+  addBox(furnitureGroup, 4.84, 0.258, 9.38, 5.05, 0.282, 9.56, mats.pillowTerra);
+  addBox(furnitureGroup, 4.86, 0.284, 9.40, 5.03, 0.302, 9.54, mats.creamCab);
 
   // Behind-sofa 2.5m Slender Floating Walnut Dual-Monitor Gaming Desk (thin 4cm slab + open slim metal legs!)
   addBox(furnitureGroup, 2.20, 0.71, 8.24, 3.00, 0.75, 10.76, mats.walnut);
-  // Open slim architectural U-frame metal legs (exposing continuous floor underneath)
-  addBox(furnitureGroup, 2.28, 0.02, 8.32, 2.315, 0.71, 8.355, mats.frameBlack);
-  addBox(furnitureGroup, 2.90, 0.02, 8.32, 2.935, 0.71, 8.355, mats.frameBlack);
-  addBox(furnitureGroup, 2.28, 0.02, 8.32, 2.935, 0.05, 8.355, mats.frameBlack);
-  addBox(furnitureGroup, 2.28, 0.02, 10.64, 2.315, 0.71, 10.675, mats.frameBlack);
-  addBox(furnitureGroup, 2.90, 0.02, 10.64, 2.935, 0.71, 10.675, mats.frameBlack);
-  addBox(furnitureGroup, 2.28, 0.02, 10.64, 2.935, 0.05, 10.675, mats.frameBlack);
-  addBox(furnitureGroup, 2.86, 0.62, 8.42, 2.94, 0.71, 10.58, mats.darkMetal); // slim under-desk cable tray
-  // Dual monitors + slim stands + keyboards + desk lamp
+  // Open slim architectural U-frame metal legs (strictly non-overlapping bottom bars)
+  addBox(furnitureGroup, 2.28, 0.02, 8.32, 2.315, 0.708, 8.355, mats.frameBlack);
+  addBox(furnitureGroup, 2.90, 0.02, 8.32, 2.935, 0.708, 8.355, mats.frameBlack);
+  addBox(furnitureGroup, 2.317, 0.02, 8.32, 2.898, 0.05, 8.355, mats.frameBlack);
+  addBox(furnitureGroup, 2.28, 0.02, 10.64, 2.315, 0.708, 10.675, mats.frameBlack);
+  addBox(furnitureGroup, 2.90, 0.02, 10.64, 2.935, 0.708, 10.675, mats.frameBlack);
+  addBox(furnitureGroup, 2.317, 0.02, 10.64, 2.898, 0.05, 10.675, mats.frameBlack);
+  addBox(furnitureGroup, 2.86, 0.62, 8.42, 2.94, 0.708, 10.58, mats.darkMetal); // slim under-desk cable tray
+  // Dual monitors + slim stands + keyboards + desk lamp (screens proud by 0.008m!)
   addBox(furnitureGroup, 2.80, 0.87, 8.58, 2.84, 1.24, 9.24, mats.frameBlack);
-  addBox(furnitureGroup, 2.794, 0.89, 8.61, 2.804, 1.22, 9.21, mats.screenDark, { castShadow: false });
+  addBox(furnitureGroup, 2.790, 0.89, 8.61, 2.797, 1.22, 9.21, mats.screenDark, { castShadow: false });
   addBox(furnitureGroup, 2.80, 0.87, 9.72, 2.84, 1.24, 10.38, mats.frameBlack);
-  addBox(furnitureGroup, 2.794, 0.89, 9.75, 2.804, 1.22, 10.35, mats.screenDark, { castShadow: false });
-  addBox(furnitureGroup, 2.78, 0.75, 8.89, 2.84, 0.92, 8.93, mats.frameBlack);
-  addBox(furnitureGroup, 2.78, 0.75, 10.03, 2.84, 0.92, 10.07, mats.frameBlack);
-  addBox(furnitureGroup, 2.42, 0.75, 8.70, 2.55, 0.768, 9.10, mats.darkMetal);
-  addBox(furnitureGroup, 2.42, 0.75, 9.84, 2.55, 0.768, 10.24, mats.darkMetal);
+  addBox(furnitureGroup, 2.790, 0.89, 9.75, 2.797, 1.22, 10.35, mats.screenDark, { castShadow: false });
+  addBox(furnitureGroup, 2.78, 0.752, 8.89, 2.84, 0.868, 8.93, mats.frameBlack);
+  addBox(furnitureGroup, 2.78, 0.752, 10.03, 2.84, 0.868, 10.07, mats.frameBlack);
+  addBox(furnitureGroup, 2.42, 0.754, 8.70, 2.55, 0.770, 9.10, mats.darkMetal);
+  addBox(furnitureGroup, 2.42, 0.754, 9.84, 2.55, 0.770, 10.24, mats.darkMetal);
   // Warm minimalist desk lamp between monitors
-  addCyl(furnitureGroup, 2.68, 0.765, 9.48, 0.06, 0.07, 0.025, mats.frameBlack, 14, false);
+  addCyl(furnitureGroup, 2.68, 0.766, 9.48, 0.06, 0.07, 0.025, mats.frameBlack, 14, false);
   addCyl(furnitureGroup, 2.68, 0.95, 9.48, 0.010, 0.010, 0.35, mats.brass, 10, false);
   addCyl(furnitureGroup, 2.68, 1.12, 9.48, 0.10, 0.12, 0.09, mats.lampShade, 16, false);
   // 2 Slim Ergonomic chairs (light warm-grey minimalist back option for bright airy Bedroom B!)
@@ -1115,61 +1123,63 @@ export function mountFloorPlan3D(canvas, options) {
   addErgoChair(1.76, 8.91, Math.PI * 0.5, false);
   addErgoChair(1.76, 10.03, Math.PI * 0.5, false);
 
-  // West wall 3.68m full-height flush storage + warm-lit walnut display niche (sliced cleanly in 3D cutaway!)
-  addBox(furnitureGroup, 0.20, 0.02, 7.68, 0.68, 0.08, 11.36, mats.walnutDark);
-  addCutawayBox(furnitureGroup, 0.20, 0.08, 7.68, 0.68, 2.77, 8.86, mats.creamCab, 'cabinet');
-  addBox(furnitureGroup, 0.20, 0.08, 8.86, 0.68, 0.76, 10.20, mats.walnut);
-  addCutawayBox(furnitureGroup, 0.20, 0.76, 8.86, 0.28, 2.08, 10.20, mats.walnutFluted, 'cabinet');
-  addBox(furnitureGroup, 0.28, 1.18, 8.86, 0.66, 1.21, 10.20, mats.walnut);
-  addBox(furnitureGroup, 0.28, 1.62, 8.86, 0.66, 1.65, 10.20, mats.walnut);
-  var wNicheLed1 = addBox(furnitureGroup, 0.28, 2.04, 8.90, 0.64, 2.07, 10.16, mats.ledWarm, { castShadow: false });
-  addBox(furnitureGroup, 0.28, 1.15, 8.90, 0.64, 1.18, 10.16, mats.ledWarm, { castShadow: false });
-  var wNicheTop = addBox(furnitureGroup, 0.20, 2.08, 8.86, 0.68, 2.77, 10.20, mats.creamCab);
+  // West wall 3.68m full-height flush storage + warm-lit walnut display niche (offset 0.004m off west wall!)
+  addBox(furnitureGroup, 0.204, 0.02, 7.68, 0.68, 0.078, 11.36, mats.walnutDark);
+  addCutawayBox(furnitureGroup, 0.204, 0.08, 7.68, 0.68, 2.77, 8.86, mats.creamCab, 'cabinet');
+  addBox(furnitureGroup, 0.204, 0.08, 8.864, 0.68, 0.76, 10.196, mats.walnut);
+  addCutawayBox(furnitureGroup, 0.204, 0.764, 8.864, 0.28, 2.076, 10.196, mats.walnutFluted, 'cabinet');
+  addBox(furnitureGroup, 0.284, 1.18, 8.864, 0.66, 1.21, 10.196, mats.walnut);
+  addBox(furnitureGroup, 0.284, 1.62, 8.864, 0.66, 1.65, 10.196, mats.walnut);
+  var wNicheLed1 = addBox(furnitureGroup, 0.284, 2.04, 8.90, 0.64, 2.072, 10.16, mats.ledWarm, { castShadow: false });
+  addBox(furnitureGroup, 0.284, 1.148, 8.90, 0.64, 1.176, 10.16, mats.ledWarm, { castShadow: false });
+  var wNicheTop = addBox(furnitureGroup, 0.204, 2.08, 8.864, 0.68, 2.77, 10.196, mats.creamCab);
   upperOnlyMeshes.push(wNicheLed1, wNicheTop);
-  addCutawayBox(furnitureGroup, 0.20, 0.08, 10.20, 0.68, 2.77, 11.36, mats.creamCab, 'cabinet');
+  addCutawayBox(furnitureGroup, 0.204, 0.08, 10.20, 0.68, 2.77, 11.36, mats.creamCab, 'cabinet');
 
-  // Lush architectural potted plants (Living NE corner, Balcony west edge, Dining corner)
-  var diningPlant = addPottedPlant(furnitureGroup, 5.96, 7.68, 1.25);
+  // Lush architectural potted plants (placed clear of Master Suite entry door!)
+  var diningPlant = addPottedPlant(furnitureGroup, 5.78, 8.06, 1.05);
   addPottedPlant(furnitureGroup, 0.96, 11.08, 1.00);
   addPottedPlant(furnitureGroup, 3.85, 7.72, 0.82);
 
-  // --- 5.2 餐厨方案 A（西墙咖啡水吧柜 + 居中餐岛一体：轻薄吊柜抬高 ≥1.54m + 4cm 纤薄胡桃木餐桌 + 意式镂空轻盈餐椅） ---
-  // West wall 2.11m Coffee Water Bar
-  addBox(furnitureGroup, 2.97, 0.02, 3.48, 3.42, 0.09, 5.52, mats.walnutDark);
-  addBox(furnitureGroup, 2.97, 0.09, 3.48, 3.48, 0.82, 5.52, mats.walnutFluted);
-  addBox(furnitureGroup, 2.97, 0.82, 3.48, 3.50, 0.855, 5.52, mats.marbleTop);
-  addBox(furnitureGroup, 2.97, 0.855, 3.48, 3.03, 1.54, 5.52, mats.walnutFluted);
-  addBox(furnitureGroup, 3.03, 0.98, 3.62, 3.06, 1.03, 4.92, mats.frameBlack); // 4㎡ track socket
-  addBox(furnitureGroup, 3.03, 1.515, 3.52, 3.30, 1.54, 5.48, mats.ledWarm, { castShadow: false }); // 3500K bar strip
-  // Espresso machine + grinder + 28cm mini cup sink + gooseneck faucet
-  addBox(furnitureGroup, 3.08, 0.855, 3.70, 3.42, 1.22, 4.08, mats.frameBlack);
-  addBox(furnitureGroup, 3.40, 0.93, 3.80, 3.46, 1.10, 3.98, mats.chrome);
-  addBox(furnitureGroup, 3.12, 0.855, 4.24, 3.34, 1.16, 4.44, mats.darkMetal);
-  addBox(furnitureGroup, 3.10, 0.845, 4.74, 3.40, 0.88, 5.08, mats.chrome);
-  addCyl(furnitureGroup, 3.07, 0.99, 4.91, 0.010, 0.012, 0.24, mats.frameBlack, 10, true);
-  // Slim raised upper cabinet (bottom at 1.54m >= 1.50m, slim 35cm depth x: 2.97..3.32, clean flush to 2.94m ceiling!)
-  var barUpper = addBox(furnitureGroup, 2.97, 1.54, 3.48, 3.32, 2.93, 5.52, mats.creamCab);
-  var barUpperTrim = addBox(furnitureGroup, 2.97, 2.93, 3.48, 3.32, 2.95, 5.52, mats.walnut);
+  // --- 5.2 餐厨方案 A（西墙咖啡水吧柜退让避让卧室 A 门洞 + 居中餐岛一体：轻薄吊柜抬高 ≥1.54m + 4cm 纤薄胡桃木餐桌 + 意式镂空轻盈餐椅） ---
+  // West wall Coffee Water Bar (synced with COFFEE_BAR_BOX: x=2.97..3.45, z=4.26..5.60 -> 0.80m clear landing in front of Bedroom A door!)
+  var cbZ0 = COFFEE_BAR_BOX.z0;
+  var cbZ1 = COFFEE_BAR_BOX.z1;
+  addBox(furnitureGroup, 2.966, 0.02, cbZ0, 3.40, 0.088, cbZ1, mats.walnutDark);
+  addBox(furnitureGroup, 2.966, 0.09, cbZ0, 3.426, 0.818, cbZ1, mats.walnutFluted);
+  addBox(furnitureGroup, 2.966, 0.82, cbZ0, 3.45, 0.855, cbZ1, mats.marbleTop);
+  addBox(furnitureGroup, 2.966, 0.857, cbZ0, 3.026, 1.538, cbZ1, mats.walnutFluted);
+  addBox(furnitureGroup, 3.030, 0.98, cbZ0 + 0.10, 3.058, 1.03, cbZ1 - 0.14, mats.frameBlack); // 4㎡ track socket
+  addBox(furnitureGroup, 3.030, 1.512, cbZ0 + 0.04, 3.296, 1.536, cbZ1 - 0.04, mats.ledWarm, { castShadow: false }); // 3500K bar strip
+  // Espresso machine + grinder + 28cm mini cup sink + gooseneck faucet (all non-coplanar)
+  addBox(furnitureGroup, 3.06, 0.858, 4.34, 3.38, 1.22, 4.70, mats.frameBlack);
+  addBox(furnitureGroup, 3.384, 0.93, 4.43, 3.426, 1.10, 4.61, mats.chrome);
+  addBox(furnitureGroup, 3.384, 0.860, 4.37, 3.434, 0.916, 4.67, mats.chrome);
+  addCyl(furnitureGroup, 3.408, 0.96, 4.52, 0.034, 0.030, 0.078, mats.ceramic);
+  addBox(furnitureGroup, 3.384, 1.14, 4.37, 3.392, 1.16, 4.67, mats.brass);
+  addBox(furnitureGroup, 3.10, 0.858, 4.78, 3.32, 1.16, 4.98, mats.darkMetal);
+  addBox(furnitureGroup, 3.08, 0.858, 5.10, 3.38, 0.882, 5.44, mats.chrome);
+  addCyl(furnitureGroup, 3.06, 0.99, 5.27, 0.010, 0.012, 0.24, mats.frameBlack, 10, true);
+  addBox(furnitureGroup, 3.06, 1.10, 5.26, 3.22, 1.12, 5.28, mats.frameBlack);
+  addCyl(furnitureGroup, 3.22, 1.08, 5.27, 0.011, 0.011, 0.065, mats.brass);
+  // Slim raised upper cabinet (bottom at 1.54m >= 1.50m, slim 34cm depth x: 2.966..3.306, clean flush to 2.94m ceiling!)
+  var barUpper = addBox(furnitureGroup, 2.966, 1.54, cbZ0, 3.306, 2.928, cbZ1, mats.creamCab);
+  var barUpperTrim = addBox(furnitureGroup, 2.966, 2.93, cbZ0, 3.306, 2.948, cbZ1, mats.walnut);
   upperOnlyMeshes.push(barUpper, barUpperTrim);
-  for (const z of [3.99, 4.50, 5.01]) {
-    upperOnlyMeshes.push(addBox(furnitureGroup, 3.32, 1.54, z, 3.324, 2.93, z + 0.007, mats.walnutDark));
-    addBox(furnitureGroup, 3.48, 0.09, z, 3.484, 0.82, z + 0.008, mats.walnutDark);
+  for (const z of [4.705, 5.155]) {
+    upperOnlyMeshes.push(addBox(furnitureGroup, 3.310, 1.542, z, 3.316, 2.926, z + 0.007, mats.walnutDark));
+    addBox(furnitureGroup, 3.430, 0.092, z, 3.436, 0.816, z + 0.008, mats.walnutDark);
   }
-  addBox(furnitureGroup, 3.07, 1.10, 4.90, 3.24, 1.12, 4.92, mats.frameBlack);
-  addCyl(furnitureGroup, 3.24, 1.08, 4.91, 0.011, 0.011, 0.065, mats.brass);
-  addBox(furnitureGroup, 3.42, 0.92, 3.73, 3.48, 0.94, 4.05, mats.chrome);
-  addCyl(furnitureGroup, 3.45, 0.98, 3.88, 0.036, 0.032, 0.08, mats.ceramic);
-  addBox(furnitureGroup, 3.42, 1.14, 3.73, 3.427, 1.16, 4.05, mats.brass);
 
-  // Center Island (0.85m x 0.85m, fluted dark walnut + slim veined marble waterfall top) + 1.45m Slim Walnut Dining Table
-  addBox(furnitureGroup, 4.72, 0.02, 4.56, 5.49, 0.09, 5.35, mats.walnutDark);
-  addBox(furnitureGroup, 4.68, 0.09, 4.52, 5.53, 0.83, 5.37, mats.walnutFluted);
-  // Slim waterfall marble top & side edge
-  addBox(furnitureGroup, 4.66, 0.83, 4.50, 5.55, 0.87, 5.39, mats.marbleTop);
-  addBox(furnitureGroup, 4.66, 0.04, 4.50, 4.70, 0.83, 5.39, mats.marbleTop);
-  addBox(furnitureGroup, 4.84, 0.24, 4.495, 5.37, 0.72, 4.535, mats.frameBlack); // built-in oven door
+  // Center Island (0.85m x 0.85m, fluted dark walnut + slim veined marble waterfall top, strictly non-overlapping!)
+  addBox(furnitureGroup, 4.72, 0.02, 4.56, 5.49, 0.088, 5.35, mats.walnutDark);
+  addBox(furnitureGroup, 4.704, 0.09, 4.52, 5.53, 0.828, 5.37, mats.walnutFluted);
+  // Slim waterfall marble top & side edge (flush join without overlap)
+  addBox(furnitureGroup, 4.66, 0.832, 4.50, 5.55, 0.87, 5.39, mats.marbleTop);
+  addBox(furnitureGroup, 4.66, 0.04, 4.50, 4.70, 0.828, 5.39, mats.marbleTop);
+  addBox(furnitureGroup, 4.84, 0.24, 4.486, 5.37, 0.72, 4.516, mats.frameBlack); // built-in oven door proud of z=4.52
   // Wooden serving tray + 2 ceramic coffee mugs + fruit bowl on island
-  addBox(furnitureGroup, 4.82, 0.87, 4.96, 5.26, 0.892, 5.28, mats.walnut);
+  addBox(furnitureGroup, 4.82, 0.872, 4.96, 5.26, 0.892, 5.28, mats.walnut);
   addCyl(furnitureGroup, 4.96, 0.93, 5.12, 0.034, 0.030, 0.075, mats.ceramic, 14, true);
   addCyl(furnitureGroup, 5.12, 0.93, 5.10, 0.034, 0.030, 0.075, mats.ceramic, 14, true);
   addCyl(furnitureGroup, 5.08, 0.905, 4.72, 0.135, 0.075, 0.065, mats.walnutDark, 18, true);
@@ -1217,96 +1227,97 @@ export function mountFloorPlan3D(canvas, options) {
   const kitchen = buildKitchen({
     walls: wallsGroup, furniture: furnitureGroup, box: addBox, cut: addCutawayBox, cyl: addCyl, mats, upper: upperOnlyMeshes,
   });
-  // Slim raised upper cabinets (y: 1.65..2.94, 34cm deep) + 7-shaped hood + under-cabinet LED strip
+  // Slim raised upper cabinets (y: 1.65..2.94, 34cm deep) + 7-shaped hood + under-cabinet LED strip (zero overlaps)
   var kUpper1 = addBox(furnitureGroup, 4.21, 1.65, 1.52, 4.55, 2.94, 1.94, mats.creamCab);
-  var kUpper2 = addBox(furnitureGroup, 4.21, 1.65, 2.80, 4.55, 2.94, 3.18, mats.creamCab);
-  var kLed = addBox(furnitureGroup, 4.21, 1.63, 1.54, 4.52, 1.65, 1.92, mats.ledWarm, { castShadow: false });
-  var kHood1 = addBox(furnitureGroup, 4.21, 1.58, 1.96, 4.42, 2.26, 2.78, mats.frameBlack);
+  var kUpper2 = addBox(furnitureGroup, 4.21, 1.65, 2.80, 4.55, 2.94, 3.06, mats.creamCab);
+  var kLed = addBox(furnitureGroup, 4.21, 1.624, 1.54, 4.52, 1.646, 1.92, mats.ledWarm, { castShadow: false });
+  var kHood1 = addBox(furnitureGroup, 4.21, 1.58, 1.96, 4.42, 2.198, 2.78, mats.frameBlack);
   var kHood2 = addBox(furnitureGroup, 4.21, 2.20, 1.96, 4.62, 2.30, 2.78, mats.frameBlack);
-  var kHood3 = addBox(furnitureGroup, 4.21, 2.30, 2.22, 4.46, 2.94, 2.54, mats.darkMetal);
+  var kHood3 = addBox(furnitureGroup, 4.21, 2.302, 2.22, 4.46, 2.94, 2.54, mats.darkMetal);
   upperOnlyMeshes.push(kUpper1, kUpper2, kLed, kHood1, kHood2, kHood3);
 
   // --- 5.4 封后南阳台三段式（西端家政区 + 中偏西跑步机 + 东端极简玻璃猫房） ---
   // West utility (stacked washer/dryer + sink + floating base with robot vacuum dock)
-  addBox(furnitureGroup, 0.20, 0.02, 11.60, 0.84, 2.36, 12.28, mats.creamCab);
-  addCyl(furnitureGroup, 0.85, 0.38, 11.94, 0.18, 0.18, 0.03, mats.frameBlack, 20, false).rotation.z = Math.PI * 0.5;
-  addCyl(furnitureGroup, 0.85, 1.02, 11.94, 0.18, 0.18, 0.03, mats.frameBlack, 20, false).rotation.z = Math.PI * 0.5;
-  addBox(furnitureGroup, 0.20, 0.24, 12.28, 0.82, 0.80, 12.92, mats.creamCab);
-  addBox(furnitureGroup, 0.20, 0.80, 12.28, 0.84, 0.85, 12.92, mats.marbleTop);
-  addBox(furnitureGroup, 0.28, 0.84, 12.38, 0.74, 0.875, 12.82, mats.chrome);
+  addBox(furnitureGroup, 0.204, 0.02, 11.60, 0.84, 2.36, 12.278, mats.creamCab);
+  addCyl(furnitureGroup, 0.854, 0.38, 11.94, 0.18, 0.18, 0.026, mats.frameBlack, 20, false).rotation.z = Math.PI * 0.5;
+  addCyl(furnitureGroup, 0.854, 1.02, 11.94, 0.18, 0.18, 0.026, mats.frameBlack, 20, false).rotation.z = Math.PI * 0.5;
+  addBox(furnitureGroup, 0.204, 0.24, 12.282, 0.82, 0.798, 12.92, mats.creamCab);
+  addBox(furnitureGroup, 0.204, 0.802, 12.282, 0.84, 0.850, 12.92, mats.marbleTop);
+  addBox(furnitureGroup, 0.28, 0.854, 12.38, 0.74, 0.878, 12.82, mats.chrome);
   addBox(furnitureGroup, 0.28, 0.02, 12.42, 0.76, 0.21, 12.80, mats.darkMetal); // robot dock
   addCyl(furnitureGroup, 0.78, 0.06, 12.61, 0.16, 0.16, 0.09, mats.frameBlack, 18, true); // robot vacuum
 
   // Middle-west matte-black treadmill angled 15° toward TV
   var tmPivotX = 2.70, tmPivotZ = 12.36, tmRot = -0.26;
   addBox(furnitureGroup, 1.82, 0.01, 11.92, 3.58, 0.03, 12.80, mats.darkMetal, { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ });
-  addBox(furnitureGroup, 1.94, 0.03, 12.04, 3.46, 0.19, 12.68, mats.frameBlack, { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ });
-  addBox(furnitureGroup, 3.25, 0.19, 12.07, 3.32, 1.12, 12.14, mats.frameBlack, { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ });
-  addBox(furnitureGroup, 3.25, 0.19, 12.58, 3.32, 1.12, 12.65, mats.frameBlack, { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ });
+  addBox(furnitureGroup, 1.94, 0.032, 12.04, 3.46, 0.19, 12.68, mats.frameBlack, { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ });
+  addBox(furnitureGroup, 3.25, 0.192, 12.07, 3.32, 1.038, 12.14, mats.frameBlack, { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ });
+  addBox(furnitureGroup, 3.25, 0.192, 12.58, 3.32, 1.038, 12.65, mats.frameBlack, { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ });
   addBox(furnitureGroup, 3.18, 1.04, 12.06, 3.46, 1.20, 12.66, mats.darkMetal, { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ });
 
-  // East glass cat room (1.20m x 1.65m, flush to 2.94m ceiling in interior/walk, cleanly sliced in 3D cutaway!)
+  // East glass cat room (1.20m x 1.65m, flush to 2.94m ceiling in interior/walk, zero frame/glass Z-fighting!)
   var catH = 2.94;
-  addCutawayBox(furnitureGroup, 6.45, 0.02, 11.56, 6.54, catH, 13.00, mats.walnutFluted, 'cabinet');
-  var catTopLed = addBox(furnitureGroup, 6.35, catH - 0.06, 11.60, 6.45, catH - 0.025, 12.96, mats.ledWarm, { castShadow: false });
+  addCutawayBox(furnitureGroup, 6.45, 0.02, 11.56, 6.516, catH, 13.00, mats.walnutFluted, 'cabinet');
+  var catTopLed = addBox(furnitureGroup, 6.35, catH - 0.06, 11.60, 6.446, catH - 0.025, 12.96, mats.ledWarm, { castShadow: false });
   addBox(furnitureGroup, 5.92, 0.02, 11.66, 6.40, 0.56, 12.14, mats.ceramic);
-  addBox(furnitureGroup, 6.12, 0.48, 12.54, 6.45, 0.52, 12.90, mats.walnut);
-  addBox(furnitureGroup, 6.12, 0.96, 12.12, 6.45, 1.00, 12.54, mats.walnut);
-  addBox(furnitureGroup, 6.10, 1.50, 11.68, 6.45, 1.88, 12.08, mats.walnut);
-  addBox(furnitureGroup, 5.36, 0.02, 11.55, 6.54, 0.045, 11.59, mats.frameBlack);
-  var catTopBar = addBox(furnitureGroup, 5.36, catH - 0.035, 11.55, 6.54, catH, 11.59, mats.frameBlack);
+  addBox(furnitureGroup, 6.12, 0.48, 12.54, 6.446, 0.52, 12.90, mats.walnut);
+  addBox(furnitureGroup, 6.12, 0.96, 12.12, 6.446, 1.00, 12.54, mats.walnut);
+  addBox(furnitureGroup, 6.10, 1.50, 11.68, 6.446, 1.88, 12.08, mats.walnut);
+  addBox(furnitureGroup, 5.397, 0.02, 11.55, 6.448, 0.045, 11.59, mats.frameBlack);
+  var catTopBar = addBox(furnitureGroup, 5.397, catH - 0.035, 11.55, 6.448, catH, 11.59, mats.frameBlack);
   upperOnlyMeshes.push(catTopLed, catTopBar);
-  addCutawayBox(furnitureGroup, 5.36, 0.045, 11.56, 6.54, catH - 0.035, 11.585, mats.glass, 'cabinet', { castShadow: false });
+  addCutawayBox(furnitureGroup, 5.397, 0.046, 11.56, 6.448, catH - 0.036, 11.585, mats.glass, 'cabinet', { castShadow: false });
   addCutawayBox(furnitureGroup, 5.36, 0.02, 11.55, 5.395, catH, 11.59, mats.frameBlack, 'cabinet');
   addCutawayBox(furnitureGroup, 5.36, 0.02, 12.22, 5.395, catH, 12.255, mats.frameBlack, 'cabinet');
-  addCutawayBox(furnitureGroup, 5.37, 0.045, 11.59, 5.39, catH - 0.035, 13.00, mats.glass, 'cabinet', { castShadow: false });
+  addCutawayBox(furnitureGroup, 5.37, 0.045, 11.592, 5.39, catH - 0.035, 12.218, mats.glass, 'cabinet', { castShadow: false });
+  addCutawayBox(furnitureGroup, 5.37, 0.045, 12.257, 5.39, catH - 0.035, 13.00, mats.glass, 'cabinet', { castShadow: false });
 
-  // --- 5.5 独立玄关家具 ---
-  addCutawayBox(furnitureGroup, 1.48, 0.17, 5.62, 2.74, 2.93, 6.02, mats.creamCab, 'cabinet');
-  addBox(furnitureGroup, 1.52, 0.145, 5.66, 2.70, 0.17, 5.98, mats.ledWarm, { castShadow: false });
-  addBox(furnitureGroup, 1.56, 0.02, 6.62, 2.52, 0.44, 6.92, mats.walnut);
+  // --- 5.5 独立玄关家具（鞋柜 0.36m + 换鞋凳 0.26m，过道净宽 0.70m） ---
+  addCutawayBox(furnitureGroup, 1.48, 0.172, 5.624, 2.74, 2.93, 5.98, mats.creamCab, 'cabinet');
+  addBox(furnitureGroup, 1.52, 0.145, 5.66, 2.70, 0.168, 5.95, mats.ledWarm, { castShadow: false });
+  addBox(furnitureGroup, 1.56, 0.02, 6.68, 2.52, 0.44, 6.935, mats.walnut);
 
   // --- 5.6 卧室 B 主方案 B2（北窗主升降桌 1.65–1.75m + 西墙副升降桌 + 双层隔板 + 东北窄高书架柜 + 南墙通顶换季衣柜 + 东南 1.5m 折叠沙发床） ---
-  // 北窗主升降桌（1.65–1.75m）— 纤薄 3cm 桌面 + 极简金属 T 型升降腿
-  addBox(furnitureGroup, 9.26, 0.02, 2.22, 9.31, 0.72, 2.27, mats.darkMetal);
+  // 北窗主升降桌（1.65–1.75m）— 纤薄 3cm 桌面 + 极简金属 T 型升降腿（腿柱起于底脚之上，零共面）
+  addBox(furnitureGroup, 9.26, 0.046, 2.22, 9.31, 0.718, 2.27, mats.darkMetal);
   addBox(furnitureGroup, 9.26, 0.02, 2.02, 9.31, 0.045, 2.48, mats.darkMetal);
-  addBox(furnitureGroup, 10.58, 0.02, 2.22, 10.63, 0.72, 2.27, mats.darkMetal);
+  addBox(furnitureGroup, 10.58, 0.046, 2.22, 10.63, 0.718, 2.27, mats.darkMetal);
   addBox(furnitureGroup, 10.58, 0.02, 2.02, 10.63, 0.045, 2.48, mats.darkMetal);
-  addBox(furnitureGroup, 9.15, 0.72, 1.92, 10.75, 0.752, 2.58, mats.creamCab); // 北窗主升降桌（1.65–1.75m）
-  addBox(furnitureGroup, 9.52, 0.752, 2.22, 10.36, 0.764, 2.50, mats.walnut);
+  addBox(furnitureGroup, 9.15, 0.72, 1.924, 10.75, 0.752, 2.58, mats.creamCab); // 北窗主升降桌（1.65–1.75m）
+  addBox(furnitureGroup, 9.52, 0.756, 2.22, 10.36, 0.766, 2.50, mats.walnut);
   addBox(furnitureGroup, 9.50, 0.87, 2.02, 10.38, 1.24, 2.06, mats.frameBlack);
-  addBox(furnitureGroup, 9.53, 0.89, 2.06, 10.35, 1.22, 2.07, mats.screenDark, { castShadow: false });
-  addBox(furnitureGroup, 9.24, 0.752, 1.98, 9.38, 0.96, 2.11, mats.walnutDark);
-  addBox(furnitureGroup, 10.50, 0.752, 1.98, 10.64, 0.96, 2.11, mats.walnutDark);
+  addBox(furnitureGroup, 9.53, 0.89, 2.064, 10.35, 1.22, 2.072, mats.screenDark, { castShadow: false });
+  addBox(furnitureGroup, 9.24, 0.754, 1.98, 9.38, 0.96, 2.11, mats.walnutDark);
+  addBox(furnitureGroup, 10.50, 0.754, 1.98, 10.64, 0.96, 2.11, mats.walnutDark);
   var bedBChair1 = addErgoChair(10.17, 2.86, Math.PI, true);
 
   // 西墙副升降桌 + 双层隔板
-  addBox(furnitureGroup, 8.80, 0.02, 2.06, 8.85, 0.72, 2.11, mats.darkMetal);
+  addBox(furnitureGroup, 8.80, 0.046, 2.06, 8.85, 0.718, 2.11, mats.darkMetal);
   addBox(furnitureGroup, 8.62, 0.02, 2.06, 9.04, 0.045, 2.11, mats.darkMetal);
-  addBox(furnitureGroup, 8.80, 0.02, 3.14, 8.85, 0.72, 3.19, mats.darkMetal);
+  addBox(furnitureGroup, 8.80, 0.046, 3.14, 8.85, 0.718, 3.19, mats.darkMetal);
   addBox(furnitureGroup, 8.62, 0.02, 3.14, 9.04, 0.045, 3.19, mats.darkMetal);
-  addBox(furnitureGroup, 8.51, 0.72, 1.92, 9.15, 0.752, 3.32, mats.creamCab);
-  addBox(furnitureGroup, 8.56, 0.752, 1.97, 8.78, 1.14, 2.34, mats.frameBlack);
+  addBox(furnitureGroup, 8.51, 0.72, 1.924, 9.148, 0.752, 3.32, mats.creamCab);
+  addBox(furnitureGroup, 8.56, 0.754, 1.97, 8.78, 1.14, 2.34, mats.frameBlack);
   addBox(furnitureGroup, 8.56, 0.87, 2.58, 8.60, 1.22, 3.12, mats.frameBlack);
-  addBox(furnitureGroup, 8.60, 0.89, 2.61, 8.61, 1.20, 3.09, mats.screenDark, { castShadow: false });
+  addBox(furnitureGroup, 8.604, 0.89, 2.61, 8.612, 1.20, 3.09, mats.screenDark, { castShadow: false });
   var bedBChair2 = addErgoChair(9.30, 2.96, -Math.PI * 0.5, true);
-  addBox(furnitureGroup, 8.50, 1.54, 2.02, 8.73, 1.575, 3.24, mats.walnut);
-  addBox(furnitureGroup, 8.50, 1.96, 2.02, 8.73, 1.995, 3.24, mats.creamCab);
+  addBox(furnitureGroup, 8.496, 1.54, 2.02, 8.73, 1.575, 3.24, mats.walnut);
+  addBox(furnitureGroup, 8.496, 1.96, 2.02, 8.73, 1.995, 3.24, mats.creamCab);
 
-  // 东北窄高书架柜
-  addBox(furnitureGroup, 10.77, 0.02, 1.92, 11.35, 0.66, 2.25, mats.creamCab);
-  addBox(furnitureGroup, 10.77, 0.66, 1.92, 11.35, 2.12, 1.96, mats.walnut);
-  addBox(furnitureGroup, 10.77, 0.66, 1.92, 10.80, 2.12, 2.25, mats.creamCab);
-  addBox(furnitureGroup, 11.32, 0.66, 1.92, 11.35, 2.12, 2.25, mats.creamCab);
-  addBox(furnitureGroup, 10.77, 2.08, 1.92, 11.35, 2.12, 2.25, mats.creamCab);
-  addBox(furnitureGroup, 10.80, 1.04, 1.96, 11.32, 1.07, 2.24, mats.creamCab);
-  addBox(furnitureGroup, 10.80, 1.40, 1.96, 11.32, 1.43, 2.24, mats.creamCab);
-  addBox(furnitureGroup, 10.80, 1.76, 1.96, 11.32, 1.79, 2.24, mats.creamCab);
-  addBox(furnitureGroup, 10.82, 1.73, 1.98, 11.30, 1.76, 2.02, mats.ledWarm, { castShadow: false });
+  // 东北窄高书架柜（背板/侧板/顶板/层板严格非共面拼接，零闪烁）
+  addBox(furnitureGroup, 10.77, 0.02, 1.924, 11.35, 0.66, 2.25, mats.creamCab);
+  addBox(furnitureGroup, 10.802, 0.662, 1.924, 11.318, 2.078, 1.96, mats.walnut);
+  addBox(furnitureGroup, 10.77, 0.662, 1.924, 10.80, 2.078, 2.25, mats.creamCab);
+  addBox(furnitureGroup, 11.32, 0.662, 1.924, 11.35, 2.078, 2.25, mats.creamCab);
+  addBox(furnitureGroup, 10.77, 2.08, 1.924, 11.35, 2.12, 2.25, mats.creamCab);
+  addBox(furnitureGroup, 10.802, 1.04, 1.964, 11.318, 1.07, 2.24, mats.creamCab);
+  addBox(furnitureGroup, 10.802, 1.40, 1.964, 11.318, 1.43, 2.24, mats.creamCab);
+  addBox(furnitureGroup, 10.802, 1.76, 1.964, 11.318, 1.79, 2.24, mats.creamCab);
+  addBox(furnitureGroup, 10.82, 1.73, 1.98, 11.30, 1.756, 2.02, mats.ledWarm, { castShadow: false });
 
   // 南墙通顶换季衣柜（1.18m 极简无拉手通顶至 2.94m，3D 剖面态自动平齐剖切！）
-  addBox(furnitureGroup, 8.51, 0.02, 4.50, 9.69, 0.07, 5.06, mats.walnutDark);
-  addCutawayBox(furnitureGroup, 8.51, 0.07, 4.50, 9.69, 2.94, 5.06, mats.creamCab, 'cabinet');
+  addBox(furnitureGroup, 8.51, 0.02, 4.50, 9.69, 0.068, 5.055, mats.walnutDark);
+  addCutawayBox(furnitureGroup, 8.51, 0.07, 4.50, 9.69, 2.94, 5.055, mats.creamCab, 'cabinet');
 
   // 东南 1.5m 折叠沙发床（支持一键切换：收起态 1.55m×0.90m 沙发 / 展开态 1.50m×2.00m 舒睡客床）+ 落地灯
   var sofaBedFoldedGroup = new THREE.Group();
@@ -1322,15 +1333,15 @@ export function mountFloorPlan3D(canvas, options) {
   for (var sfi = 0; sfi < sfLegs.length; sfi++) {
     addCyl(sofaBedFoldedGroup, sfLegs[sfi][0], 0.075, sfLegs[sfi][1], 0.018, 0.014, 0.14, mats.walnutDark, 10, true);
   }
-  addBox(sofaBedFoldedGroup, 10.45, 0.14, 2.93, 11.35, 0.21, 4.47, mats.walnut);
-  addBox(sofaBedFoldedGroup, 10.46, 0.21, 2.93, 11.35, 0.58, 3.00, mats.walnut); // north walnut arm
-  addBox(sofaBedFoldedGroup, 10.46, 0.21, 4.40, 11.35, 0.58, 4.47, mats.walnut); // south walnut arm
-  addBox(sofaBedFoldedGroup, 10.45, 0.21, 3.00, 11.12, 0.42, 4.40, mats.sofaMain); // linen seat
+  addBox(sofaBedFoldedGroup, 10.45, 0.14, 2.93, 11.35, 0.208, 4.47, mats.walnut);
+  addBox(sofaBedFoldedGroup, 10.46, 0.21, 2.93, 11.35, 0.58, 2.998, mats.walnut); // north walnut arm
+  addBox(sofaBedFoldedGroup, 10.46, 0.21, 4.402, 11.35, 0.58, 4.47, mats.walnut); // south walnut arm
+  addBox(sofaBedFoldedGroup, 10.45, 0.21, 3.00, 11.116, 0.42, 4.40, mats.sofaMain); // linen seat
   addBox(sofaBedFoldedGroup, 11.12, 0.21, 3.00, 11.34, 0.80, 4.40, mats.sofaBack); // backrest
-  addBox(sofaBedFoldedGroup, 10.94, 0.42, 3.08, 11.10, 0.68, 3.42, mats.pillowSage);
-  addBox(sofaBedFoldedGroup, 10.94, 0.42, 3.98, 11.10, 0.68, 4.32, mats.pillowTerra);
+  addBox(sofaBedFoldedGroup, 10.94, 0.424, 3.08, 11.10, 0.68, 3.42, mats.pillowSage);
+  addBox(sofaBedFoldedGroup, 10.94, 0.424, 3.98, 11.10, 0.68, 4.32, mats.pillowTerra);
 
-  // 2) 展开态：1.50m × 2.00m 完整舒睡客床（x: 9.35..11.35, z: 2.94..4.44，铺好浅暖白+浅驼色床品被褥、两只枕头、深胡桃木高脚床框）
+  // 2) 展开态：1.50m × 2.00m 完整舒睡客床（x: 9.35..11.35, z: 2.94..4.44，非共面叠层）
   var obLegs = [
     [9.40, 2.97], [10.35, 2.97], [11.28, 2.97],
     [9.40, 4.41], [10.35, 4.41], [11.28, 4.41],
@@ -1339,17 +1350,17 @@ export function mountFloorPlan3D(canvas, options) {
     addCyl(sofaBedOpenGroup, obLegs[obi][0], 0.075, obLegs[obi][1], 0.018, 0.014, 0.14, mats.walnutDark, 10, true);
   }
   // 深胡桃木床框 + 东侧极简床头靠板
-  addBox(sofaBedOpenGroup, 9.34, 0.14, 2.92, 11.35, 0.22, 4.46, mats.walnutDark);
+  addBox(sofaBedOpenGroup, 9.34, 0.14, 2.92, 11.35, 0.218, 4.46, mats.walnutDark);
   addBox(sofaBedOpenGroup, 11.28, 0.22, 2.92, 11.35, 0.78, 4.46, mats.walnut);
-  addBox(sofaBedOpenGroup, 10.46, 0.22, 2.92, 11.35, 0.46, 2.96, mats.walnut); // sleek folded side trim N
-  addBox(sofaBedOpenGroup, 10.46, 0.22, 4.42, 11.35, 0.46, 4.46, mats.walnut); // sleek folded side trim S
+  addBox(sofaBedOpenGroup, 10.46, 0.22, 2.92, 11.276, 0.46, 2.96, mats.walnut); // sleek folded side trim N
+  addBox(sofaBedOpenGroup, 10.46, 0.22, 4.42, 11.276, 0.46, 4.46, mats.walnut); // sleek folded side trim S
   // 舒睡床垫 + 浅暖白亚麻被褥 + 浅驼色床尾盖毯 + 两只蓬松枕头
-  addBox(sofaBedOpenGroup, 9.37, 0.22, 2.95, 11.28, 0.37, 4.43, mats.pillowCream);
-  addBox(sofaBedOpenGroup, 9.36, 0.36, 2.94, 10.86, 0.46, 4.44, mats.duvet); // 浅暖白被褥
-  addBox(sofaBedOpenGroup, 9.35, 0.45, 2.93, 9.98, 0.50, 4.45, mats.throwCamel); // 浅驼色床尾搭毯
-  addBox(sofaBedOpenGroup, 10.86, 0.37, 3.04, 11.24, 0.52, 3.64, mats.pillowCream); // 北侧枕头
-  addBox(sofaBedOpenGroup, 10.86, 0.37, 3.74, 11.24, 0.52, 4.34, mats.pillowCream); // 南侧枕头
-  addBox(sofaBedOpenGroup, 10.74, 0.39, 3.46, 10.88, 0.54, 3.92, mats.pillowSage); // 点缀靠枕
+  addBox(sofaBedOpenGroup, 9.37, 0.222, 2.964, 11.274, 0.360, 4.416, mats.pillowCream);
+  addBox(sofaBedOpenGroup, 9.36, 0.364, 2.95, 10.85, 0.454, 4.43, mats.duvet); // 浅暖白被褥
+  addBox(sofaBedOpenGroup, 9.35, 0.458, 2.94, 9.98, 0.504, 4.44, mats.throwCamel); // 浅驼色床尾搭毯
+  addBox(sofaBedOpenGroup, 10.86, 0.364, 3.04, 11.24, 0.514, 3.64, mats.pillowCream); // 北侧枕头
+  addBox(sofaBedOpenGroup, 10.86, 0.364, 3.74, 11.24, 0.514, 4.34, mats.pillowCream); // 南侧枕头
+  addBox(sofaBedOpenGroup, 10.74, 0.458, 3.46, 10.85, 0.56, 3.92, mats.pillowSage); // 点缀靠枕
   sofaBedOpenGroup.visible = false;
 
   // 东南角极简落地灯（与收起/展开态均零碰撞）
@@ -1359,14 +1370,14 @@ export function mountFloorPlan3D(canvas, options) {
 
   // --- 5.7 卧室 A 力量健身房（深蹲架 + 杠铃片 + 卧推凳 + 哑铃架 + 胡桃木洞洞板 + 整墙镜 + 天猫精灵闺蜜机） ---
   var rx0 = 1.42, rx1 = 2.52, rz0 = 0.42, rz1 = 1.46, rackH = 2.15;
-  addBox(furnitureGroup, rx0, 0.02, rz0, rx0 + 0.08, rackH, rz0 + 0.08, mats.frameBlack);
-  addBox(furnitureGroup, rx1 - 0.08, 0.02, rz0, rx1, rackH, rz0 + 0.08, mats.frameBlack);
-  addBox(furnitureGroup, rx0, 0.02, rz1 - 0.08, rx0 + 0.08, rackH, rz1, mats.frameBlack);
-  addBox(furnitureGroup, rx1 - 0.08, 0.02, rz1 - 0.08, rx1, rackH, rz1, mats.frameBlack);
+  addBox(furnitureGroup, rx0, 0.02, rz0, rx0 + 0.08, rackH - 0.082, rz0 + 0.08, mats.frameBlack);
+  addBox(furnitureGroup, rx1 - 0.08, 0.02, rz0, rx1, rackH - 0.082, rz0 + 0.08, mats.frameBlack);
+  addBox(furnitureGroup, rx0, 0.02, rz1 - 0.08, rx0 + 0.08, rackH - 0.082, rz1, mats.frameBlack);
+  addBox(furnitureGroup, rx1 - 0.08, 0.02, rz1 - 0.08, rx1, rackH - 0.082, rz1, mats.frameBlack);
   addBox(furnitureGroup, rx0, rackH - 0.08, rz0, rx1, rackH, rz0 + 0.08, mats.frameBlack);
   addBox(furnitureGroup, rx0, rackH - 0.08, rz1 - 0.08, rx1, rackH, rz1, mats.frameBlack);
-  addBox(furnitureGroup, rx0, rackH - 0.08, rz0, rx0 + 0.08, rackH, rz1, mats.frameBlack);
-  addBox(furnitureGroup, rx1 - 0.08, rackH - 0.08, rz0, rx1, rackH, rz1, mats.frameBlack);
+  addBox(furnitureGroup, rx0, rackH - 0.08, rz0 + 0.082, rx0 + 0.08, rackH, rz1 - 0.082, mats.frameBlack);
+  addBox(furnitureGroup, rx1 - 0.08, rackH - 0.08, rz0 + 0.082, rx1, rackH, rz1 - 0.082, mats.frameBlack);
   // Barbell + weight plates
   var barbell = addCyl(furnitureGroup, (rx0 + rx1) * 0.5, 0.94, rz1 - 0.05, 0.018, 0.018, 1.68, mats.chrome, 12, true);
   barbell.rotation.z = Math.PI * 0.5;
@@ -1376,86 +1387,86 @@ export function mountFloorPlan3D(canvas, options) {
   }
   addBox(furnitureGroup, 2.75, 0.04, 1.25, 3.65, 0.44, 1.68, mats.darkMetal); // weight bench
   addBox(furnitureGroup, 1.34, 0.04, 2.02, 1.78, 0.72, 3.12, mats.darkMetal); // dumbbell rack
-  addBox(furnitureGroup, 1.30, 0.98, 2.00, 1.35, 1.98, 3.10, mats.walnut); // walnut pegboard
+  addBox(furnitureGroup, 1.336, 0.98, 2.00, 1.376, 1.98, 3.10, mats.walnut); // walnut pegboard proud of west wall
   addBox(furnitureGroup, 4.00, 0.08, 0.65, 4.05, 2.28, 2.65, mats.mirror); // east full-wall mirror
-  addBox(furnitureGroup, 4.01, 2.28, 0.65, 4.05, 2.31, 2.65, mats.ledWarm, { castShadow: false });
-  // 天猫精灵闺蜜机 (SE corner rolling touch screen)
-  var gmX = 3.80, gmZ = 2.94, gmRot = -0.58;
-  addCyl(furnitureGroup, gmX, 0.045, gmZ, 0.17, 0.18, 0.05, mats.ceramic, 20, true);
+  addBox(furnitureGroup, 4.01, 2.284, 0.65, 4.05, 2.314, 2.65, mats.ledWarm, { castShadow: false });
+  // 天猫精灵闺蜜机 (东墙力量区外侧安全停靠位，完全让开门洞内侧净空！)
+  var gmX = 3.84, gmZ = 2.15, gmRot = -0.58;
+  addCyl(furnitureGroup, gmX, 0.045, gmZ, 0.15, 0.16, 0.05, mats.ceramic, 20, true);
   addCyl(furnitureGroup, gmX, 0.50, gmZ, 0.018, 0.022, 0.88, mats.chrome, 12, true);
-  addBox(furnitureGroup, 3.63, 0.90, 2.91, 3.97, 1.44, 2.96, mats.frameBlack, { rotY: gmRot, pivX: gmX, pivZ: gmZ });
-  addBox(furnitureGroup, 3.65, 0.93, 2.896, 3.95, 1.41, 2.916, mats.screenDark, { rotY: gmRot, pivX: gmX, pivZ: gmZ, castShadow: false });
+  addBox(furnitureGroup, gmX - 0.17, 0.90, gmZ - 0.03, gmX + 0.17, 1.44, gmZ + 0.02, mats.frameBlack, { rotY: gmRot, pivX: gmX, pivZ: gmZ });
+  addBox(furnitureGroup, gmX - 0.15, 0.93, gmZ - 0.044, gmX + 0.15, 1.41, gmZ - 0.036, mats.screenDark, { rotY: gmRot, pivX: gmX, pivZ: gmZ, castShadow: false });
 
   // --- 5.8 主卧方案 B（北段更衣梳妆 + 梳妆台上方通顶吊柜 + 柔性隔断 + 睡眠区零衣柜 · 东墙留白约 1.60m + 极简深胡桃木壁挂隔板 + 西墙上方正投投影仪） ---
-  addBox(furnitureGroup, 8.22, 0.02, 7.05, 10.22, 0.07, 7.62, mats.walnutDark);
-  addCutawayBox(furnitureGroup, 8.22, 0.07, 7.05, 9.42, 2.94, 7.62, mats.creamCab, 'cabinet');
-  addCutawayBox(furnitureGroup, 9.42, 0.07, 7.05, 9.98, 2.18, 7.12, mats.walnutDark, 'cabinet'); // open secondary-clothes niche
-  var masterNicheLed = addBox(furnitureGroup, 9.46, 2.04, 7.12, 9.94, 2.08, 7.56, mats.ledWarm, { castShadow: false });
+  addBox(furnitureGroup, 8.22, 0.02, 7.046, 10.22, 0.068, 7.62, mats.walnutDark);
+  addCutawayBox(furnitureGroup, 8.22, 0.07, 7.046, 9.418, 2.94, 7.62, mats.creamCab, 'cabinet');
+  addCutawayBox(furnitureGroup, 9.42, 0.07, 7.046, 9.978, 2.178, 7.12, mats.walnutDark, 'cabinet'); // open secondary-clothes niche
+  var masterNicheLed = addBox(furnitureGroup, 9.46, 2.04, 7.124, 9.94, 2.078, 7.56, mats.ledWarm, { castShadow: false });
   addCutawayBox(furnitureGroup, 9.54, 0.62, 7.20, 9.70, 1.92, 7.46, mats.creamCab, 'cabinet');
   addCutawayBox(furnitureGroup, 9.74, 0.58, 7.22, 9.90, 1.92, 7.46, mats.sofaBack, 'cabinet');
-  addBox(furnitureGroup, 9.47, 0.08, 7.16, 9.93, 0.44, 7.64, mats.walnut); // hamper
-  var masterNicheTop = addBox(furnitureGroup, 9.42, 2.18, 7.05, 9.98, 2.94, 7.62, mats.creamCab);
+  addBox(furnitureGroup, 9.47, 0.074, 7.14, 9.93, 0.44, 7.62, mats.walnut); // hamper
+  var masterNicheTop = addBox(furnitureGroup, 9.42, 2.18, 7.046, 9.978, 2.94, 7.62, mats.creamCab);
   upperOnlyMeshes.push(masterNicheLed, masterNicheTop);
-  addCutawayBox(furnitureGroup, 9.98, 0.07, 7.05, 10.22, 2.94, 7.62, mats.creamCab, 'cabinet');
-  // Side full-length mirror
-  addCutawayBox(furnitureGroup, 8.19, 0.10, 7.08, 8.22, 2.18, 7.58, mats.mirror, 'cabinet');
+  addCutawayBox(furnitureGroup, 9.98, 0.07, 7.046, 10.22, 2.94, 7.62, mats.creamCab, 'cabinet');
+  // Side full-length mirror (proud 0.006m off wardrobe west face)
+  addCutawayBox(furnitureGroup, 8.184, 0.10, 7.08, 8.214, 2.18, 7.58, mats.mirror, 'cabinet');
   // East floating walnut vanity + CRI≥95 backlit mirror + 梳妆台上方通顶吊柜 (slim 38cm depth, raised >=1.56m!)
-  addBox(furnitureGroup, 9.77, 0.68, 7.72, 10.22, 0.74, 8.76, mats.walnut);
-  addBox(furnitureGroup, 10.17, 0.84, 7.90, 10.21, 1.46, 8.58, mats.mirror);
-  addBox(furnitureGroup, 10.18, 1.46, 7.92, 10.21, 1.49, 8.56, mats.ledWarm, { castShadow: false });
-  var vanUpper = addBox(furnitureGroup, 9.84, 1.56, 7.72, 10.22, 2.94, 8.76, mats.creamCab);
+  addBox(furnitureGroup, 9.77, 0.68, 7.72, 10.224, 0.74, 8.76, mats.walnut);
+  addBox(furnitureGroup, 10.17, 0.84, 7.90, 10.214, 1.46, 8.58, mats.mirror);
+  addBox(furnitureGroup, 10.18, 1.464, 7.92, 10.214, 1.494, 8.56, mats.ledWarm, { castShadow: false });
+  var vanUpper = addBox(furnitureGroup, 9.84, 1.56, 7.72, 10.224, 2.94, 8.76, mats.creamCab);
   upperOnlyMeshes.push(vanUpper);
   addCyl(furnitureGroup, 9.46, 0.23, 8.23, 0.17, 0.15, 0.43, mats.sofaMain, 18, true);
 
-  // Flexible partition (curtain + slim black reeded glass sliding door up to 2.91m ceiling track, sliced cleanly in cutaway!)
-  var flexTrack = addBox(furnitureGroup, 6.74, 2.90, 8.87, 10.23, 2.94, 8.91, mats.frameBlack);
+  // Flexible partition (curtain + slim black reeded glass sliding door up to 2.90m ceiling track, east opening 1.46m!)
+  var flexTrack = addBox(furnitureGroup, 6.74, 2.902, 8.87, 10.226, 2.94, 8.91, mats.frameBlack);
   upperOnlyMeshes.push(flexTrack);
-  addCutawayBox(furnitureGroup, 6.76, 0.03, 8.84, 7.22, 2.90, 8.94, mats.curtainDark, 'interior');
-  addCutawayBox(furnitureGroup, 7.24, 0.03, 8.87, 7.27, 2.90, 8.91, mats.frameBlack, 'interior');
-  addCutawayBox(furnitureGroup, 8.28, 0.03, 8.87, 8.31, 2.90, 8.91, mats.frameBlack, 'interior');
-  addCutawayBox(furnitureGroup, 7.27, 0.06, 8.88, 8.28, 2.86, 8.90, mats.frostedGlass, 'interior', { castShadow: false });
+  addCutawayBox(furnitureGroup, 6.76, 0.03, 8.84, 7.22, 2.898, 8.94, mats.curtainDark, 'interior');
+  addCutawayBox(furnitureGroup, 7.24, 0.03, 8.87, 7.27, 2.898, 8.91, mats.frameBlack, 'interior');
+  addCutawayBox(furnitureGroup, 8.28, 0.03, 8.87, 8.31, 2.898, 8.91, mats.frameBlack, 'interior');
+  addCutawayBox(furnitureGroup, 7.272, 0.06, 8.88, 8.278, 2.86, 8.90, mats.frostedGlass, 'interior', { castShadow: false });
 
   // South zero-wardrobe sleep zone: fluted walnut headboard half-wall + 3500K strip + projector shelf + elevated bed
-  addBox(furnitureGroup, 6.74, 0.02, 8.96, 6.84, 1.15, 11.86, mats.walnutFluted);
-  addBox(furnitureGroup, 6.76, 1.15, 9.00, 6.84, 1.185, 11.82, mats.ledWarm, { castShadow: false });
+  addBox(furnitureGroup, 6.746, 0.02, 8.96, 6.846, 1.15, 11.86, mats.walnutFluted);
+  addBox(furnitureGroup, 6.76, 1.154, 9.00, 6.842, 1.188, 11.82, mats.ledWarm, { castShadow: false });
   // 极简深胡桃木壁挂隔板 + 西墙上方正投投影仪 (2.16m clear height)
-  addBox(furnitureGroup, 6.82, 2.16, 10.06, 7.10, 2.192, 10.58, mats.walnut);
-  addBox(furnitureGroup, 6.84, 2.192, 10.17, 7.05, 2.30, 10.47, mats.ceramic);
-  addBox(furnitureGroup, 7.04, 2.21, 10.25, 7.08, 2.28, 10.39, mats.frameBlack);
+  addBox(furnitureGroup, 6.82, 2.16, 10.06, 7.10, 2.190, 10.58, mats.walnut);
+  addBox(furnitureGroup, 6.84, 2.194, 10.17, 7.05, 2.30, 10.47, mats.ceramic);
+  addBox(furnitureGroup, 7.054, 2.21, 10.25, 7.084, 2.28, 10.39, mats.frameBlack);
   // Minimalist elevated bed (1.8m x 2.0m) on slender 18cm legs + layered duvet + folded throw + dual pillows + floating nightstands
   addCyl(furnitureGroup, 6.94, 0.095, 9.50, 0.020, 0.015, 0.18, mats.frameBlack, 10, true);
   addCyl(furnitureGroup, 8.72, 0.095, 9.50, 0.020, 0.015, 0.18, mats.frameBlack, 10, true);
   addCyl(furnitureGroup, 6.94, 0.095, 11.14, 0.020, 0.015, 0.18, mats.frameBlack, 10, true);
   addCyl(furnitureGroup, 8.72, 0.095, 11.14, 0.020, 0.015, 0.18, mats.frameBlack, 10, true);
   addBox(furnitureGroup, 6.86, 0.18, 9.42, 8.80, 0.25, 11.22, mats.walnutDark);
-  addBox(furnitureGroup, 6.89, 0.25, 9.45, 8.77, 0.44, 11.19, mats.duvet);
-  addBox(furnitureGroup, 8.12, 0.43, 9.44, 8.78, 0.48, 11.20, mats.throwCamel);
-  addBox(furnitureGroup, 6.96, 0.44, 9.56, 7.38, 0.58, 10.24, mats.pillowCream);
-  addBox(furnitureGroup, 6.96, 0.44, 10.40, 7.38, 0.58, 11.08, mats.pillowCream);
+  addBox(furnitureGroup, 6.89, 0.254, 9.45, 8.77, 0.436, 11.19, mats.duvet);
+  addBox(furnitureGroup, 8.12, 0.440, 9.44, 8.78, 0.484, 11.20, mats.throwCamel);
+  addBox(furnitureGroup, 6.96, 0.440, 9.56, 7.38, 0.58, 10.24, mats.pillowCream);
+  addBox(furnitureGroup, 6.96, 0.440, 10.40, 7.38, 0.58, 11.08, mats.pillowCream);
   addBox(furnitureGroup, 6.86, 0.34, 9.00, 7.24, 0.44, 9.38, mats.walnut);
   addBox(furnitureGroup, 6.86, 0.34, 11.26, 7.24, 0.44, 11.66, mats.walnut);
-  // Subtle bay window cushion
-  addBox(furnitureGroup, 7.50, 0.44, 11.58, 10.26, 0.49, 11.96, mats.sofaMain);
-  addBox(furnitureGroup, 9.93, 0.44, 10.24, 10.26, 0.49, 11.58, mats.sofaMain);
+  // Subtle bay window cushion (non-overlapping L-cushions, 0.004m above marble seat)
+  addBox(furnitureGroup, 7.50, 0.444, 11.58, 10.26, 0.494, 11.96, mats.sofaMain);
+  addBox(furnitureGroup, 9.93, 0.444, 10.24, 10.26, 0.494, 11.576, mats.sofaMain);
 
-  // --- 5.9 主卫 7.0㎡（双台盆 + 镜柜 + 马桶 + 独立淋浴） & 公卫 4.7㎡（干湿二分离） ---
-  addBox(furnitureGroup, 6.84, 0.42, 5.20, 8.62, 0.80, 5.74, mats.walnut);
-  addBox(furnitureGroup, 6.84, 0.78, 5.20, 8.62, 0.82, 5.74, mats.marbleTop);
-  addBox(furnitureGroup, 7.00, 0.81, 5.30, 7.58, 0.85, 5.66, mats.ceramic);
-  addBox(furnitureGroup, 7.88, 0.81, 5.30, 8.46, 0.85, 5.66, mats.ceramic);
-  addBox(furnitureGroup, 6.84, 0.98, 5.19, 8.62, 1.82, 5.28, mats.mirror);
-  addBox(furnitureGroup, 6.86, 1.82, 5.21, 8.60, 1.85, 5.27, mats.ledWarm, { castShadow: false });
-  addBox(furnitureGroup, 8.76, 0.02, 6.46, 9.22, 0.44, 6.88, mats.ceramic);
-  addBox(furnitureGroup, 8.76, 0.44, 6.72, 9.22, 0.76, 6.88, mats.ceramic);
+  // --- 5.9 主卫 7.0㎡（双台盆 + 镜柜 + 马桶 + 独立淋浴） & 公卫 4.7㎡（干湿二分离）（柜体与台面严格分层防共面闪烁） ---
+  addBox(furnitureGroup, 6.84, 0.42, 5.20, 8.62, 0.778, 5.74, mats.walnut);
+  addBox(furnitureGroup, 6.84, 0.782, 5.20, 8.62, 0.820, 5.74, mats.marbleTop);
+  addBox(furnitureGroup, 7.00, 0.824, 5.30, 7.58, 0.860, 5.66, mats.ceramic);
+  addBox(furnitureGroup, 7.88, 0.824, 5.30, 8.46, 0.860, 5.66, mats.ceramic);
+  addBox(furnitureGroup, 6.84, 0.98, 5.196, 8.62, 1.82, 5.28, mats.mirror);
+  addBox(furnitureGroup, 6.86, 1.824, 5.21, 8.60, 1.854, 5.27, mats.ledWarm, { castShadow: false });
+  addBox(furnitureGroup, 8.76, 0.02, 6.46, 9.22, 0.438, 6.88, mats.ceramic);
+  addBox(furnitureGroup, 8.76, 0.442, 6.72, 9.22, 0.76, 6.88, mats.ceramic);
   addBox(furnitureGroup, 9.38, 0.04, 5.20, 9.43, 2.15, 6.32, mats.glass, { castShadow: false });
 
   // Public Bath B
-  addBox(furnitureGroup, 6.76, 0.42, 2.60, 7.36, 0.80, 3.36, mats.walnut);
-  addBox(furnitureGroup, 6.76, 0.78, 2.60, 7.36, 0.82, 3.36, mats.marbleTop);
-  addBox(furnitureGroup, 6.86, 0.81, 2.74, 7.26, 0.85, 3.22, mats.ceramic);
+  addBox(furnitureGroup, 6.76, 0.42, 2.60, 7.36, 0.778, 3.36, mats.walnut);
+  addBox(furnitureGroup, 6.76, 0.782, 2.60, 7.36, 0.820, 3.36, mats.marbleTop);
+  addBox(furnitureGroup, 6.86, 0.824, 2.74, 7.26, 0.860, 3.22, mats.ceramic);
   addBox(furnitureGroup, 6.75, 0.96, 2.62, 6.83, 1.80, 3.34, mats.mirror);
   addBox(furnitureGroup, 6.78, 0.02, 1.72, 7.28, 0.44, 2.16, mats.ceramic);
-  addBox(furnitureGroup, 7.44, 0.04, 0.90, 7.49, 2.15, 1.88, mats.glass, { castShadow: false });
+  addBox(furnitureGroup, 7.44, 0.04, 0.92, 7.49, 2.15, 1.88, mats.glass, { castShadow: false });
 
   // =========================================================================
   // 6) Surrounding Buildings & Solar Trajectory (Sunlight Mode)
@@ -1659,7 +1670,8 @@ export function mountFloorPlan3D(canvas, options) {
   });
 
   function obstacle(x, z, r) {
-    return kitchenObstacle(x, z, r, progress, state.showFurniture);
+    return kitchenObstacle(x, z, r, progress, state.showFurniture)
+      || (state.showFurniture ? collidesWithFurniture(x, z, r, { sofaBedOpen: state.sofaBedOpen }) : null);
   }
 
   function moveKitchen(key, goal) {
@@ -1816,7 +1828,7 @@ export function mountFloorPlan3D(canvas, options) {
     var isFull = state.mode === 'interior' || state.mode === 'walk';
     ceilingGroup.visible = isFull;
     // Avoid clipping through foreground leaves when the lens sits within the canopy.
-    diningPlant.visible = !isFull || Math.hypot(state.fpPos.x - 5.96, state.fpPos.z - 7.68) > 0.72;
+    diningPlant.visible = !isFull || Math.hypot(state.fpPos.x - 5.78, state.fpPos.z - 8.06) > 0.72;
     baseSlabGroup.visible = !isFull;
 
     for (var u = 0; u < upperOnlyMeshes.length; u++) {
@@ -2122,10 +2134,16 @@ export function mountFloorPlan3D(canvas, options) {
   function updateCameraTransform() {
     if (state.mode === 'interior' || state.mode === 'walk') {
       state.fpFov += (state.targetFpFov - state.fpFov) * 0.18;
+      var projDirty = false;
       if (Math.abs(camera.fov - state.fpFov) > 0.05) {
         camera.fov = state.fpFov;
-        camera.updateProjectionMatrix();
+        projDirty = true;
       }
+      if (camera.far !== 360) {
+        camera.far = 360;
+        projDirty = true;
+      }
+      if (projDirty) camera.updateProjectionMatrix();
       camera.position.copy(state.fpPos);
       var cosP = Math.cos(state.fpPitch);
       camera.lookAt(
@@ -2134,10 +2152,16 @@ export function mountFloorPlan3D(canvas, options) {
         state.fpPos.z + Math.cos(state.fpYaw) * cosP * 4.0,
       );
     } else {
+      var projDirty2 = false;
       if (Math.abs(camera.fov - 46) > 0.05) {
         camera.fov = 46;
-        camera.updateProjectionMatrix();
+        projDirty2 = true;
       }
+      if (camera.far !== 600) {
+        camera.far = 600;
+        projDirty2 = true;
+      }
+      if (projDirty2) camera.updateProjectionMatrix();
       var cosP2 = Math.cos(state.pitch);
       var sinP2 = Math.sin(state.pitch);
       var sinY2 = Math.sin(state.yaw);
@@ -2203,8 +2227,9 @@ export function mountFloorPlan3D(canvas, options) {
         warning = ACTIONS[contact] + '挡路 · 请先收起或绕行';
         return;
       }
-      if (res.collided && state.fpPos.z < 5.6 && state.fpPos.x < 6.68) warning = '前方受阻 · 可收起厨具或绕行';
-      else if (!res.collided) warning = '';
+      if (res.collided && (contact === 'fixture' || (state.fpPos.x > 4.13 && state.fpPos.z < 5.6 && state.fpPos.x < 6.68))) {
+        warning = '前方受阻 · 可收起厨具或绕行';
+      } else if (!res.collided) warning = '';
       state.fpPos.x = res.x;
       state.fpPos.z = res.z;
     }

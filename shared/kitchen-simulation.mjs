@@ -1,3 +1,5 @@
+import { COFFEE_BAR_BOX } from './floorplan-geometry.mjs';
+
 // Metres, +X east / +Z south. The housings follow the model. Hardware travel is illustrative.
 export const KITCHEN_STOPS = [
   { id: 'bar', label: '水吧入口', x: 4.79, z: 4.12, yaw: 2.82, pitch: -0.25 },
@@ -23,11 +25,15 @@ export function slidingLeaves(closed) {
   }));
 }
 
-const fixtures = [
-  [2.97, 3.48, 3.50, 5.52], [4.66, 4.50, 5.55, 6.82],
-  [4.24, 5.58, 4.63, 6.62], [5.58, 5.58, 5.97, 6.62],
-  [4.21, 0.92, 6.59, 1.53], [4.21, 1.53, 4.85, 3.19], [5.96, 2.32, 6.58, 3.22],
-].map(([x0, z0, x1, z1]) => ({ x0, z0, x1, z1 }));
+export const KITCHEN_FIXTURES = [
+  { x0: COFFEE_BAR_BOX.x0, z0: COFFEE_BAR_BOX.z0, x1: COFFEE_BAR_BOX.x1, z1: COFFEE_BAR_BOX.z1 },
+  ...[
+    [4.66, 4.50, 5.55, 6.82],
+    [4.24, 5.58, 4.63, 6.62], [5.58, 5.58, 5.97, 6.62],
+    [4.21, 0.92, 6.59, 1.53], [4.21, 1.53, 4.85, 3.06], [5.96, 2.32, 6.58, 3.22],
+  ].map(([x0, z0, x1, z1]) => ({ x0, z0, x1, z1 })),
+];
+const fixtures = KITCHEN_FIXTURES;
 
 // A rotated leaf is a thick line segment, not its entire swept rectangle.
 export function kitchenObstacle(x, z, radius, progress, furniture = true) {
