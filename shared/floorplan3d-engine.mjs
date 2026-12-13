@@ -17,7 +17,7 @@ import {
 } from './floorplan-geometry.mjs';
 
 export const FLOORPLAN_3D_VIEWS = [
-  { id: 'overview', label: '全景鸟瞰', yaw: -0.20, pitch: 0.94, dist: 16.0, tx: 5.76, tz: 7.42 },
+  { id: 'overview', label: '全景鸟瞰', yaw: -0.20, pitch: 0.90, dist: 17.5, tx: 5.76, tz: 7.12 },
   { id: 'sunlight-context', label: '☀️ 周边日照鸟瞰', yaw: -0.46, pitch: 0.54, dist: 132.0, tx: 16.0, tz: 14.0 },
   { id: 'dining-kitchen', label: '餐厨咖啡水吧 + 岛台', yaw: 0.34, pitch: 0.62, dist: 7.4, tx: 4.85, tz: 4.15 },
   { id: 'great-hall', label: '63㎡ 大横厅 + 阳台三段/猫房', yaw: -0.24, pitch: 0.56, dist: 9.4, tx: 3.50, tz: 10.35 },

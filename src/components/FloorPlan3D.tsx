@@ -518,7 +518,7 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
 
         {/* 3D / 室内 / 漫游 / 日照 统一 WebGL 舞台 */}
         <div
-          className={`grid h-full w-full ${mode === 'plan' ? 'hidden' : ''} ${
+          className={`grid h-full w-full min-h-0 ${mode === 'plan' ? 'hidden' : ''} ${
             mode === 'interior' || mode === 'walk'
               ? 'overflow-hidden rounded-xl border border-sand/60 shadow-inner'
               : ''
@@ -529,7 +529,7 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
           }`}
         >
           <div
-            className={`relative h-full w-full ${
+            className={`relative h-full w-full min-h-0 min-w-0 overflow-hidden ${
               mode === 'interior' && splitRender && activeRender
                 ? 'border-b border-sand md:border-b-0 md:border-r'
                 : ''
@@ -537,7 +537,7 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
           >
             <canvas
               ref={canvasRef}
-              className="block h-full w-full select-none"
+              className="absolute inset-0 block h-full w-full select-none"
               aria-label="交互式 3D 户型模型（上北下南左西右东）"
             />
 

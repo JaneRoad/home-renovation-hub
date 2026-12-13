@@ -172,7 +172,7 @@ describe('北次卧折叠沙发床一键切换 + 建筑广角与真实净高参�
   });
 
   it('3D 引擎采用 2.95m 真实净高、72–75° 建筑广角与紧凑剖面视距，并支持 setSofaBedOpen', () => {
-    expect(FLOORPLAN_3D_VIEWS[0].dist).toBeLessThanOrEqual(16.0);
+    expect(FLOORPLAN_3D_VIEWS[0].dist).toBeLessThanOrEqual(18.0);
     for (const cam of INTERIOR_CAMERA_VIEWS) {
       expect(cam.fov).toBeGreaterThanOrEqual(72);
       expect(cam.fov).toBeLessThanOrEqual(75);
