@@ -33,15 +33,15 @@ export const FLOOR_ZONES = [
 
 /** Walk 漫游模式「直达房间 ▾」9 大瞬移锚点（yaw 为水平视角：0=+Z 南, Math.PI=-Z 北, Math.PI/2=+X 东, -Math.PI/2=-X 西） */
 export const WALK_WAYPOINTS = [
-  { id: 'living', label: '63㎡ 大横厅', x: 5.55, z: 11.40, yaw: -2.42, pitch: -0.04 },
-  { id: 'dining', label: '餐厨水吧岛台', x: 6.08, z: 7.20, yaw: -2.68, pitch: -0.05 },
-  { id: 'entry', label: '玄关入户', x: 2.05, z: 6.30, yaw: 1.38, pitch: -0.04 },
-  { id: 'balcony', label: '南阳台与猫房', x: 3.95, z: 12.18, yaw: 1.48, pitch: -0.05 },
-  { id: 'master-sleep', label: '主卧睡眠区', x: 9.48, z: 11.08, yaw: -2.55, pitch: -0.06 },
-  { id: 'master-dress', label: '主卧北侧更衣梳妆', x: 7.65, z: 8.22, yaw: 1.15, pitch: -0.05 },
-  { id: 'study', label: '北次卧书房客卧', x: 9.45, z: 4.18, yaw: 2.48, pitch: -0.06 },
-  { id: 'gym', label: '卧室 A 力量健身房', x: 3.55, z: 2.75, yaw: -2.42, pitch: -0.05 },
-  { id: 'bath-dry', label: '公卫干区', x: 7.68, z: 4.22, yaw: -3.02, pitch: -0.05 },
+  { id: 'living', label: '63㎡ 大横厅', x: 4.92, z: 11.75, yaw: -2.46, pitch: -0.02 },
+  { id: 'dining', label: '餐厨水吧岛台', x: 6.18, z: 7.95, yaw: -2.68, pitch: -0.03 },
+  { id: 'entry', label: '玄关入户', x: 2.05, z: 6.30, yaw: 1.38, pitch: -0.02 },
+  { id: 'balcony', label: '南阳台与猫房', x: 3.72, z: 12.18, yaw: 1.52, pitch: -0.02 },
+  { id: 'master-sleep', label: '主卧睡眠区', x: 9.72, z: 11.30, yaw: -2.62, pitch: -0.03 },
+  { id: 'master-dress', label: '主卧北侧更衣梳妆', x: 7.55, z: 8.22, yaw: 1.18, pitch: -0.03 },
+  { id: 'study', label: '北次卧书房客卧', x: 8.92, z: 4.02, yaw: 2.34, pitch: -0.04 },
+  { id: 'gym', label: '卧室 A 力量健身房', x: 3.72, z: 2.95, yaw: -2.42, pitch: -0.03 },
+  { id: 'bath-dry', label: '公卫干区', x: 7.68, z: 4.22, yaw: -3.02, pitch: -0.03 },
 ];
 
 /**
@@ -111,15 +111,32 @@ function collidesWithAnyWall(x, z, radius, walls) {
   return false;
 }
 
+/** 北次卧 B 折叠沙发床展开成 1.50m×2.00m 客床时的碰撞盒（与西门扇、北桌、西桌、南墙换季柜零穿模） */
+export const SOFA_BED_OPEN_BOX = {
+  id: 'opt-sofabed-open',
+  x0: 9.35,
+  z0: 2.94,
+  x1: 11.35,
+  z1: 4.44,
+};
+
 /**
  * 第一人称 Walk 碰撞检测与沿墙顺滑滑行（纯函数，可独立单测）。
  */
 export function resolveWalkMovement(pos, dx, dz, opts = {}) {
   const radius = opts.radius !== undefined ? opts.radius : 0.22;
   const glassDoorClosed = !!opts.glassDoorClosed;
-  const walls = glassDoorClosed
-    ? COLLISION_WALLS.concat([{ id: 'opt-glass-door', x0: 2.90, z0: 7.60, x1: 3.02, z1: 11.54 }])
-    : COLLISION_WALLS;
+  const sofaBedOpen = !!opts.sofaBedOpen;
+  let walls = COLLISION_WALLS;
+  if (glassDoorClosed || sofaBedOpen) {
+    walls = COLLISION_WALLS.slice();
+    if (glassDoorClosed) {
+      walls.push({ id: 'opt-glass-door', x0: 2.90, z0: 7.60, x1: 3.02, z1: 11.54 });
+    }
+    if (sofaBedOpen) {
+      walls.push(SOFA_BED_OPEN_BOX);
+    }
+  }
 
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.12));
   const sx = dx / steps;
@@ -182,60 +199,70 @@ export function computeLightingProfile(hour, mode = '3d', sunAltDeg = null) {
   else if (h >= 17.2) phase = 'dusk';
 
   // Sky dome colors (zenith, horizon, ground) + studio backdrop
-  let skyZenith = '#92BCE6';
-  let skyHorizon = '#F2ECE3';
-  let skyGlow = '#FFF5E2';
-  let sunColor = '#FFF6E8';
-  let sunIntensity = 2.15;
-  let hemiSky = '#F5F7FA';
-  let hemiGround = '#C8BEB0';
-  let hemiIntensity = 0.92;
-  let exposure = 1.08;
+  let skyZenith = '#8BC0EC';
+  let skyHorizon = '#F5F2EC';
+  let skyGlow = '#FFF7E8';
+  let sunColor = '#FFF9F0';
+  let sunIntensity = 2.18;
+  let hemiSky = '#FFFFFF';
+  let hemiGround = '#E2DBD0';
+  let hemiIntensity = 1.24;
+  let ambientIntensity = 0.26;
+  let fillIntensity = 0.68;
+  let exposure = 1.15;
 
   if (phase === 'dawn') {
     const t = Math.max(0, Math.min(1, (h - 6.0) / 1.5));
-    skyZenith = t < 0.5 ? '#5E7299' : '#7393BC';
-    skyHorizon = '#F2CBB0';
-    skyGlow = '#FFD5A8';
-    sunColor = '#FFCC99';
-    sunIntensity = 0.85 + t * 0.95;
-    hemiSky = '#F0DFD4';
-    hemiGround = '#9B8B7C';
-    hemiIntensity = 0.62 + t * 0.2;
-    exposure = 1.02 + t * 0.04;
+    skyZenith = t < 0.5 ? '#6A83AD' : '#7FA3CE';
+    skyHorizon = '#F5D6BE';
+    skyGlow = '#FFDCBA';
+    sunColor = '#FFD4A8';
+    sunIntensity = 1.05 + t * 0.95;
+    hemiSky = '#F8ECE2';
+    hemiGround = '#C6B8A8';
+    hemiIntensity = 0.88 + t * 0.24;
+    ambientIntensity = 0.24;
+    fillIntensity = 0.52;
+    exposure = 1.08 + t * 0.05;
   } else if (phase === 'dusk') {
     const t = Math.max(0, Math.min(1, (h - 17.2) / 2.4)); // 0 at 17:12 -> 1 at 19:36
-    // Smooth golden hour -> twilight dusk (19:00 = t ~0.75: indigo zenith + warm amber/lavender horizon)
-    skyZenith = t < 0.45 ? '#566A94' : '#263252';
-    skyHorizon = t < 0.45 ? '#E8A87C' : '#967682';
-    skyGlow = t < 0.55 ? '#F6B882' : '#D4987A';
-    sunColor = '#FFAB6B';
-    sunIntensity = Math.max(0.18, 1.55 * (1 - t * 0.88));
-    hemiSky = t < 0.5 ? '#B8B8D0' : '#4E5B80';
-    hemiGround = '#6E5A49';
-    hemiIntensity = 0.68 - t * 0.34;
-    exposure = isInteriorLike ? 1.04 - t * 0.04 : 1.02 - t * 0.10;
+    // Smooth golden hour -> luminous twilight dusk (19:00 = warm welcoming interior with ZERO black corners!)
+    skyZenith = t < 0.45 ? '#667EAB' : '#3C4E74';
+    skyHorizon = t < 0.45 ? '#F0BA92' : '#D2A298';
+    skyGlow = t < 0.55 ? '#F9C492' : '#E8B090';
+    sunColor = '#FFB97E';
+    sunIntensity = Math.max(0.32, 1.58 * (1 - t * 0.78));
+    hemiSky = isInteriorLike ? '#F2DFC8' : (t < 0.5 ? '#CFCBD8' : '#7A86A6');
+    hemiGround = isInteriorLike ? '#C4AF98' : '#8A7664';
+    hemiIntensity = isInteriorLike ? Math.max(0.76, 1.02 - t * 0.24) : Math.max(0.56, 0.86 - t * 0.28);
+    ambientIntensity = isInteriorLike ? 0.34 : 0.24;
+    fillIntensity = isInteriorLike ? 0.54 : 0.36;
+    exposure = isInteriorLike ? 1.14 - t * 0.02 : 1.08 - t * 0.06;
   } else if (phase === 'night') {
-    skyZenith = '#111829';
-    skyHorizon = '#25314B';
-    skyGlow = '#313F5E';
-    sunColor = '#7088B8';
-    sunIntensity = 0.12;
-    hemiSky = '#334263';
-    hemiGround = '#4C3D30';
-    hemiIntensity = 0.28;
-    exposure = isInteriorLike ? 0.98 : 0.90;
+    skyZenith = '#1B253D';
+    skyHorizon = '#364668';
+    skyGlow = '#485A82';
+    sunColor = '#8CA4D4';
+    sunIntensity = 0.16;
+    hemiSky = isInteriorLike ? '#E6D0B4' : '#4E6086';
+    hemiGround = isInteriorLike ? '#A8937E' : '#6A5848';
+    hemiIntensity = isInteriorLike ? 0.64 : 0.42;
+    ambientIntensity = isInteriorLike ? 0.30 : 0.20;
+    fillIntensity = isInteriorLike ? 0.44 : 0.26;
+    exposure = isInteriorLike ? 1.08 : 0.98;
   } else {
-    // Crisp bright daytime (07:30 - 17:12)
+    // Crisp bright daytime (07:30 - 17:12) — airy, high-luminance daylight matching real-world walkthrough
     const noonProx = Math.max(0, 1 - Math.abs(h - 12.5) / 5.0);
-    sunIntensity = 1.75 + noonProx * 0.55;
-    hemiIntensity = isInteriorLike ? 0.88 + noonProx * 0.14 : 0.92 + noonProx * 0.16;
-    exposure = isInteriorLike ? 1.06 : 1.08;
+    sunIntensity = 1.92 + noonProx * 0.48;
+    hemiIntensity = isInteriorLike ? 1.28 + noonProx * 0.14 : 1.16 + noonProx * 0.14;
+    ambientIntensity = isInteriorLike ? 0.30 : 0.24;
+    fillIntensity = isInteriorLike ? 0.74 : 0.62;
+    exposure = isInteriorLike ? 1.16 : 1.13;
   }
 
   // Override if real astronomical sun is below horizon in sunlight mode
   if (mode === 'sunlight' && alt <= 0) {
-    sunIntensity = 0.08;
+    sunIntensity = 0.10;
     lampFactor = Math.max(lampFactor, 0.85);
   }
 
@@ -244,8 +271,8 @@ export function computeLightingProfile(hour, mode = '3d', sunAltDeg = null) {
     phase,
     altitudeDeg: alt,
     lampFactor,
-    emissiveBoost: 0.35 + lampFactor * 2.15,
-    pointLightIntensity: lampFactor * (isInteriorLike ? 1.55 : 0.95),
+    emissiveBoost: 0.42 + lampFactor * 2.28,
+    pointLightIntensity: lampFactor * (isInteriorLike ? 1.85 : 1.08),
     skyZenith,
     skyHorizon,
     skyGlow,
@@ -254,6 +281,8 @@ export function computeLightingProfile(hour, mode = '3d', sunAltDeg = null) {
     hemiSky,
     hemiGround,
     hemiIntensity,
+    ambientIntensity,
+    fillIntensity,
     exposure,
     useStudioBackdrop: mode === '3d' && phase === 'day',
   };
@@ -264,17 +293,18 @@ export function computeLightingProfile(hour, mode = '3d', sunAltDeg = null) {
  * 严格遵循套内实测几何（上北下南左西右东，绝不翻转）。
  */
 export const BLUEPRINT_SPEC = {
-  viewBoxW: 1080,
-  viewBoxH: 880,
-  scale: 52, // 1m = 52 SVG units
-  originX: 220,
-  originY: 96,
+  viewBoxW: 1020,
+  viewBoxH: 860,
+  scale: 55, // 1m = 55 SVG units (fills ~85% of viewport height cleanly)
+  originX: 206,
+  originY: 68,
 };
 
 export function createBlueprintSvgElement(doc, opts = {}) {
   const showFurniture = opts.showFurniture !== false;
   const showDimensions = opts.showDimensions !== false;
   const glassDoor = !!opts.glassDoor;
+  const sofaBedOpen = !!opts.sofaBedOpen;
   const NS = 'http://www.w3.org/2000/svg';
 
   const S = BLUEPRINT_SPEC.scale;
@@ -564,18 +594,66 @@ export function createBlueprintSvgElement(doc, opts = {}) {
     fRect(1.34, 2.02, 1.78, 3.12, { fill: fSoft }); // dumbbell rack
     fCircle(3.80, 2.94, 0.16, { fill: fSoft }); // rolling smart screen
 
-    // --- 卧室 B 主方案 B2（L 型双升降桌 + 窄高书架 + 通顶换季柜 + 1.5m 折叠沙发床） ---
-    fRect(9.15, 1.91, 10.75, 2.62, { fill: fSoft }); // north standing desk
+    // --- 卧室 B 主方案 B2（L 型双升降桌 + 窄高书架 + 通顶换季柜 + 1.5m 折叠沙发床 收起/展开联动） ---
+    fRect(9.15, 1.91, 10.75, 2.58, { fill: fSoft }); // north standing desk
     fRect(8.51, 1.91, 9.15, 3.32, { fill: fSoft }); // west standing desk
-    fCircle(10.17, 2.86, 0.21); // chair 1
-    fCircle(9.30, 2.96, 0.20); // chair 2
-    fRect(10.77, 1.90, 11.38, 2.25, { fill: fSoft }); // NE bookshelf
-    drawWardrobe(8.51, 4.49, 9.69, 5.06, true); // south seasonal wardrobe
-    // SE 1.5m folding sofa bed
-    fRect(10.45, 2.92, 11.34, 4.46, { rx: 3 });
-    fRect(11.12, 2.98, 11.34, 4.40, { fill: fSoft, rx: 2 });
-    fLine(10.45, 3.69, 11.12, 3.69);
-    fCircle(11.06, 4.74, 0.12); // floor lamp
+    if (sofaBedOpen) {
+      // Chairs neatly tucked under desks when guest bed is deployed
+      fCircle(10.02, 2.58, 0.19);
+      fCircle(9.05, 2.96, 0.18);
+    } else {
+      fCircle(10.17, 2.86, 0.21); // chair 1
+      fCircle(9.30, 2.96, 0.20); // chair 2
+    }
+    fRect(10.77, 1.90, 11.35, 2.25, { fill: fSoft }); // NE bookshelf
+    drawWardrobe(8.51, 4.50, 9.69, 5.06, true); // south seasonal wardrobe
+    if (sofaBedOpen) {
+      // Unfolded 1.50m x 2.00m double-pillow guest bed architectural wireframe (x: 9.35..11.35, z: 2.94..4.44)
+      fRect(9.35, 2.94, 11.35, 4.44, { fill: '#FCF9F4', stroke: '#3E3B37', sw: 1.1, rx: 3 });
+      // Two pillows along east headboard
+      fRect(10.88, 3.04, 11.27, 3.64, { fill: '#FFFFFF', stroke: '#6E6B66', sw: 0.85, rx: 3 });
+      fRect(10.88, 3.74, 11.27, 4.34, { fill: '#FFFFFF', stroke: '#6E6B66', sw: 0.85, rx: 3 });
+      // Folded duvet throw line & foot crease
+      fLine(9.96, 2.94, 9.96, 4.44, { stroke: '#6E533E', sw: 0.9 });
+      fLine(9.62, 2.94, 9.62, 4.44, { stroke: '#BDB8B0', sw: 0.7, dash: '3,2' });
+      // Crisp micro-label on bed
+      textNode(gFurn, px(10.35), pz(3.69), '1.5×2.0m 客床展开', {
+        'font-size': 8.2,
+        'font-weight': 600,
+        fill: '#5A412F',
+      });
+      // Remaining clearance callout lines (west doorway aisle 0.86m & north desk gap 0.36m)
+      fLine(8.49, 4.10, 9.35, 4.10, { stroke: '#8C6239', sw: 0.85, dash: '2.5,2' });
+      textNode(gFurn, px(8.92), pz(4.26), '净距 0.86m', {
+        'font-size': 7.5,
+        'font-weight': 600,
+        fill: '#8C6239',
+        stroke: '#FFFFFF',
+        'stroke-width': 2.5,
+        'paint-order': 'stroke',
+      });
+      fLine(10.52, 2.58, 10.52, 2.94, { stroke: '#8C6239', sw: 0.8, dash: '2,1.5' });
+      textNode(gFurn, px(10.94), pz(2.76), '净距 0.36m', {
+        'font-size': 7.2,
+        'font-weight': 500,
+        fill: '#8C6239',
+        stroke: '#FFFFFF',
+        'stroke-width': 2.5,
+        'paint-order': 'stroke',
+      });
+    } else {
+      // Folded SE 1.55m x 0.90m folding sofa bed
+      fRect(10.45, 2.92, 11.34, 4.46, { rx: 3 });
+      fRect(11.12, 2.98, 11.34, 4.40, { fill: fSoft, rx: 2 });
+      fLine(10.45, 3.69, 11.12, 3.69);
+      // Clear micro-label even when folded so viewers immediately know a 1.5m bed lives here
+      textNode(gFurn, px(10.78), pz(4.62), '1.5m 折叠沙发床', {
+        'font-size': 7.8,
+        'font-weight': 500,
+        fill: '#6E533E',
+      });
+    }
+    fCircle(11.06, 4.74, 0.11); // floor lamp
 
     // --- 主卫 7.0㎡（双台盆 + 独立马桶 + 淋浴） ---
     fRect(6.84, 5.20, 8.62, 5.74, { fill: fSoft });
@@ -707,7 +785,7 @@ export function createBlueprintSvgElement(doc, opts = {}) {
     { name: '卧室 A · 力量健身房', sub: '3.00 × 3.44m · 10.4㎡', x: 2.63, z: 1.88 },
     { name: '中厨', sub: '2.55 × 2.65m · 6.8㎡', x: 5.45, z: 2.15 },
     { name: '公卫', sub: '4.7㎡ 二分离', x: 7.55, z: 2.02 },
-    { name: '卧室 B · 书房客卧', sub: '3.13 × 3.41m · 10.7㎡', x: 10.02, z: 3.52 },
+    { name: '卧室 B · 书房客卧', sub: '3.13 × 3.41m · 10.7㎡', x: 9.94, z: sofaBedOpen ? 2.16 : 3.42 },
     { name: '玄关', sub: '1.49m', x: 2.24, z: 6.26 },
     { name: '餐厅 · 水吧餐岛', sub: '方案 A', x: 4.95, z: 4.10 },
     { name: '客厅大横厅', sub: '39.2㎡（贯通 63.0㎡）', x: 4.95, z: 8.46 },
@@ -723,11 +801,17 @@ export function createBlueprintSvgElement(doc, opts = {}) {
       'font-size': 11.5,
       'font-weight': 600,
       fill: '#1F1E1C',
+      stroke: '#FFFFFF',
+      'stroke-width': 3,
+      'paint-order': 'stroke',
     });
     textNode(gLabels, px(rl.x), pz(rl.z) + 14, rl.sub, {
       'font-size': 9.2,
       'font-weight': 400,
       fill: '#706A62',
+      stroke: '#FFFFFF',
+      'stroke-width': 2.6,
+      'paint-order': 'stroke',
     });
   }
 
@@ -779,23 +863,23 @@ export function createBlueprintSvgElement(doc, opts = {}) {
     drawDimH(8.43, 11.56, OY - 10, '3.13 m');
 
     // South bottom span dimensions (6.68m South Balcony + 3.75m Master = 10.43m)
-    const botY1 = pz(13.22) + 26;
-    const botY2 = pz(13.22) + 50;
+    const botY1 = pz(13.22) + 22;
+    const botY2 = pz(13.22) + 44;
     drawDimH(0.0, 6.68, botY1, '6.68 m');
     drawDimH(6.68, 10.43, botY1, '3.75 m');
     drawDimH(0.0, 10.43, botY2, '10.43 m（南向总面宽）');
 
     // East right vertical dimensions
-    const rightX1 = px(11.56) + 28;
-    const rightX2 = px(11.56) + 56;
+    const rightX1 = px(11.56) + 26;
+    const rightX2 = px(11.56) + 52;
     drawDimV(1.72, 5.13, rightX1, '3.41 m', 11.56);
     drawDimV(5.13, 6.98, rightX1, '1.85 m', 10.43);
     drawDimV(6.98, 12.10, rightX1, '5.12 m', 10.43);
     drawDimV(1.72, 12.10, rightX2, '10.38 m');
 
     // West left vertical dimensions
-    const leftX1 = px(0) - 28;
-    const leftX2 = px(0) - 56;
+    const leftX1 = px(0) - 26;
+    const leftX2 = px(0) - 52;
     drawDimV(0.0, 3.44, leftX1, '3.44 m', 1.13);
     drawDimV(3.44, 5.55, leftX1, '2.11 m', 2.80);
     drawDimV(5.55, 7.04, leftX1, '1.49 m', 1.13);
@@ -805,8 +889,8 @@ export function createBlueprintSvgElement(doc, opts = {}) {
   }
 
   // 7) Bottom-left metric scale bar (0 - 1 - 2 - 3 m) & bottom-right architectural North Arrow
-  const sbX = 76;
-  const sbY = BLUEPRINT_SPEC.viewBoxH - 42;
+  const sbX = 22;
+  const sbY = BLUEPRINT_SPEC.viewBoxH - 38;
   el('rect', { x: sbX, y: sbY, width: S, height: 5, fill: '#1F1E1C' }, gChrome);
   el('rect', { x: sbX + S, y: sbY, width: S, height: 5, fill: '#FFFFFF', stroke: '#1F1E1C', 'stroke-width': 0.9 }, gChrome);
   el('rect', { x: sbX + S * 2, y: sbY, width: S, height: 5, fill: '#1F1E1C' }, gChrome);
@@ -817,8 +901,8 @@ export function createBlueprintSvgElement(doc, opts = {}) {
   }
 
   // Bottom-right North arrow (Garden House crisp circle + split compass needle)
-  const naX = BLUEPRINT_SPEC.viewBoxW - 86;
-  const naY = BLUEPRINT_SPEC.viewBoxH - 48;
+  const naX = BLUEPRINT_SPEC.viewBoxW - 56;
+  const naY = BLUEPRINT_SPEC.viewBoxH - 44;
   el('circle', { cx: naX, cy: naY, r: 19, fill: '#FFFFFF', stroke: '#1F1E1C', 'stroke-width': 1.1 }, gChrome);
   el('polygon', { points: `${naX},${naY - 14} ${naX + 7},${naY + 11} ${naX},${naY + 5}`, fill: '#1F1E1C' }, gChrome);
   el('polygon', { points: `${naX},${naY - 14} ${naX - 7},${naY + 11} ${naX},${naY + 5}`, fill: '#FFFFFF', stroke: '#1F1E1C', 'stroke-width': 1.0 }, gChrome);

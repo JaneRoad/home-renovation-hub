@@ -11,11 +11,12 @@ interface FloorPlan2DProps {
   showFurniture: boolean;
   showDimensions: boolean;
   glassDoor: boolean;
+  sofaBedOpen: boolean;
   onZoomChange?: (percent: number) => void;
 }
 
 export const FloorPlan2D = forwardRef<FloorPlan2DHandle, FloorPlan2DProps>(function FloorPlan2D(
-  { showFurniture, showDimensions, glassDoor, onZoomChange },
+  { showFurniture, showDimensions, glassDoor, sofaBedOpen, onZoomChange },
   ref,
 ) {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -38,9 +39,10 @@ export const FloorPlan2D = forwardRef<FloorPlan2DHandle, FloorPlan2DProps>(funct
       showFurniture,
       showDimensions,
       glassDoor,
+      sofaBedOpen,
     });
     wrap.replaceChildren(svg);
-  }, [showFurniture, showDimensions, glassDoor]);
+  }, [showFurniture, showDimensions, glassDoor, sofaBedOpen]);
 
   useEffect(() => {
     onZoomChange?.(Math.round(scale * 100));
@@ -65,6 +67,7 @@ export const FloorPlan2D = forwardRef<FloorPlan2DHandle, FloorPlan2DProps>(funct
         showFurniture,
         showDimensions,
         glassDoor,
+        sofaBedOpen,
       });
       const serializer = new XMLSerializer();
       const svgStr = serializer.serializeToString(svg);

@@ -4,13 +4,14 @@ import {
   BLUEPRINT_SPEC,
   COLLISION_WALLS,
   FLOOR_ZONES,
+  SOFA_BED_OPEN_BOX,
   WALK_WAYPOINTS,
   computeLightingProfile,
   createBlueprintSvgElement,
   isPointInsideFloorZones,
   resolveWalkMovement,
 } from '../shared/floorplan-geometry.mjs';
-import { mountFloorPlan3D } from '../shared/floorplan3d-engine.mjs';
+import { FLOORPLAN_3D_VIEWS, INTERIOR_CAMERA_VIEWS, mountFloorPlan3D } from '../shared/floorplan3d-engine.mjs';
 
 /** Minimal lightweight SVG DOM mock for Node unit testing createBlueprintSvgElement */
 function createMockSvgDocument() {
@@ -77,6 +78,8 @@ describe('全天候日夜光影曲线（06:00 – 21:00）与 3500K 暖灯联动
     expect(duskInterior.lampFactor).toBeGreaterThan(0.85);
     expect(duskInterior.pointLightIntensity).toBeGreaterThan(1.2);
     expect(duskInterior.emissiveBoost).toBeGreaterThan(2.0);
+    expect(duskInterior.hemiIntensity).toBeGreaterThanOrEqual(0.75);
+    expect(duskInterior.ambientIntensity).toBeGreaterThanOrEqual(0.30);
 
     const nightWalk = computeLightingProfile(20.5, 'walk');
     expect(nightWalk.phase).toBe('night');
@@ -138,6 +141,46 @@ describe('Walk 第一人称漫游碰撞检测、门洞通行与 9 大直达锚�
     const closedHall = resolveWalkMovement({ x: 2.5, z: 9.5 }, 1.0, 0, { glassDoorClosed: true });
     expect(closedHall.hitX).toBe(true);
     expect(closedHall.x).toBeLessThan(2.8);
+
+    // 北次卧折叠沙发床展开后：阻止穿入 1.50m×2.00m 客床碰撞盒，同时保留西南入口净距畅通
+    const studyWp = WALK_WAYPOINTS.find((w) => w.id === 'study')!;
+    const walkFolded = resolveWalkMovement({ x: studyWp.x, z: studyWp.z }, 1.0, 0, { sofaBedOpen: false });
+    expect(walkFolded.x).toBeGreaterThan(9.8);
+    const walkExpanded = resolveWalkMovement({ x: studyWp.x, z: studyWp.z }, 1.0, 0, { sofaBedOpen: true });
+    expect(walkExpanded.hitX).toBe(true);
+    expect(walkExpanded.x).toBeLessThan(SOFA_BED_OPEN_BOX.x0);
+    // 展开态下，西南门角站位本身不与床体碰撞，仍可自由出入卧室 B
+    const exitStudy = resolveWalkMovement({ x: studyWp.x, z: studyWp.z }, -0.8, 0, { sofaBedOpen: true });
+    expect(exitStudy.x).toBeLessThan(8.3);
+  });
+});
+
+describe('北次卧折叠沙发床一键切换 + 建筑广角与真实净高参数', () => {
+  it('2D 蓝图默认标注 1.5m 折叠沙发床，展开态切换为 1.5×2.0m 客床线框并标出净距', () => {
+    const folded = createMockSvgDocument();
+    createBlueprintSvgElement(folded.doc, { showFurniture: true, showDimensions: true, sofaBedOpen: false });
+    const foldedTexts = folded.nodes.filter((n) => n.tag === 'text').map((n) => n.textContent);
+    expect(foldedTexts.some((t) => t.includes('1.5m 折叠沙发床'))).toBe(true);
+    expect(foldedTexts.some((t) => t.includes('1.5×2.0m 客床展开'))).toBe(false);
+
+    const expanded = createMockSvgDocument();
+    createBlueprintSvgElement(expanded.doc, { showFurniture: true, showDimensions: true, sofaBedOpen: true });
+    const expandedTexts = expanded.nodes.filter((n) => n.tag === 'text').map((n) => n.textContent);
+    expect(expandedTexts.some((t) => t.includes('1.5×2.0m 客床展开'))).toBe(true);
+    expect(expandedTexts.some((t) => t.includes('净距 0.86m'))).toBe(true);
+    expect(expandedTexts.some((t) => t.includes('净距 0.36m'))).toBe(true);
+  });
+
+  it('3D 引擎采用 2.95m 真实净高、72–75° 建筑广角与紧凑剖面视距，并支持 setSofaBedOpen', () => {
+    expect(FLOORPLAN_3D_VIEWS[0].dist).toBeLessThanOrEqual(16.0);
+    for (const cam of INTERIOR_CAMERA_VIEWS) {
+      expect(cam.fov).toBeGreaterThanOrEqual(72);
+      expect(cam.fov).toBeLessThanOrEqual(75);
+    }
+    const src = mountFloorPlan3D.toString();
+    expect(src).toContain('WALL_FULL_H = 2.95');
+    expect(src).toContain('setSofaBedOpen');
+    expect(src).toContain('sofaBedOpenGroup');
   });
 });
 
@@ -172,6 +215,7 @@ describe('同源 2D 建筑蓝图 SVG 生成器', () => {
     expect(ctrl.getZoomPercent()).toBe(100);
     expect(() => {
       ctrl.setMode('walk');
+      ctrl.setSofaBedOpen(true);
       ctrl.setTimeOfDay(19.0);
       ctrl.setShowFurniture(false);
       ctrl.destroy();

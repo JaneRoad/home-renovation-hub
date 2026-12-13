@@ -956,8 +956,8 @@ describe('交互式 3D 户型模型数据、6 个室内人眼机位与 3×2 意�
       expect(cam.code).toBe(rnd.cameraCode);
       expect(cam.cameraPos[1]).toBeGreaterThanOrEqual(1.40);
       expect(cam.cameraPos[1]).toBeLessThanOrEqual(1.60);
-      expect(cam.fov).toBeGreaterThanOrEqual(52);
-      expect(cam.fov).toBeLessThanOrEqual(60);
+      expect(cam.fov).toBeGreaterThanOrEqual(72);
+      expect(cam.fov).toBeLessThanOrEqual(75);
     }
     const studyCam = INTERIOR_CAMERA_VIEWS.find((c) => c.id === 'cam-03')!;
     expect(studyCam.shortLabel).toBe('卧室 B 书房客卧');

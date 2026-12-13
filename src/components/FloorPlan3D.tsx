@@ -163,6 +163,7 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
 
   const [mode, setMode] = useState<ViewMode>('3d');
   const [glassDoor, setGlassDoor] = useState(false);
+  const [sofaBedOpen, setSofaBedOpen] = useState(false);
   const [showFurniture, setShowFurniture] = useState(true);
   const [showDimensions, setShowDimensions] = useState(true);
   const [showLabels, setShowLabels] = useState(false);
@@ -220,6 +221,7 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
         showSurroundings: true,
       },
       initialGlassDoor: false,
+      initialSofaBedOpen: false,
       initialShowPins: false,
       initialShowLabels: false,
       initialShowFurniture: true,
@@ -251,6 +253,7 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
     ctrl.setShowFurniture(showFurniture);
     ctrl.setShowLabels(showLabels);
     ctrl.setShowPins(showPins);
+    ctrl.setSofaBedOpen(sofaBedOpen);
     ctrl.setTimeOfDay(timeHour);
     ctrl.setSunlight({
       enabled: mode === 'sunlight',
@@ -258,7 +261,7 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
       hour: timeHour,
       showSurroundings,
     });
-  }, [mode, showFurniture, showLabels, showPins, timeHour, sunTermId, showSurroundings]);
+  }, [mode, showFurniture, showLabels, showPins, sofaBedOpen, timeHour, sunTermId, showSurroundings]);
 
   // Listen for Section 5 gallery "在 3D 中定位机位 ↗"
   useEffect(() => {
@@ -495,7 +498,7 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
 
       {/* 主舞台区域 */}
       <div
-        className={`relative w-full ${
+        className={`relative w-full overflow-hidden ${
           mode === 'interior' || mode === 'walk' ? 'bg-white px-3 py-2.5' : 'bg-[#FAF9F7]'
         } ${isFullscreen ? 'min-h-0 flex-1' : 'h-[450px] sm:h-[540px]'}`}
       >
@@ -507,6 +510,7 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
               showFurniture={showFurniture}
               showDimensions={showDimensions}
               glassDoor={glassDoor}
+              sofaBedOpen={sofaBedOpen}
               onZoomChange={setZoomPercent}
             />
           </div>
@@ -608,7 +612,7 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
       </div>
 
       {/* 底部极简白底工具栏（对齐 Garden House 细长底部条） */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-sand/80 bg-white px-4 py-2.5 text-[12px]">
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-sand/80 bg-white px-4 py-2.5 text-[12px]">
         {/* 左侧：按模式显示干净复选开关 */}
         <div className="flex flex-wrap items-center gap-2">
           <StudioCheck
@@ -653,6 +657,39 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
                 onToggle={() => setShowPins((v) => !v)}
               />
             </>
+          )}
+
+          {mode !== 'sunlight' && (
+            <div
+              role="group"
+              aria-label="北次卧折叠沙发床状态"
+              data-testid="fp3d-sofabed-toggle"
+              className="inline-flex items-center rounded-lg bg-[#F4F3F1] p-0.5 text-[11px]"
+            >
+              <span className="px-1.5 font-medium text-ink-mute">折叠床</span>
+              <button
+                type="button"
+                data-testid="fp3d-sofabed-folded"
+                aria-pressed={!sofaBedOpen}
+                onClick={() => setSofaBedOpen(false)}
+                className={`rounded-md px-2 py-0.5 transition ${
+                  !sofaBedOpen ? 'bg-white font-semibold text-ink shadow-sm' : 'text-ink-mute hover:text-ink'
+                }`}
+              >
+                收起
+              </button>
+              <button
+                type="button"
+                data-testid="fp3d-sofabed-open"
+                aria-pressed={sofaBedOpen}
+                onClick={() => setSofaBedOpen(true)}
+                className={`rounded-md px-2 py-0.5 transition ${
+                  sofaBedOpen ? 'bg-white font-semibold text-ink shadow-sm' : 'text-ink-mute hover:text-ink'
+                }`}
+              >
+                展开
+              </button>
+            </div>
           )}
 
           {mode === 'sunlight' && (

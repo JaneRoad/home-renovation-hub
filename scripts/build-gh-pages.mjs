@@ -1269,6 +1269,7 @@ function clientApp() {
       var mWaypoints = Array.isArray(window.__WALK_WAYPOINTS) ? window.__WALK_WAYPOINTS : [];
       var curMode = '3d';
       var glassDoorFlag = false;
+      var sofaBedOpenFlag = false;
       var showFurnFlag = true;
       var showDimsFlag = true;
       var showLabelsFlag = false;
@@ -1351,6 +1352,7 @@ function clientApp() {
           showFurniture: showFurnFlag,
           showDimensions: showDimsFlag,
           glassDoor: glassDoorFlag,
+          sofaBedOpen: sofaBedOpenFlag,
         });
         planInner.replaceChildren(svg);
       }
@@ -1409,6 +1411,7 @@ function clientApp() {
         fp3dCtrl.setShowFurniture(showFurnFlag);
         fp3dCtrl.setShowLabels(showLabelsFlag);
         fp3dCtrl.setShowPins(showPinsFlag);
+        if (typeof fp3dCtrl.setSofaBedOpen === 'function') fp3dCtrl.setSofaBedOpen(sofaBedOpenFlag);
         fp3dCtrl.setTimeOfDay(curHour);
         fp3dCtrl.setSunlight({ enabled: curMode === 'sunlight', termId: sunTermId, hour: curHour, showSurroundings: sunSurrFlag });
       }
@@ -1475,6 +1478,12 @@ function clientApp() {
         } else if (curMode === 'sunlight') {
           leftItems.push(mkCheck(sunSurrFlag, '周边楼体', function () { sunSurrFlag = !sunSurrFlag; syncAll(); }));
           leftItems.push(mkCheck(sunReadoutFlag, '采光读数', function () { sunReadoutFlag = !sunReadoutFlag; syncSunReadout(); syncBottomBar(); }));
+        }
+        if (curMode !== 'sunlight') {
+          leftItems.push(h('div', { class: 'fp3d-pill sm', 'aria-label': '北次卧折叠沙发床状态' },
+            h('span', { style: 'padding:0 6px;font-size:11px;color:var(--mute)', text: '折叠床' }),
+            h('button', { type: 'button', class: !sofaBedOpenFlag ? 'on' : '', text: '收起', onclick: function () { sofaBedOpenFlag = false; syncAll(); } }),
+            h('button', { type: 'button', class: sofaBedOpenFlag ? 'on' : '', text: '展开', onclick: function () { sofaBedOpenFlag = true; syncAll(); } })));
         }
 
         var centerNodes = [];
@@ -1655,6 +1664,7 @@ function clientApp() {
           initialTimeOfDay: curHour,
           initialSunlight: { enabled: false, termId: sunTermId, hour: curHour, showSurroundings: sunSurrFlag },
           initialGlassDoor: false,
+          initialSofaBedOpen: false,
           initialShowPins: false,
           initialShowLabels: false,
           initialShowFurniture: true,

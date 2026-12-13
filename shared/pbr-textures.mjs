@@ -59,14 +59,14 @@ function paintTileLight(size) {
   const { canvas: bumpCanvas, ctx: bctx } = bumpPair;
   const rand = createSeededRandom(1021);
 
-  ctx.fillStyle = '#EAE5DC';
+  ctx.fillStyle = '#F2EFE9';
   ctx.fillRect(0, 0, size, size);
-  bctx.fillStyle = '#D8D8D8';
+  bctx.fillStyle = '#DCDCDC';
   bctx.fillRect(0, 0, size, size);
 
   // Subtle tile-to-tile tonal warmth variation (2x2 grid per tile sheet)
   const half = size / 2;
-  const tileTones = ['#ECE8E0', '#E8E3DA', '#E9E4DB', '#EDE9E2'];
+  const tileTones = ['#F4F1EC', '#F0EDE7', '#F2EFEA', '#F5F2ED'];
   for (let ty = 0; ty < 2; ty++) {
     for (let tx = 0; tx < 2; tx++) {
       ctx.fillStyle = tileTones[ty * 2 + tx];
@@ -108,9 +108,9 @@ function paintTileLight(size) {
     ctx.stroke();
   }
 
-  // Crisp fine grout seams (1.2m large format feel)
-  ctx.strokeStyle = 'rgba(136,127,115,0.34)';
-  ctx.lineWidth = 2;
+  // Crisp fine grout seams (1.2m large format feel — subtle airy tone)
+  ctx.strokeStyle = 'rgba(156,149,139,0.26)';
+  ctx.lineWidth = 1.6;
   bctx.strokeStyle = '#606060';
   bctx.lineWidth = 3;
   for (const pos of [0, half]) {
@@ -188,7 +188,7 @@ function paintTileBath(size) {
 }
 
 /**
- * 3) 深胡桃木直拼木地板（主卧、北次卧 B）
+ * 3) 温润中暖胡桃木直拼木地板（主卧、北次卧 B — 明亮舒展不发黑）
  */
 function paintWalnutPlank(size) {
   const pair = makeCanvas(size, size);
@@ -201,12 +201,12 @@ function paintWalnutPlank(size) {
   const plankCount = 8;
   const plankH = size / plankCount;
   const palette = [
-    [174, 137, 104],
-    [164, 126, 94],
-    [183, 146, 112],
-    [156, 119, 88],
-    [178, 141, 108],
-    [168, 130, 98],
+    [198, 165, 132],
+    [190, 156, 122],
+    [206, 174, 140],
+    [184, 150, 118],
+    [202, 169, 136],
+    [193, 160, 127],
   ];
 
   bctx.fillStyle = '#D4D4D4';
@@ -313,18 +313,18 @@ function paintWalnutFluted(size) {
   for (let i = 0; i < slats; i++) {
     const x0 = i * slatW;
     const toneShift = (rand() - 0.5) * 14;
-    const baseR = Math.round(108 + toneShift);
-    const baseG = Math.round(78 + toneShift * 0.8);
-    const baseB = Math.round(56 + toneShift * 0.6);
+    const baseR = Math.round(128 + toneShift);
+    const baseG = Math.round(95 + toneShift * 0.8);
+    const baseB = Math.round(69 + toneShift * 0.6);
 
-    // Fluted 3D slat shading gradient across width
+    // Fluted 3D slat shading gradient across width (rich warm walnut, never black)
     const grad = ctx.createLinearGradient(x0, 0, x0 + slatW, 0);
-    grad.addColorStop(0.0, '#2B1D13');
-    grad.addColorStop(0.14, `rgb(${baseR - 18},${baseG - 14},${baseB - 10})`);
-    grad.addColorStop(0.45, `rgb(${baseR + 18},${baseG + 14},${baseB + 10})`);
-    grad.addColorStop(0.78, `rgb(${baseR - 6},${baseG - 5},${baseB - 4})`);
-    grad.addColorStop(0.92, '#342317');
-    grad.addColorStop(1.0, '#22160E');
+    grad.addColorStop(0.0, '#3D2A1C');
+    grad.addColorStop(0.14, `rgb(${baseR - 16},${baseG - 12},${baseB - 8})`);
+    grad.addColorStop(0.45, `rgb(${baseR + 20},${baseG + 16},${baseB + 12})`);
+    grad.addColorStop(0.78, `rgb(${baseR - 4},${baseG - 3},${baseB - 2})`);
+    grad.addColorStop(0.92, '#4A3323');
+    grad.addColorStop(1.0, '#352418');
     ctx.fillStyle = grad;
     ctx.fillRect(x0, 0, slatW, size);
 
@@ -364,7 +364,7 @@ function paintLinenFabric(size) {
   const { canvas: bumpCanvas, ctx: bctx } = bumpPair;
   const rand = createSeededRandom(5231);
 
-  ctx.fillStyle = '#E5DFD6';
+  ctx.fillStyle = '#EFEBE4';
   ctx.fillRect(0, 0, size, size);
   bctx.fillStyle = '#C8C8C8';
   bctx.fillRect(0, 0, size, size);
@@ -459,7 +459,7 @@ function paintPlasterWall(size) {
   const { canvas: bumpCanvas, ctx: bctx } = bumpPair;
   const rand = createSeededRandom(7411);
 
-  ctx.fillStyle = '#F6F2EB';
+  ctx.fillStyle = '#FAF8F4';
   ctx.fillRect(0, 0, size, size);
   bctx.fillStyle = '#C8C8C8';
   bctx.fillRect(0, 0, size, size);

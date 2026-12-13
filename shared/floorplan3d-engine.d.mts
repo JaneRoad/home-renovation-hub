@@ -62,6 +62,7 @@ export interface FloorPlan3DController {
   teleportWalk: (waypointId: string) => void;
   setCleanExportMode: (clean: boolean) => void;
   setGlassDoor: (closed: boolean, instant?: boolean) => void;
+  setSofaBedOpen: (open: boolean) => void;
   setSunlight: (patch: FloorPlan3DSunlightState) => void;
   zoomBy: (factor: number) => void;
   getZoomPercent: () => number;
@@ -80,6 +81,7 @@ export interface FloorPlan3DOptions {
   initialTimeOfDay?: number;
   initialSunlight?: FloorPlan3DSunlightState;
   initialGlassDoor?: boolean;
+  initialSofaBedOpen?: boolean;
   initialShowPins?: boolean;
   initialShowLabels?: boolean;
   initialShowFurniture?: boolean;

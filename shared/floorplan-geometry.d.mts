@@ -57,6 +57,8 @@ export interface LightingProfile {
   hemiSky: string;
   hemiGround: string;
   hemiIntensity: number;
+  ambientIntensity: number;
+  fillIntensity: number;
   exposure: number;
   useStudioBackdrop: boolean;
 }
@@ -65,12 +67,14 @@ export interface BlueprintOptions {
   showFurniture?: boolean;
   showDimensions?: boolean;
   glassDoor?: boolean;
+  sofaBedOpen?: boolean;
 }
 
 export const PLAN_BOUNDS: PlanBounds;
 export const FLOOR_ZONES: readonly FloorZone[];
 export const WALK_WAYPOINTS: readonly WalkWaypoint[];
 export const COLLISION_WALLS: readonly CollisionWall[];
+export const SOFA_BED_OPEN_BOX: CollisionWall;
 export const BLUEPRINT_SPEC: {
   readonly viewBoxW: number;
   readonly viewBoxH: number;
@@ -84,7 +88,7 @@ export function resolveWalkMovement(
   pos: { x: number; z: number },
   dx: number,
   dz: number,
-  opts?: { radius?: number; glassDoorClosed?: boolean },
+  opts?: { radius?: number; glassDoorClosed?: boolean; sofaBedOpen?: boolean },
 ): WalkMoveResult;
 export function computeLightingProfile(
   hour: number,
