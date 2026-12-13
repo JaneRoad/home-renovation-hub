@@ -138,6 +138,10 @@ export function resolveWalkMovement(pos, dx, dz, opts = {}) {
     }
   }
 
+  function free(x, z) {
+    return isPointInsideFloorZones(x, z, 0.02) && !collidesWithAnyWall(x, z, radius, walls)
+      && !opts.obstacle?.(x, z, radius);
+  }
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.12));
   const sx = dx / steps;
   const sz = dz / steps;
@@ -149,14 +153,14 @@ export function resolveWalkMovement(pos, dx, dz, opts = {}) {
 
   for (let s = 0; s < steps; s++) {
     const tryX = x + sx;
-    if (isPointInsideFloorZones(tryX, z, 0.02) && !collidesWithAnyWall(tryX, z, radius, walls)) {
+    if (free(tryX, z)) {
       x = tryX;
     } else if (Math.abs(sx) > 1e-6) {
       hitX = true;
     }
 
     const tryZ = z + sz;
-    if (isPointInsideFloorZones(x, tryZ, 0.02) && !collidesWithAnyWall(x, tryZ, radius, walls)) {
+    if (free(x, tryZ)) {
       z = tryZ;
     } else if (Math.abs(sz) > 1e-6) {
       hitZ = true;

@@ -77,6 +77,8 @@ export interface FloorPlan3DOptions {
   rooms: readonly FloorPlan3DRoomInfo[];
   cameras?: readonly InteriorCameraView[];
   sunlightSim?: SunlightSimEngine;
+  controlsHost?: HTMLElement | null;
+  onKitchenVisit?: (waypointId: string) => void;
   initialMode?: FloorPlan3DMode;
   initialTimeOfDay?: number;
   initialSunlight?: FloorPlan3DSunlightState;

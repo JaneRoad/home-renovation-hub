@@ -1393,6 +1393,7 @@ function clientApp() {
       var canvasPane = h('div', { class: 'fp3d-pane' }, canvas3d, qLightBar, joyEl);
       var renderPane = h('div', { class: 'fp3d-rpane hidden' });
       var stageGrid = h('div', { class: 'fp3d-grid' }, canvasPane, renderPane);
+      var controlsHost = h('div');
       var stageBox = h('div', { class: 'fp3d-stage' }, planWrap, stageGrid);
       var botBar = h('div', { class: 'fp3d-bot' });
       var sunCard = h('section', { class: 'fp3d-suncard hidden' });
@@ -1417,6 +1418,7 @@ function clientApp() {
       }
       function syncStageVisuals() {
         var isFramed = curMode === 'interior' || curMode === 'walk';
+        controlsHost.hidden = curMode === 'plan' || curMode === 'sunlight';
         stageBox.classList.toggle('framed', isFramed);
         planWrap.classList.toggle('hidden', curMode !== 'plan');
         stageGrid.classList.toggle('hidden', curMode === 'plan');
@@ -1625,6 +1627,7 @@ function clientApp() {
             h('div', null, h('div', { class: 'fp3d-title', text: modelTitle }), h('div', { class: 'fp3d-sub', text: '四室两卫 · 63㎡ 大横厅' })),
             h('div', { class: 'fp3d-pill sm' }, btnDoorOpen, btnDoorGlass)),
           modePill),
+        controlsHost,
         stageBox,
         botBar,
         sunCard,
@@ -1660,6 +1663,12 @@ function clientApp() {
           rooms: mRooms,
           cameras: mCameras,
           sunlightSim: sunSim,
+          controlsHost: controlsHost,
+          onKitchenVisit: function (id) {
+            showFurnFlag = true;
+            curWpId = id;
+            setMode('walk');
+          },
           initialMode: curMode,
           initialTimeOfDay: curHour,
           initialSunlight: { enabled: false, termId: sunTermId, hour: curHour, showSurroundings: sunSurrFlag },

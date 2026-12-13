@@ -156,6 +156,7 @@ const MODE_ITEMS: readonly { id: ViewMode; label: string }[] = [
 
 export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const controlsRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const ctrlRef = useRef<FloorPlan3DController | null>(null);
   const plan2dRef = useRef<FloorPlan2DHandle | null>(null);
@@ -212,6 +213,15 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
       rooms: FLOORPLAN_3D_ROOMS,
       cameras: INTERIOR_CAMERA_VIEWS,
       sunlightSim: SUNLIGHT_SIM,
+      controlsHost: controlsRef.current,
+      onKitchenVisit: (waypointId) => {
+        setTimePlaying(false);
+        setWalkMenuOpen(false);
+        setShowFurniture(true);
+        setActiveWaypointId(waypointId);
+        setMode('walk');
+        ctrlRef.current?.setMode('walk', { waypointId });
+      },
       initialMode: '3d',
       initialTimeOfDay: 10.5,
       initialSunlight: {
@@ -496,6 +506,7 @@ export function FloorPlan3D({ houseArea }: { houseArea?: string }) {
         </div>
       </div>
 
+      <div ref={controlsRef} hidden={mode === 'plan' || mode === 'sunlight'} />
       {/* 主舞台区域 */}
       <div
         className={`relative w-full overflow-hidden ${

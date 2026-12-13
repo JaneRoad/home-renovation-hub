@@ -88,7 +88,7 @@ export function resolveWalkMovement(
   pos: { x: number; z: number },
   dx: number,
   dz: number,
-  opts?: { radius?: number; glassDoorClosed?: boolean; sofaBedOpen?: boolean },
+  opts?: { radius?: number; glassDoorClosed?: boolean; sofaBedOpen?: boolean; obstacle?: (x: number, z: number, radius: number) => unknown },
 ): WalkMoveResult;
 export function computeLightingProfile(
   hour: number,
