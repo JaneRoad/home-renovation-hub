@@ -9,6 +9,11 @@ coverage/
 data/
 /tmp/
 
+# 本地私有财务源数据（绝不入公开仓库）
+finance-private*.json
+finance-plan*.json
+*.local.json
+
 # 环境变量与密钥
 .env
 .env.*

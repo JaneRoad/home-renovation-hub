@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { decryptFinanceEnvelope, extractFinanceEnvelope } from '../scripts/build-finance-page.mjs';
 import { createSeedState, SEED_ASSETS } from '../server/seed';
 import type { FileEntry, HubState } from '../shared/types';
 import { ROOT } from './helpers';
@@ -46,7 +47,7 @@ async function browserDecrypt(env: Envelope, passcode: string): Promise<string> 
 function runBuild(args: string[], env: Record<string, string> = {}) {
   return spawnSync(process.execPath, [SCRIPT, ...args], {
     encoding: 'utf8',
-    env: { ...process.env, PAGES_PASSCODE: '', EDITOR_PASSCODE: '', DATA_DIR: '', PAGES_REPO: '', ...env },
+    env: { ...process.env, PAGES_PASSCODE: '', FINANCE_PASSCODE: '', FINANCE_PRIVATE_DATA_PATH: '', EDITOR_PASSCODE: '', DATA_DIR: '', PAGES_REPO: '', ...env },
   });
 }
 
@@ -177,8 +178,55 @@ afterAll(() => {
 });
 
 describe('GitHub Pages 加密只读版：产物', () => {
-  it('只输出 index.html、payload.enc.json 和 .nojekyll', () => {
-    expect(fs.readdirSync(outDir).sort()).toEqual(['.nojekyll', 'index.html', 'payload.enc.json']);
+  it('只输出 index.html、payload.enc.json、.nojekyll 以及加密的 finance/index.html', () => {
+    expect(fs.readdirSync(outDir).sort()).toEqual(['.nojekyll', 'finance', 'index.html', 'payload.enc.json']);
+    expect(fs.readdirSync(path.join(outDir, 'finance')).sort()).toEqual(['index.html']);
+  });
+
+  it('finance/index.html 为加密单页且与 public-pages/finance/index.html 完全一致、无明文业务数据', () => {
+    const finHtml = fs.readFileSync(path.join(outDir, 'finance', 'index.html'), 'utf8');
+    const srcHtml = fs.readFileSync(path.join(ROOT, 'public-pages', 'finance', 'index.html'), 'utf8');
+    expect(finHtml).toBe(srcHtml);
+    const finEnv = extractFinanceEnvelope(finHtml);
+    expect(finEnv.alg).toBe('AES-256-GCM');
+    expect(finEnv.kdf).toBe('PBKDF2-SHA256');
+    expect(finEnv.iter).toBeGreaterThanOrEqual(310_000);
+    const script = finHtml.match(/<script>([\s\S]*?)<\/script>/)![1];
+    const hash = crypto.createHash('sha256').update(script, 'utf8').digest('base64');
+    expect(finHtml).toContain(`script-src 'sha256-${hash}'`);
+    expect(finHtml).toContain("default-src 'none'");
+    expect(finHtml).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|DOMParser/);
+    expect(finHtml).not.toContain(PASS);
+    expect(finHtml).not.toMatch(/"(operations|timeline|policyDocTitle|mortgageNote|postExtractionWays)"\s*:/);
+  });
+
+  it('提供 FINANCE_PRIVATE_DATA_PATH 与 FINANCE_PASSCODE 时可实时加密外部私有财务 JSON', () => {
+    const privPath = path.join(tmpRoot, 'private-finance-test.json');
+    const finPass = 'test-external-finance-pass-999';
+    const marker = '外部私有财务测试标记-XYZ';
+    fs.writeFileSync(
+      privPath,
+      JSON.stringify({
+        title: '外部注入账本测试',
+        lead: marker,
+        operations: [{ id: 'op-x', item: '测试项', practice: '测试做法', amountNote: '—', frequency: '每月' }],
+        defaultParams: { principal: 180000, annualRatePct: 3.2, termMonths: 36, monthlySubsidy: 500, prepayMonth: 12, prepayAmount: 30000 },
+      }),
+    );
+    const outExt = path.join(tmpRoot, 'dist-pages-ext-finance');
+    const res = runBuild(['--data', dataDir, '--out', outExt], {
+      PAGES_PASSCODE: PASS,
+      FINANCE_PRIVATE_DATA_PATH: privPath,
+      FINANCE_PASSCODE: finPass,
+    });
+    expect(res.status, res.stderr).toBe(0);
+    const finHtml = fs.readFileSync(path.join(outExt, 'finance', 'index.html'), 'utf8');
+    expect(finHtml).not.toContain(marker);
+    expect(finHtml).not.toContain(finPass);
+    const env = extractFinanceEnvelope(finHtml);
+    const decoded = JSON.parse(decryptFinanceEnvelope(env, finPass));
+    expect(decoded.lead).toBe(marker);
+    expect(decoded.defaultParams.principal).toBe(180000);
   });
 
   it('载荷是 WebCrypto 标准格式：PBKDF2-SHA256 310000 次 + AES-256-GCM，16 字节 salt、12 字节 IV', () => {

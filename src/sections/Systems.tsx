@@ -271,6 +271,14 @@ export function BudgetPanel({ budget, edit, onChange }: { budget: Budget; edit?:
         </table>
       </div>
       {budget.privateNote && <p className="text-[13px] leading-relaxed text-ink-mute">备注：{budget.privateNote}</p>}
+      <div className="pt-1">
+        <a
+          href="/finance/"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-sand bg-white px-3 py-1.5 text-[12.5px] font-medium text-ink-soft transition hover:border-walnut/50 hover:text-ink"
+        >
+          装修资金与还款安排 →
+        </a>
+      </div>
     </div>
   );
 }

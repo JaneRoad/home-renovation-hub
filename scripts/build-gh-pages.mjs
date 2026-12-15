@@ -20,7 +20,9 @@ import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
 import { CONCEPT_RENDERS, CONCEPT_RENDERS_FOOTNOTE } from '../shared/concept-renders.mjs';
 import { FLOORPLAN_3D_ROOMS, FLOORPLAN_3D_VIEWS, INTERIOR_CAMERA_VIEWS } from '../shared/floorplan3d-engine.mjs';
+import { createFinancePlanSkeleton } from '../shared/finance-plan.mjs';
 import { computeTimelineSchedule, createDefaultTimeline } from '../shared/timeline.mjs';
+import { encryptFinanceDoc, extractFinanceEnvelope } from './build-finance-page.mjs';
 
 export const PBKDF2_ITERATIONS = 310_000;
 export const SALT_BYTES = 16;
@@ -42,8 +44,8 @@ const REPO_ROOT = path.resolve(SCRIPT_DIR, '..');
 
 // ---------------------------------------------------------------- 参数
 
-const HELP = `用法：node scripts/build-gh-pages.mjs --data <数据目录> [--out dist-pages] [--repo owner/name] [--max-image-kb 1500] [--include-private]
-口令通过 --passcode、PAGES_PASSCODE 或 EDITOR_PASSCODE 提供（推荐环境变量）。`;
+const HELP = `用法：node scripts/build-gh-pages.mjs --data <数据目录> [--out dist-pages] [--repo owner/name] [--max-image-kb 1500] [--include-private] [--finance-data <私有JSON>]
+口令通过 --passcode、PAGES_PASSCODE 或 EDITOR_PASSCODE 提供（推荐环境变量）；如同时提供 FINANCE_PRIVATE_DATA_PATH（或 --finance-data）与 FINANCE_PASSCODE，将实时加密生成 finance/index.html。`;
 
 export function parseArgs(argv, env = process.env) {
   const flags = {};
@@ -57,7 +59,7 @@ export function parseArgs(argv, env = process.env) {
       flags[name] = eq > -1 ? a.slice(eq + 1) !== 'false' : true;
       continue;
     }
-    if (!['data', 'out', 'passcode', 'repo', 'max-image-kb'].includes(name)) throw new Error(`未知参数：--${name}`);
+    if (!['data', 'out', 'passcode', 'repo', 'max-image-kb', 'finance-data'].includes(name)) throw new Error(`未知参数：--${name}`);
     const value = eq > -1 ? a.slice(eq + 1) : argv[++i];
     if (value === undefined || (eq === -1 && value.startsWith('--'))) throw new Error(`--${name} 需要一个值`);
     flags[name] = value;
@@ -67,6 +69,8 @@ export function parseArgs(argv, env = process.env) {
   if (!Number.isFinite(maxImageKb) || maxImageKb < 0) throw new Error('--max-image-kb 必须是非负数字');
   const repo = (flags.repo ?? env.PAGES_REPO ?? '').trim();
   if (repo && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) throw new Error('--repo 格式应为 owner/name');
+  const financeDataPath = (flags['finance-data'] ?? env.FINANCE_PRIVATE_DATA_PATH ?? '').trim();
+  const financePasscode = normalizePasscode(env.FINANCE_PASSCODE || '');
   return {
     help: !!flags.help,
     dataDir: flags.data ?? (env.DATA_DIR || ''),
@@ -75,6 +79,8 @@ export function parseArgs(argv, env = process.env) {
     repo: repo || null,
     maxImageKb,
     includePrivate: !!flags['include-private'],
+    financeDataPath: financeDataPath || null,
+    financePasscode: financePasscode || null,
   };
 }
 
@@ -1147,7 +1153,7 @@ function clientApp() {
     var card5 = h('article', { id: 'sec-budget', class: 'card tint-sage' },
       h('div', { class: 'sub-head' }, h('span', { class: 'sub-num', text: '5' }), h('h3', { text: '总预算与机电硬口径' })),
       card5Body,
-      h('p', { style: 'margin-top:12px' }, h('a', { href: './finance/', text: '装修资金与还款计划 · 家庭账本' })));
+      h('div', { style: 'margin-top:12px' }, h('a', { class: 'btn', href: './finance/', text: '装修资金与还款安排 →' })));
 
     var card6 = h('article', { id: 'sec-rules', class: 'card tint-clay' },
       h('div', { class: 'sub-head' }, h('span', { class: 'sub-num', text: '6' }), h('h3', { text: '改造底线与预算优先级' })),
@@ -1597,10 +1603,32 @@ export function build(opts, log = console.log) {
   fs.writeFileSync(path.join(outDir, 'index.html'), renderIndexHtml());
   fs.writeFileSync(path.join(outDir, '.nojekyll'), '');
   const financeDir = path.join(outDir, 'finance');
-  fs.mkdirSync(financeDir, { recursive: true });
-  fs.copyFileSync(path.join(REPO_ROOT, 'public-pages', 'finance', 'index.html'), path.join(financeDir, 'index.html'));
+  const financeOut = path.join(financeDir, 'index.html');
+  if (opts.financeDataPath && opts.financePasscode) {
+    const resolvedFinance = path.resolve(opts.financeDataPath);
+    if (!fs.existsSync(resolvedFinance)) throw new Error(`找不到私有财务数据文件：${resolvedFinance}`);
+    const overrides = JSON.parse(fs.readFileSync(resolvedFinance, 'utf8'));
+    const baseDoc = createFinancePlanSkeleton();
+    const merged = {
+      ...baseDoc,
+      ...overrides,
+      mortgageNote: { ...baseDoc.mortgageNote, ...(overrides.mortgageNote || {}) },
+      defaultParams: { ...baseDoc.defaultParams, ...(overrides.defaultParams || {}) },
+    };
+    const { html: finHtml } = encryptFinanceDoc(merged, opts.financePasscode, { iterations: opts.iterations });
+    fs.mkdirSync(financeDir, { recursive: true });
+    fs.writeFileSync(financeOut, finHtml, 'utf8');
+  } else {
+    const financeSrc = path.join(REPO_ROOT, 'public-pages', 'finance', 'index.html');
+    if (fs.existsSync(financeSrc)) {
+      const finHtml = fs.readFileSync(financeSrc, 'utf8');
+      extractFinanceEnvelope(finHtml);
+      fs.mkdirSync(financeDir, { recursive: true });
+      fs.writeFileSync(financeOut, finHtml, 'utf8');
+    }
+  }
 
-  log(`已生成 ${path.relative(process.cwd(), outDir) || '.'}/：index.html、${PAYLOAD_FILENAME}（${formatBytes(envelopeText.length)}）、.nojekyll`);
+  log(`已生成 ${path.relative(process.cwd(), outDir) || '.'}/：index.html、${PAYLOAD_FILENAME}（${formatBytes(envelopeText.length)}）、finance/index.html、.nojekyll`);
   log(`  图片打包 ${stats.images} 张（${formatBytes(stats.imageBytes)}）；超过 ${opts.maxImageKb ?? DEFAULT_MAX_IMAGE_KB} KB 跳过 ${stats.skippedLarge} 张；视频 ${stats.skippedVideo} 个只列名字；找不到 ${stats.unavailable} 个；未打包的私密/合同文件 ${stats.excludedFiles} 个`);
   log(`  房间 ${payload.rooms.length} 个、系统 ${payload.systems.length} 项、待办 ${payload.todos.length} 条、记录 ${payload.records.length} 条${opts.includePrivate ? '（含私密内容）' : '（仅公开内容）'}`);
   if (envelopeText.length > 25 * 1024 * 1024) log('  提示：载荷超过 25 MB，手机打开会比较慢，可以调小 --max-image-kb。');

@@ -17,7 +17,8 @@
     "media:import": "node scripts/import-media.mjs",
     "gdrive:token": "node scripts/get-gdrive-token.mjs",
     "sync": "node scripts/sync-from-hub.mjs",
-    "pages:build": "node scripts/build-gh-pages.mjs"
+    "pages:build": "node scripts/build-gh-pages.mjs",
+    "finance:build": "node scripts/build-finance-page.mjs"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

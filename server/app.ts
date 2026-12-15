@@ -509,6 +509,24 @@ export function createApp(hub: Hub) {
 
   app.all('/api/*', (c) => c.json({ error: '没有这个接口' }, 404));
 
+  // ---------- 加密家庭账本页（与静态站同源；仅输出密文壳，运行时优先读 DATA_DIR/finance/index.html） ----------
+  const resolveFinancePage = () => {
+    const runtime = path.join(config.dataDir, 'finance', 'index.html');
+    if (fs.existsSync(runtime)) return runtime;
+    const built = path.join(config.staticDir, 'finance', 'index.html');
+    if (fs.existsSync(built)) return built;
+    const source = path.resolve(config.seedDir, '..', 'public-pages', 'finance', 'index.html');
+    if (fs.existsSync(source)) return source;
+    return null;
+  };
+  const serveFinance = (c: C) => {
+    const file = resolveFinancePage();
+    if (!file) return c.text('Not Found', 404);
+    return serveFile(c.req.raw, file, { mime: 'text/html; charset=utf-8', cacheControl: 'no-cache' });
+  };
+  app.get('/finance', serveFinance);
+  app.get('/finance/', serveFinance);
+
   // ---------- 前端静态文件 ----------
   const staticRoot = config.staticDir;
   app.get('*', async (c) => {

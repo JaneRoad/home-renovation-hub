@@ -1,6 +1,9 @@
 node_modules
 dist
 data
+finance-private*.json
+finance-plan*.json
+*.local.json
 tests
 coverage
 .env
