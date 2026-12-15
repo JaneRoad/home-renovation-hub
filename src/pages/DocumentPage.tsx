@@ -83,13 +83,8 @@ export function DocumentPage({ mode, edit = false, familyState, briefView, onPat
 
       {/* 四、全屋功能布局 */}
       <Chapter id="sec-layout" num="四、" title="全屋功能布局">
-        <SubSection
-          id="sec-model-3d"
-          num="9"
-          title="交互式 3D 户型示意模型"
-          aside={<span className="text-xs text-ink-mute">支持全屏观看、360° 旋转与 6 个 📷 室内人眼机位效果图分屏对照</span>}
-        >
-          <FloorPlan3D houseArea={doc.house.area} />
+        <SubSection id="sec-model-3d" num="9" title="3D 看房">
+          <FloorPlan3D />
         </SubSection>
         <SubSection id="sec-habits" num="10" title="高频生活诉求">
           <LivingHabitsTable habits={doc.livingHabits} edit={isFamily && edit} onChange={isFamily ? set('livingHabits') : undefined} />

@@ -50,6 +50,9 @@ export interface FloorPlan3DSunlightState {
 }
 
 export interface FloorPlan3DController {
+  light: (id: string) => void;
+  toggleKitchen: (id: string) => void;
+  stowKitchen: () => void;
   setMode: (mode: FloorPlan3DMode, opts?: { cameraId?: string; waypointId?: string; instant?: boolean }) => void;
   setView: (viewId: string, instant?: boolean) => void;
   setInteriorCamera: (camId: string, instant?: boolean) => void;
@@ -77,8 +80,11 @@ export interface FloorPlan3DOptions {
   rooms: readonly FloorPlan3DRoomInfo[];
   cameras?: readonly InteriorCameraView[];
   sunlightSim?: SunlightSimEngine;
-  controlsHost?: HTMLElement | null;
-  onKitchenVisit?: (waypointId: string) => void;
+  keyboardHost?: HTMLElement;
+  roomNames?: Readonly<Record<string, string>>;
+  onControlsChange?: (devices: Record<string, number>, levels: Record<string, number>, overrides: Record<string, number>) => void;
+  onFeedback?: (message: string) => void;
+  onObjectToggle?: (key: 'bed' | 'glass') => void;
   initialMode?: FloorPlan3DMode;
   initialTimeOfDay?: number;
   initialSunlight?: FloorPlan3DSunlightState;

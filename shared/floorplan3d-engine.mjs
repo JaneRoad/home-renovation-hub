@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { buildKitchen } from './kitchen-model.mjs';
 import { ACTIONS, KITCHEN_STOPS, kitchenHit, kitchenMotionBlocked, kitchenObstacle } from './kitchen-simulation.mjs';
 import { installRoomLights, lightLevels, LIGHT_ROOMS } from './room-lighting.mjs';
-import { mountRoomControls } from './room-controls.mjs';
+import { frameOrbit, roomAt, roomView } from './viewer-framing.mjs';
 import { createPbrTextureLibrary } from './pbr-textures.mjs';
 import {
   COFFEE_BAR_BOX,
@@ -23,7 +23,7 @@ import {
 } from './floorplan-geometry.mjs';
 
 export const FLOORPLAN_3D_VIEWS = [
-  { id: 'overview', label: '全景鸟瞰', yaw: -0.20, pitch: 0.90, dist: 17.5, tx: 5.76, tz: 7.12 },
+  { id: 'overview', label: '全景鸟瞰', yaw: -0.29, pitch: 0.85, dist: 17.5, tx: 5.78, tz: 6.61 },
   { id: 'sunlight-context', label: '☀️ 周边日照鸟瞰', yaw: -0.46, pitch: 0.54, dist: 132.0, tx: 16.0, tz: 14.0 },
   { id: 'dining-kitchen', label: '餐厨咖啡水吧 + 岛台', yaw: 0.34, pitch: 0.62, dist: 7.4, tx: 4.85, tz: 4.15 },
   { id: 'great-hall', label: '63㎡ 大横厅 + 阳台三段/猫房', yaw: -0.24, pitch: 0.56, dist: 9.4, tx: 3.50, tz: 10.35 },
@@ -235,6 +235,9 @@ export const FLOORPLAN_3D_ROOMS = [
 
 function noopController() {
   return {
+    toggleKitchen: function () {},
+    stowKitchen: function () {},
+    light: function () {},
     setMode: function () {},
     setView: function () {},
     setInteriorCamera: function () {},
@@ -287,7 +290,7 @@ export function mountFloorPlan3D(canvas, options) {
     renderer = new THREE.WebGLRenderer({
       canvas: canvas,
       antialias: true,
-      alpha: false,
+      alpha: true,
       preserveDrawingBuffer: true,
       powerPreference: 'high-performance',
     });
@@ -421,8 +424,9 @@ export function mountFloorPlan3D(canvas, options) {
   sunLight.shadow.camera.right = 14;
   sunLight.shadow.camera.top = 14;
   sunLight.shadow.camera.bottom = -14;
-  sunLight.shadow.bias = -0.0004;
-  sunLight.shadow.normalBias = 0.025;
+  sunLight.shadow.radius = 3;
+  sunLight.shadow.bias = -0.00025;
+  sunLight.shadow.normalBias = 0.014;
   scene.add(sunLight);
   scene.add(sunLight.target);
 
@@ -452,14 +456,13 @@ export function mountFloorPlan3D(canvas, options) {
 
   var mats = {
     wall: new THREE.MeshStandardMaterial({
-      color: '#FAF8F4',
+      color: '#FAF8F4', vertexColors: true,
       map: pbrLib.textures.plasterWall.map,
       bumpMap: pbrLib.textures.plasterWall.bumpMap,
       bumpScale: 0.005,
       roughness: 0.84,
       metalness: 0.0,
     }),
-    wallTop: new THREE.MeshStandardMaterial({ color: '#F2EFE9', roughness: 0.82 }),
     ceiling: new THREE.MeshStandardMaterial({
       color: '#FCFBF8',
       map: pbrLib.textures.plasterWall.map,
@@ -493,8 +496,8 @@ export function mountFloorPlan3D(canvas, options) {
       roughness: 0.24,
       metalness: 0.03,
     }),
-    frameBlack: new THREE.MeshStandardMaterial({ color: '#262523', roughness: 0.34, metalness: 0.48 }),
-    darkMetal: new THREE.MeshStandardMaterial({ color: '#33312F', roughness: 0.40, metalness: 0.55 }),
+    frameBlack: new THREE.MeshStandardMaterial({ color: '#393a3c', roughness: 0.40, metalness: 0.26 }),
+    darkMetal: new THREE.MeshStandardMaterial({ color: '#515253', roughness: 0.45, metalness: 0.34 }),
     chrome: new THREE.MeshStandardMaterial({ color: '#C0BDB7', roughness: 0.20, metalness: 0.82 }),
     brass: new THREE.MeshStandardMaterial({ color: '#A37B50', roughness: 0.30, metalness: 0.68 }),
     glass: new THREE.MeshPhysicalMaterial({
@@ -592,7 +595,7 @@ export function mountFloorPlan3D(canvas, options) {
     if (type === 'gymRubber') {
       var g = pbrLib.cloneRepeat(pbrLib.textures.gymRubber, Math.max(1, w / 1.4), Math.max(1, d / 1.4));
       return new THREE.MeshStandardMaterial({
-        color: '#63615E',
+        color: '#e1dcd6',
         map: g.map,
         bumpMap: g.bumpMap,
         bumpScale: 0.016,
@@ -716,6 +719,16 @@ export function mountFloorPlan3D(canvas, options) {
     var geo = new THREE.BoxGeometry(w, h, d);
     // Anchor pivot at bottom so scale.y lowers wall cleanly to floor
     geo.translate(0, h * 0.5, 0);
+    if (!mat) {
+      // Tint the cut face, retaining one draw call per segment.
+      const normal = geo.getAttribute('normal');
+      const cap = new THREE.Color('#b8ac9c');
+      const colors = new THREE.BufferAttribute(new Float32Array(normal.count * 3).fill(1), 3);
+      for (let i = 0; i < normal.count; i++) {
+        if (normal.getY(i) > 0.9) colors.setXYZ(i, cap.r, cap.g, cap.b);
+      }
+      geo.setAttribute('color', colors);
+    }
     var mesh = new THREE.Mesh(geo, mat || mats.wall);
     mesh.position.set((x0 + x1) * 0.5, bottom, (z0 + z1) * 0.5);
     mesh.castShadow = true;
@@ -1580,6 +1593,10 @@ export function mountFloorPlan3D(canvas, options) {
     targetYaw: initView.yaw,
     targetPitch: initView.pitch,
     targetDist: initView.dist,
+    lens: 0.4, targetLens: 0.4,
+    shiftX: 0, targetShiftX: 0, shiftY: 0, targetShiftY: 0,
+    magnification: 1, targetMagnification: 1,
+    lookY: 0.65, targetLookY: 0.65,
     targetTx: initView.tx,
     targetTz: initView.tz,
     activeView: initView.id,
@@ -1654,20 +1671,19 @@ export function mountFloorPlan3D(canvas, options) {
   kitchen.apply(progress);
   let overrides = {}, levels = {}, warning = '';
   let lightingDirty = true;
-  const controls = mountRoomControls(options.controlsHost, {
-    visit: options.onKitchenVisit,
-    toggle: toggleKitchen,
-    light(id) {
-      if (id === 'auto') overrides = {};
-      else if (id === 'off' || id === 'only') {
-        for (const room of Object.keys(LIGHT_ROOMS)) {
-          overrides[room] = Number(id === 'only' && (room === 'dining' || room === 'kitchen'));
-        }
-      } else overrides[id] = levels[id] > 0 ? 0 : 1;
-      refreshLighting();
-    },
-    reset: stowKitchen,
-  });
+  function publishControls() {
+    options.onControlsChange?.(target, levels, overrides);
+  }
+
+  function light(id) {
+    if (id === 'auto') overrides = {};
+    else if (id === 'off' || id === 'only') {
+      for (const room of Object.keys(LIGHT_ROOMS)) {
+        overrides[room] = Number(id === 'only' && (room === 'dining' || room === 'kitchen'));
+      }
+    } else if (Object.hasOwn(LIGHT_ROOMS, id)) overrides[id] = levels[id] > 0 ? 0 : 1;
+    refreshLighting();
+  }
 
   function obstacle(x, z, r) {
     return kitchenObstacle(x, z, r, progress, state.showFurniture)
@@ -1683,16 +1699,20 @@ export function mountFloorPlan3D(canvas, options) {
   }
 
   function toggleKitchen(key) {
+    if (!Object.hasOwn(target, key) || (!state.showFurniture && key !== 'slide')) return;
     warning = '';
     moveKitchen(key, 1 - target[key]);
-    controls?.update(target, state.showFurniture, levels, overrides);
+    const open = key === 'slide' ? !target[key] : !!target[key];
+    options.onFeedback?.(warning || ACTIONS[key] + (open ? '已打开' : '已关闭'));
+    publishControls();
     invalidate();
   }
 
   function stowKitchen() {
     warning = '';
     for (const key of Object.keys(target)) moveKitchen(key, 0);
-    controls?.update(target, state.showFurniture, levels, overrides);
+    options.onFeedback?.(warning || '厨具已收起，通道已打开');
+    publishControls();
     invalidate();
   }
 
@@ -1707,7 +1727,7 @@ export function mountFloorPlan3D(canvas, options) {
         progress[key] = before;
         target[key] = 1 - target[key];
         warning = '已避让，请退后再试';
-        controls?.update(target, state.showFurniture, levels, overrides);
+        publishControls();
       }
       moving = true;
     }
@@ -1764,7 +1784,7 @@ export function mountFloorPlan3D(canvas, options) {
 
     levels = lightLevels(profile.altitudeDeg, effectiveMode === 'sunlight' ? {} : overrides);
     roomLights.update(levels);
-    controls?.update(target, state.showFurniture, levels, overrides);
+    publishControls();
     // Keep a cool diffuse sky fill at dusk, independent of which lamps are on.
     const dark = THREE.MathUtils.smoothstep(8 - profile.altitudeDeg, 0, 10);
     if (effectiveMode !== 'sunlight') {
@@ -1776,12 +1796,16 @@ export function mountFloorPlan3D(canvas, options) {
       bounceLight.intensity *= 1 - 0.59 * dark;
       sunLight.intensity *= 1 - 0.95 * dark;
     }
+    if (effectiveMode === '3d') {
+      hemiLight.intensity *= 0.88;
+      fillLight.intensity *= 0.80;
+    }
     renderer.toneMappingExposure = profile.exposure;
 
     // Sky dome vs clean studio backdrop
-    if (profile.useStudioBackdrop) {
+    if (profile.useStudioBackdrop || effectiveMode === '3d') {
       skyDome.visible = false;
-      scene.background = new THREE.Color('#FAF9F7');
+      scene.background = state.cleanExport ? new THREE.Color('#FAF9F7') : null;
     } else {
       skyDome.visible = true;
       skyUniforms.uZenith.value.set(profile.skyZenith);
@@ -1875,8 +1899,12 @@ export function mountFloorPlan3D(canvas, options) {
           wallTargetTop = 0.22;
         } else if (state.mode === 'sunlight') {
           wallTargetTop = 1.50;
+        } else if (item.side === 'interior' && mesh.parent === wallsGroup) {
+          const foreground = (mesh.position.x - state.tx) * camDirX + (mesh.position.z - state.tz) * camDirZ;
+          wallTargetTop = state.selectedRoom && foreground > 0.4 ? 0.36 : 1.10;
         } else if (item.side === 'interior' || item.side === 'cabinet') {
-          wallTargetTop = 1.52;
+          const frontCabinet = item.side === 'cabinet' && roomAt(mesh.position.x, mesh.position.z) === 'bedroom-b';
+          wallTargetTop = state.selectedRoom === 'bedroom-b' && frontCabinet ? 0.72 : 1.52;
         } else {
           wallTargetTop = WALL_CUT_H;
         }
@@ -1955,6 +1983,8 @@ export function mountFloorPlan3D(canvas, options) {
       var placedCtx = [];
       for (var cli = 0; cli < ctxLabels.length; cli++) {
         var cl = ctxLabels[cli];
+        if (w < 540 && cli > 2) continue;
+        if (w < 540) cl = { ...cl, text: ['本户', '南侧洋房', '东侧高层'][cli] };
         var cp = projectToOverlay(cl.x, cl.y, cl.z, w, h);
         if (!cp || cp.x < 12 || cp.x > w - 12 || cp.y < 18 || cp.y > h - 18) continue;
         ctx.font = cl.accent ? '600 11px "PingFang SC",system-ui,sans-serif' : '500 10.5px "PingFang SC",system-ui,sans-serif';
@@ -1990,6 +2020,7 @@ export function mountFloorPlan3D(canvas, options) {
       var placed = [];
       for (var ri = 0; ri < rooms.length; ri++) {
         var rm = rooms[ri];
+        if (w < 600) rm = { ...rm, label: options.roomNames?.[rm.id] || rm.label, area: '' };
         var rp = projectToOverlay(rm.cx, 1.5, rm.cz, w, h);
         if (!rp || rp.x < 12 || rp.x > w - 12 || rp.y < 16 || rp.y > h - 16) continue;
         ctx.font = '600 11px "PingFang SC",system-ui,sans-serif';
@@ -2096,7 +2127,7 @@ export function mountFloorPlan3D(canvas, options) {
       ctx.fill();
       ctx.rotate(state.yaw);
       ctx.font = '600 9px system-ui,sans-serif';
-      ctx.fillStyle = '#4F3A2A';
+      ctx.fillStyle = state.timeHour >= 17.25 || state.timeHour < 7.5 ? '#eee7df' : '#4F3A2A';
       ctx.textAlign = 'center';
       ctx.fillText('N', 0, 23);
       ctx.restore();
@@ -2109,6 +2140,7 @@ export function mountFloorPlan3D(canvas, options) {
   var destroyed = false;
   var rafId = 0;
   var lastFrameTime = performance.now();
+  let lastWarning = '';
 
   function invalidate() {
     if (!rafId && !destroyed) rafId = requestAnimationFrame(animate);
@@ -2127,8 +2159,54 @@ export function mountFloorPlan3D(canvas, options) {
     renderer.setPixelRatio(dpr);
     renderer.setSize(rect.width, rect.height, false);
     camera.aspect = rect.width / rect.height;
+    // The room action card can resize the canvas during a flight. Refitting
+    // must not snap the interpolated camera to its final position.
+    fitOrbit(!flying);
     camera.updateProjectionMatrix();
     return true;
+  }
+
+  let flying = false;
+  let orbit = initView;
+  let focus = null;
+  const orbitFields = ['yaw', 'pitch', 'dist', 'tx', 'tz', 'lens', 'shiftX', 'shiftY', 'lookY', 'magnification'];
+  function fitOrbit(instant) {
+    const site = state.mode === 'sunlight' && state.showSurroundings;
+    const view = { ...orbit, yaw: state.targetYaw, pitch: state.targetPitch };
+    const frame = site ? {
+      distance: view.dist, halfHeight: 0.43 * Math.max(1, 1.25 / camera.aspect), offsetX: 0, offsetY: 0,
+    } : frameOrbit(view, camera.aspect, focus);
+    state.targetDist = frame.distance;
+    state.targetLens = frame.halfHeight;
+    state.targetShiftX = frame.offsetX;
+    state.targetShiftY = frame.offsetY;
+    state.targetLookY = site ? 9 : 0.65;
+    if (instant) {
+      for (const key of orbitFields) state[key] = state['target' + key[0].toUpperCase() + key.slice(1)];
+    }
+  }
+
+  function startOrbit(view, room, instant) {
+    orbit = view;
+    focus = room;
+    state.selectedRoom = room?.id ?? null;
+    state.activeCamera = null;
+    state.hoveredPin = null;
+    state.activeView = view.id;
+    const angle = view.yaw - state.yaw;
+    state.targetYaw = state.yaw + Math.atan2(Math.sin(angle), Math.cos(angle));
+    state.targetPitch = view.pitch;
+    state.targetTx = view.tx;
+    state.targetTz = view.tz;
+    state.targetMagnification = 1;
+    lastFrameTime = performance.now();
+    flying = !instant && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    fitOrbit(!flying);
+    onSelectCamera(null);
+    onViewChange(view.id);
+    onSelectRoom(state.selectedRoom);
+    emitZoomPercent();
+    invalidate();
   }
 
   function updateCameraTransform() {
@@ -2152,21 +2230,17 @@ export function mountFloorPlan3D(canvas, options) {
         state.fpPos.z + Math.cos(state.fpYaw) * cosP * 4.0,
       );
     } else {
-      var projDirty2 = false;
-      if (Math.abs(camera.fov - 46) > 0.05) {
-        camera.fov = 46;
-        projDirty2 = true;
-      }
-      if (camera.far !== 600) {
-        camera.far = 600;
-        projDirty2 = true;
-      }
-      if (projDirty2) camera.updateProjectionMatrix();
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(state.lens / state.magnification));
+      camera.far = 600;
+      camera.updateProjectionMatrix();
+      camera.projectionMatrix.elements[8] = state.shiftX * state.magnification;
+      camera.projectionMatrix.elements[9] = state.shiftY * state.magnification;
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       var cosP2 = Math.cos(state.pitch);
       var sinP2 = Math.sin(state.pitch);
       var sinY2 = Math.sin(state.yaw);
       var cosY2 = Math.cos(state.yaw);
-      var lookY = state.dist > 34 ? 9.0 : 0.45;
+      var lookY = state.lookY;
       camera.position.set(
         state.tx + state.dist * cosP2 * sinY2,
         lookY + state.dist * sinP2,
@@ -2248,16 +2322,23 @@ export function mountFloorPlan3D(canvas, options) {
     lastFrameTime = now;
     let moving = false;
     if (state.mode === '3d' || state.mode === 'sunlight') {
-      for (const key of ['Yaw', 'Pitch', 'Dist', 'Tx', 'Tz']) {
-        const field = key.toLowerCase();
-        const delta = state['target' + key] - state[field];
+      for (const field of orbitFields) {
+        const delta = state['target' + field[0].toUpperCase() + field.slice(1)] - state[field];
         if (Math.abs(delta) >= 0.001) moving = true;
-        state[field] += Math.abs(delta) < 0.001 ? delta : delta * (1 - Math.exp(-12 * dt));
+        state[field] += Math.abs(delta) < 0.001 ? delta : delta * (1 - Math.exp(-12 * Math.min(dt, 0.05)));
       }
+      flying = moving;
     } else {
       stepWalk(dt);
       moving = Math.abs(state.targetFpFov - state.fpFov) > 0.04 ||
         (state.mode === 'walk' && Math.hypot(state.walkVelX, state.walkVelZ) > 0.004);
+    }
+    if (state.mode === 'walk') {
+      const room = roomAt(state.fpPos.x, state.fpPos.z);
+      if (state.selectedRoom !== room) {
+        state.selectedRoom = room;
+        onSelectRoom(room);
+      }
     }
     const motion = stepKitchen(dt);
     roomLights.fridgeLamp.intensity = state.showFurniture ? progress.fridge * 0.36 : 0;
@@ -2272,8 +2353,8 @@ export function mountFloorPlan3D(canvas, options) {
     const flow = state.showFurniture && (near || state.mode === '3d' || state.activeCamera === 'cam-02') &&
       ((progress.tap && inFrame(5.33, 1.04, 1.21)) || (progress.hob && inFrame(4.52, 0.91, 2.38)));
     if (flow) kitchen.flow(now);
-    controls?.hint(warning || (near && state.showFurniture
-      ? (state.fpPos.z > 3.48 ? '向前试走 · 轻触移门开合' : '点冰箱、柜门、抽屉、龙头或灶台') : ''));
+    if (warning && warning !== lastWarning) options.onFeedback?.(warning);
+    lastWarning = warning;
     renderer.render(scene, camera);
     drawOverlay();
     if (moving || motion || glassMoving || cutting || flow) invalidate();
@@ -2317,19 +2398,31 @@ export function mountFloorPlan3D(canvas, options) {
     raycaster.setFromCamera(pointerNdc, camera);
     var hits = raycaster.intersectObjects(floorMeshes, false);
     if (hits.length > 0 && hits[0].object.userData.roomId) {
-      return hits[0].object.userData.roomId;
+      const { x, z } = hits[0].point;
+      return roomAt(x, z);
     }
     return null;
   }
 
-  function hitKitchen(x, y) {
+  function hitAction(x, y) {
     const rect = canvas.getBoundingClientRect();
     pointerNdc.set((x - rect.left) / rect.width * 2 - 1, 1 - (y - rect.top) / rect.height * 2);
     raycaster.setFromCamera(pointerNdc, camera);
     raycaster.far = state.mode === 'walk' ? 3.6 : Infinity;
     const hits = raycaster.intersectObjects([wallsGroup, glassDoorGroup, furnitureGroup, floorGroup, ceilingGroup]);
     raycaster.far = Infinity;
-    return kitchenHit(hits);
+    const action = kitchenHit(hits);
+    if (action) return action;
+    for (const hit of hits) {
+      let node = hit.object;
+      while (node && node.visible && !node.userData.passThrough) {
+        if (node === sofaBedFoldedGroup || node === sofaBedOpenGroup) return state.showFurniture ? 'bed' : null;
+        if (node === glassDoorGroup) return 'glass';
+        node = node.parent;
+      }
+      if (!node) break;
+    }
+    return null;
   }
 
   let pointerId, startX, startY;
@@ -2344,6 +2437,7 @@ export function mountFloorPlan3D(canvas, options) {
     startX = e.clientX;
     startY = e.clientY;
     if (e.button !== undefined && e.button !== 0) return;
+    canvas.focus({ preventScroll: true });
     dragging = true;
     pointerMoved = false;
     lastX = e.clientX;
@@ -2375,6 +2469,7 @@ export function mountFloorPlan3D(canvas, options) {
       state.targetPitch = Math.max(0.24, Math.min(1.42, state.targetPitch + dy * 0.0062));
       state.yaw = state.targetYaw;
       state.pitch = state.targetPitch;
+      fitOrbit(true);
       if (state.activeView !== null && state.mode === '3d') {
         state.activeView = null;
         onViewChange(null);
@@ -2386,7 +2481,8 @@ export function mountFloorPlan3D(canvas, options) {
       const pin = state.mode === '3d' && hitTestPin(e.clientX, e.clientY);
       if (pin !== state.hoveredPin) invalidate();
       state.hoveredPin = pin;
-      canvas.style.cursor = pin || hitKitchen(e.clientX, e.clientY) ? 'pointer' : 'grab';
+      const room = state.mode === '3d' && hitTestRoom(e.clientX, e.clientY);
+      canvas.style.cursor = pin || room || hitAction(e.clientX, e.clientY) ? 'pointer' : 'grab';
     }
   }
 
@@ -2402,14 +2498,14 @@ export function mountFloorPlan3D(canvas, options) {
         return;
       }
     }
-    const key = hitKitchen(e.clientX, e.clientY);
-    if (key) return toggleKitchen(key);
+    const key = hitAction(e.clientX, e.clientY);
     if (state.mode === '3d') {
-      invalidate();
-      var rmHit = hitTestRoom(e.clientX, e.clientY);
-      state.selectedRoom = rmHit === state.selectedRoom ? null : rmHit;
-      onSelectRoom(state.selectedRoom);
+      const room = key === 'bed' ? 'bedroom-b' : key === 'glass' ? 'living'
+        : key ? 'kitchen' : hitTestRoom(e.clientX, e.clientY);
+      if (room !== state.selectedRoom) return controller.selectRoom(room);
     }
+    if (key === 'bed' || key === 'glass') options.onObjectToggle?.(key);
+    else if (key) toggleKitchen(key);
   }
 
   function onWheel(e) {
@@ -2455,7 +2551,9 @@ export function mountFloorPlan3D(canvas, options) {
   }
 
   function onKeyDown(e) {
-    if (state.mode !== 'walk') return;
+    if (state.mode !== 'walk' || !inView || !canvas.clientWidth || e.defaultPrevented) return;
+    if (options.keyboardHost && (!options.keyboardHost.contains(e.target) ||
+      e.target.closest?.('[data-viewer-panel]'))) return;
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) return;
     if (e.key === 'Escape') {
       onWalkExit();
@@ -2514,7 +2612,9 @@ export function mountFloorPlan3D(canvas, options) {
   // Public Controller API
   // =========================================================================
   var controller = {
+    light, toggleKitchen, stowKitchen,
     setMode: function (mode, opts) {
+      warning = '';
       stopWalking();
       refreshLighting();
       var o = opts || {};
@@ -2534,81 +2634,26 @@ export function mountFloorPlan3D(canvas, options) {
         onSelectCamera(null);
         return;
       }
-      if (mode === 'sunlight') {
-        state.mode = 'sunlight';
-        state.sunlightEnabled = true;
-        state.activeCamera = null;
-        var sunView = views.find(function (v) { return v.id === 'sunlight-context'; }) || views[0];
-        state.targetYaw = sunView.yaw;
-        state.targetPitch = sunView.pitch;
-        state.targetDist = sunView.dist;
-        state.targetTx = sunView.tx;
-        state.targetTz = sunView.tz;
-        if (o.instant) {
-          state.yaw = sunView.yaw;
-          state.pitch = sunView.pitch;
-          state.dist = sunView.dist;
-          state.tx = sunView.tx;
-          state.tz = sunView.tz;
-        }
-        state.activeView = sunView.id;
-        onSelectCamera(null);
-        onViewChange(sunView.id);
-        emitZoomPercent();
-        return;
-      }
-      // Default: '3d' cutaway mode
-      state.mode = '3d';
-      state.sunlightEnabled = false;
-      state.activeCamera = null;
-      var ov = views[0];
-      state.targetYaw = ov.yaw;
-      state.targetPitch = ov.pitch;
-      state.targetDist = ov.dist;
-      state.targetTx = ov.tx;
-      state.targetTz = ov.tz;
-      if (o.instant) {
-        state.yaw = ov.yaw;
-        state.pitch = ov.pitch;
-        state.dist = ov.dist;
-        state.tx = ov.tx;
-        state.tz = ov.tz;
-      }
-      state.activeView = ov.id;
-      onSelectCamera(null);
-      onViewChange(ov.id);
-      emitZoomPercent();
+      state.mode = mode;
+      state.sunlightEnabled = mode === 'sunlight';
+      const site = state.sunlightEnabled && state.showSurroundings;
+      const view = site ? views.find(v => v.id === 'sunlight-context') : views[0];
+      startOrbit(view || views[0], null, o.instant);
     },
 
     setView: function (viewId, instant) {
       stopWalking();
       refreshLighting();
-      var v = views.find(function (x) { return x.id === viewId; }) || views[0];
-      state.mode = v.id === 'sunlight-context' ? 'sunlight' : '3d';
-      state.sunlightEnabled = v.id === 'sunlight-context';
-      state.activeCamera = null;
-      state.hoveredPin = null;
-      state.targetYaw = v.yaw;
-      state.targetPitch = v.pitch;
-      state.targetDist = v.dist;
-      state.targetTx = v.tx;
-      state.targetTz = v.tz;
-      state.activeView = v.id;
-      if (instant) {
-        state.yaw = v.yaw;
-        state.pitch = v.pitch;
-        state.dist = v.dist;
-        state.tx = v.tx;
-        state.tz = v.tz;
-      }
-      onSelectCamera(null);
-      onViewChange(v.id);
-      emitZoomPercent();
+      const view = views.find(v => v.id === viewId) || views[0];
+      state.sunlightEnabled = view.id === 'sunlight-context';
+      state.mode = state.sunlightEnabled ? 'sunlight' : '3d';
+      startOrbit(view, null, instant);
     },
 
     setInteriorCamera: function (camId, instant) {
       stopWalking();
       refreshLighting();
+      warning = '';
       var camDef = cameras.find(function (c) { return c.id === camId; }) || cameras[0];
       if (!camDef) return;
       state.mode = 'interior';
@@ -2673,12 +2718,15 @@ export function mountFloorPlan3D(canvas, options) {
     teleportWalk: function (waypointId) {
       stopWalking();
       invalidate();
+      warning = '';
       var wp = KITCHEN_STOPS.find(stop => stop.id === waypointId) || WALK_WAYPOINTS.find(function (w) { return w.id === waypointId; }) || WALK_WAYPOINTS[0];
       if (obstacle(wp.x, wp.z, 0.22)) {
         wp = KITCHEN_STOPS[0];
         warning = '落脚点受阻 · 请先收起厨具';
       }
       state.fpPos.set(wp.x, 1.52, wp.z);
+      state.selectedRoom = roomAt(wp.x, wp.z);
+      onSelectRoom(state.selectedRoom);
       state.fpYaw = wp.yaw;
       state.fpPitch = wp.pitch;
       state.walkVelX = 0;
@@ -2686,7 +2734,7 @@ export function mountFloorPlan3D(canvas, options) {
     },
 
     setCleanExportMode: function (clean) {
-      invalidate();
+      refreshLighting();
       state.cleanExport = !!clean;
     },
 
@@ -2716,7 +2764,10 @@ export function mountFloorPlan3D(canvas, options) {
       }
       if (patch.termId !== undefined) state.sunTermId = patch.termId;
       if (typeof patch.hour === 'number') state.timeHour = Math.max(6, Math.min(21, patch.hour));
-      if (patch.showSurroundings !== undefined) state.showSurroundings = !!patch.showSurroundings;
+      if (patch.showSurroundings !== undefined && state.showSurroundings !== !!patch.showSurroundings) {
+        state.showSurroundings = !!patch.showSurroundings;
+        if (state.mode === 'sunlight') controller.setMode('sunlight');
+      }
     },
 
     zoomBy: function (factor) {
@@ -2725,15 +2776,13 @@ export function mountFloorPlan3D(canvas, options) {
         state.targetFpFov = Math.max(48, Math.min(82, state.targetFpFov * factor));
         return;
       }
-      var maxDist = state.mode === 'sunlight' ? 165 : 28;
-      var minDist = state.mode === 'sunlight' ? 14 : 7.5;
-      state.targetDist = Math.max(minDist, Math.min(maxDist, state.targetDist * factor));
+      const max = state.mode === 'sunlight' ? 12 : 3.5;
+      state.targetMagnification = THREE.MathUtils.clamp(state.targetMagnification / factor, 0.6, max);
       emitZoomPercent();
     },
 
     getZoomPercent: function () {
-      var baseDist = state.mode === 'sunlight' ? 132.0 : initView.dist;
-      return Math.round((baseDist / Math.max(1, state.targetDist)) * 100);
+      return Math.round(state.targetMagnification * 100);
     },
 
     reset: function () {
@@ -2755,9 +2804,8 @@ export function mountFloorPlan3D(canvas, options) {
     },
 
     selectRoom: function (roomId) {
-      invalidate();
-      state.selectedRoom = roomId;
-      onSelectRoom(roomId);
+      const room = rooms.find(r => r.id === roomId) || null;
+      if (state.mode === '3d') startOrbit(roomView(room, views), room);
     },
 
     resize: function () {
@@ -2784,7 +2832,6 @@ export function mountFloorPlan3D(canvas, options) {
       if (overlayCanvas && overlayCanvas.parentElement) {
         overlayCanvas.parentElement.removeChild(overlayCanvas);
       }
-      controls?.destroy();
       kitchen.dispose();
       const materials = new Set(emissiveMaterials);
       const geometries = new Set();
