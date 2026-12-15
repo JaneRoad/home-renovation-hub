@@ -1213,7 +1213,8 @@ function clientApp() {
     }
     var card5 = h('article', { id: 'sec-budget', class: 'card tint-sage' },
       h('div', { class: 'sub-head' }, h('span', { class: 'sub-num', text: '5' }), h('h3', { text: '总预算与机电硬口径' })),
-      card5Body);
+      card5Body,
+      h('p', { style: 'margin-top:12px' }, h('a', { href: './finance/', text: '装修资金与还款计划 · 家庭账本' })));
 
     var card6 = h('article', { id: 'sec-rules', class: 'card tint-clay' },
       h('div', { class: 'sub-head' }, h('span', { class: 'sub-num', text: '6' }), h('h3', { text: '改造底线与预算优先级' })),
@@ -2073,6 +2074,9 @@ export function build(opts, log = console.log) {
   fs.writeFileSync(path.join(outDir, PAYLOAD_FILENAME), envelopeText);
   fs.writeFileSync(path.join(outDir, 'index.html'), renderIndexHtml());
   fs.writeFileSync(path.join(outDir, '.nojekyll'), '');
+  const financeDir = path.join(outDir, 'finance');
+  fs.mkdirSync(financeDir, { recursive: true });
+  fs.copyFileSync(path.join(REPO_ROOT, 'public-pages', 'finance', 'index.html'), path.join(financeDir, 'index.html'));
 
   log(`已生成 ${path.relative(process.cwd(), outDir) || '.'}/：index.html、${PAYLOAD_FILENAME}（${formatBytes(envelopeText.length)}）、.nojekyll`);
   log(`  图片打包 ${stats.images} 张（${formatBytes(stats.imageBytes)}）；超过 ${opts.maxImageKb ?? DEFAULT_MAX_IMAGE_KB} KB 跳过 ${stats.skippedLarge} 张；视频 ${stats.skippedVideo} 个只列名字；找不到 ${stats.unavailable} 个；未打包的私密/合同文件 ${stats.excludedFiles} 个`);
