@@ -18,3 +18,4 @@ export function prepPosition(t: number): number[];
 export function bathDoor(closed: number): { x: number; z: number; angle: number };
 export function ovenPose(open: number): { angle: number; z: number };
 export const HOME_ACTIONS: Readonly<Record<string, string>>;
+export function gymPose(value?: number): { x: number; z: number; angle: number; mat: number; roll: number; swivel: number; bounds: Bounds };

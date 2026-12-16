@@ -7,6 +7,8 @@
  *   Z: 北 (0) -> 南 (13.22m)
  */
 import * as THREE from 'three';
+import { buildGym, display } from './gym-model.mjs';
+import { duration, stations, tourFrame, tourSeat } from './home-tour.mjs';
 import { buildBath } from './bath-model.mjs';
 import { BATH_ACTIONS, HOME_ACTIONS, bathObstacle, homeObstacle, laundryDoor, nearBox, ovenPose, sideX } from './trial-layout.mjs';
 import { buildKitchen } from './kitchen-model.mjs';
@@ -180,7 +182,7 @@ export const FLOORPLAN_3D_ROOMS = [
     z0: 0,
     x1: 4.13,
     z1: 3.44,
-    note: '架心移到 x=2680，1680 杠两端至墙 510 / 550。卧推凳停东北，天猫精灵闺蜜机停东南，核 30cm 充电位与门弧。复核上片动作、举高至梁底、镜面、楼板与减振。',
+    note: '架心移到 x=2680，1680 杠两端至墙 510 / 550。试排卧推凳停南墙，卧推和铺垫分时使用，天猫精灵闺蜜机停东南，核 30cm 充电位与门弧。复核上片动作、举高至梁底、镜面、楼板与减振。',
   },
   {
     id: 'master',
@@ -244,6 +246,7 @@ export const FLOORPLAN_3D_ROOMS = [
 
 function noopController() {
   return {
+    controlTour() {}, setGym() {},
     setTrial: function () { return false; },
     toggleKitchen: function () {},
     stowKitchen: function () {},
@@ -573,13 +576,6 @@ export function mountFloorPlan3D(canvas, options) {
     }),
     stoneTable: new THREE.MeshStandardMaterial({ color: '#F0ECE5', roughness: 0.34, metalness: 0.04 }),
     ceramic: new THREE.MeshStandardMaterial({ color: '#FCFBF8', roughness: 0.22, metalness: 0.05 }),
-    screenDark: new THREE.MeshStandardMaterial({
-      color: '#1E222A',
-      emissive: new THREE.Color('#223046'),
-      emissiveIntensity: 0.35,
-      roughness: 0.16,
-      metalness: 0.15,
-    }),
     leafDark: new THREE.MeshStandardMaterial({ color: '#476846', roughness: 0.62, side: THREE.DoubleSide }),
     leafLight: new THREE.MeshStandardMaterial({ color: '#61855C', roughness: 0.60, side: THREE.DoubleSide }),
     planter: new THREE.MeshStandardMaterial({ color: '#F2EFE8', roughness: 0.70 }),
@@ -1070,7 +1066,7 @@ export function mountFloorPlan3D(canvas, options) {
   addBox(furnitureGroup, 6.14, 0.20, 8.15, 6.54, 0.36, 11.05, mats.darkMetal);
   addBox(furnitureGroup, 6.18, 0.172, 8.20, 6.51, 0.196, 11.00, mats.ledWarm, { castShadow: false });
   addBox(furnitureGroup, 6.45, 0.68, 8.68, 6.52, 1.70, 10.56, mats.frameBlack);
-  addBox(furnitureGroup, 6.438, 0.71, 8.71, 6.446, 1.67, 10.53, mats.screenDark, { castShadow: false });
+  addBox(furnitureGroup, 6.438, 0.71, 8.71, 6.446, 1.67, 10.53, display('landscape'), { castShadow: false });
 
   // Woven living area rug
   addBox(furnitureGroup, 3.25, 0.009, 8.00, 5.85, 0.024, 11.05, mats.rug, { castShadow: false });
@@ -1120,9 +1116,9 @@ export function mountFloorPlan3D(canvas, options) {
   addBox(furnitureGroup, 2.86, 0.62, 8.42, 2.94, 0.708, 10.58, mats.darkMetal); // slim under-desk cable tray
   // Dual monitors + slim stands + keyboards + desk lamp (screens proud by 0.008m!)
   addBox(furnitureGroup, 2.80, 0.87, 8.58, 2.84, 1.24, 9.24, mats.frameBlack);
-  addBox(furnitureGroup, 2.790, 0.89, 8.61, 2.797, 1.22, 9.21, mats.screenDark, { castShadow: false });
+  addBox(furnitureGroup, 2.790, 0.89, 8.61, 2.797, 1.22, 9.21, display('01   /   PLAY'), { castShadow: false });
   addBox(furnitureGroup, 2.80, 0.87, 9.72, 2.84, 1.24, 10.38, mats.frameBlack);
-  addBox(furnitureGroup, 2.790, 0.89, 9.75, 2.797, 1.22, 10.35, mats.screenDark, { castShadow: false });
+  addBox(furnitureGroup, 2.790, 0.89, 9.75, 2.797, 1.22, 10.35, display('02   /   MIX'), { castShadow: false });
   addBox(furnitureGroup, 2.78, 0.752, 8.89, 2.84, 0.868, 8.93, mats.frameBlack);
   addBox(furnitureGroup, 2.78, 0.752, 10.03, 2.84, 0.868, 10.07, mats.frameBlack);
   addBox(furnitureGroup, 2.42, 0.754, 8.70, 2.55, 0.770, 9.10, mats.darkMetal);
@@ -1189,6 +1185,15 @@ export function mountFloorPlan3D(canvas, options) {
   addCyl(furnitureGroup, 3.408, 0.96, 4.52, 0.034, 0.030, 0.078, mats.ceramic);
   addBox(furnitureGroup, 3.384, 1.14, 4.37, 3.392, 1.16, 4.67, mats.brass);
   addBox(furnitureGroup, 3.10, 0.858, 4.78, 3.32, 1.16, 4.98, mats.darkMetal);
+  // Grinder hopper, drip tray and two cups on the dry side of the bar.
+  addCyl(furnitureGroup, 3.21, 1.215, 4.88, 0.066, 0.052, 0.11, mats.glass);
+  addCyl(furnitureGroup, 3.21, 1.25, 4.88, 0.059, 0.048, 0.066, mats.walnutDark);
+  addBox(furnitureGroup, 3.32, 0.87, 4.81, 3.40, 0.88, 4.95, mats.chrome);
+  addBox(furnitureGroup, 3.32, 1.03, 4.84, 3.38, 1.06, 4.92, mats.chrome);
+  for (const z of [5.19, 5.34]) {
+    addCyl(furnitureGroup, 3.24, 0.92, z, 0.045, 0.037, 0.09, mats.ceramic);
+    addCyl(furnitureGroup, 3.24, 0.966, z, 0.039, 0.039, 0.003, mats.walnutDark);
+  }
   // Dry landing until a drain route and fall are confirmed.
   addBox(furnitureGroup, 3.08, 0.858, 5.10, 3.38, 0.874, 5.44, mats.walnut);
   // Slim raised upper cabinet (bottom at 1.54m >= 1.50m, slim 34cm depth x: 2.966..3.306, clean flush to 2.94m ceiling!)
@@ -1285,6 +1290,11 @@ export function mountFloorPlan3D(canvas, options) {
   addBox(treadmill, 1.94, 0.032, 12.04, 3.46, 0.19, 12.68, mats.frameBlack);
   addBox(treadmill, 3.25, 0.192, 12.07, 3.32, 1.038, 12.14, mats.frameBlack);
   addBox(treadmill, 3.25, 0.192, 12.58, 3.32, 1.038, 12.65, mats.frameBlack);
+  for (const z of [12.10, 12.62]) {
+    addBox(treadmill, 2.85, 0.88, z - 0.022, 3.29, 0.92, z + 0.022, mats.darkMetal);
+    addBox(treadmill, 1.97, 0.192, z - 0.023, 3.21, 0.20, z + 0.023, mats.chrome);
+  }
+  addBox(treadmill, 3.17, 1.07, 12.21, 3.18, 1.18, 12.51, display('RUN'));
   addBox(treadmill, 3.18, 1.04, 12.06, 3.46, 1.20, 12.66, mats.darkMetal);
 
   // East glass cat room, sliding access on its west face.
@@ -1320,7 +1330,7 @@ export function mountFloorPlan3D(canvas, options) {
   addBox(furnitureGroup, 9.15, 0.72, 1.924, 10.75, 0.752, 2.58, mats.creamCab); // 北窗主升降桌（1.65–1.75m）
   addBox(furnitureGroup, 9.52, 0.756, 2.22, 10.36, 0.766, 2.50, mats.walnut);
   addBox(furnitureGroup, 9.50, 0.87, 2.02, 10.38, 1.24, 2.06, mats.frameBlack);
-  addBox(furnitureGroup, 9.53, 0.89, 2.064, 10.35, 1.22, 2.072, mats.screenDark, { castShadow: false });
+  addBox(furnitureGroup, 9.53, 0.89, 2.064, 10.35, 1.22, 2.072, display('STUDIO'), { castShadow: false });
   addBox(furnitureGroup, 9.24, 0.754, 1.98, 9.38, 0.96, 2.11, mats.walnutDark);
   addBox(furnitureGroup, 10.50, 0.754, 1.98, 10.64, 0.96, 2.11, mats.walnutDark);
   var bedBChair1 = addErgoChair(10.17, 2.86, Math.PI, true);
@@ -1333,7 +1343,7 @@ export function mountFloorPlan3D(canvas, options) {
   addBox(furnitureGroup, 8.51, 0.72, 1.924, 9.148, 0.752, 3.32, mats.creamCab);
   addBox(furnitureGroup, 8.56, 0.754, 1.97, 8.78, 1.14, 2.34, mats.frameBlack);
   addBox(furnitureGroup, 8.56, 0.87, 2.58, 8.60, 1.22, 3.12, mats.frameBlack);
-  addBox(furnitureGroup, 8.604, 0.89, 2.61, 8.612, 1.20, 3.09, mats.screenDark, { castShadow: false });
+  addBox(furnitureGroup, 8.604, 0.89, 2.61, 8.612, 1.20, 3.09, display('READ'), { castShadow: false });
   var bedBChair2 = addErgoChair(9.40, 2.96, -Math.PI * 0.5, true);
   addBox(furnitureGroup, 8.496, 1.54, 2.02, 8.73, 1.575, 3.24, mats.walnut);
   addBox(furnitureGroup, 8.496, 1.96, 2.02, 8.73, 1.995, 3.24, mats.creamCab);
@@ -1402,34 +1412,8 @@ export function mountFloorPlan3D(canvas, options) {
   addCyl(furnitureGroup, 11.06, 0.78, 4.74, 0.012, 0.012, 1.46, mats.brass, 10, true);
   addCyl(furnitureGroup, 11.06, 1.56, 4.74, 0.13, 0.17, 0.25, mats.lampShade, 18, false);
 
-  // --- 5.7 卧室 A 力量健身房（深蹲架 + 杠铃片 + 卧推凳 + 哑铃架 + 胡桃木洞洞板 + 整墙镜 + 天猫精灵闺蜜机） ---
-  var rx0 = 2.13, rx1 = 3.23, rz0 = 0.42, rz1 = 1.46, rackH = 2.15;
-  addBox(furnitureGroup, rx0, 0.02, rz0, rx0 + 0.08, rackH - 0.082, rz0 + 0.08, mats.frameBlack);
-  addBox(furnitureGroup, rx1 - 0.08, 0.02, rz0, rx1, rackH - 0.082, rz0 + 0.08, mats.frameBlack);
-  addBox(furnitureGroup, rx0, 0.02, rz1 - 0.08, rx0 + 0.08, rackH - 0.082, rz1, mats.frameBlack);
-  addBox(furnitureGroup, rx1 - 0.08, 0.02, rz1 - 0.08, rx1, rackH - 0.082, rz1, mats.frameBlack);
-  addBox(furnitureGroup, rx0, rackH - 0.08, rz0, rx1, rackH, rz0 + 0.08, mats.frameBlack);
-  addBox(furnitureGroup, rx0, rackH - 0.08, rz1 - 0.08, rx1, rackH, rz1, mats.frameBlack);
-  addBox(furnitureGroup, rx0, rackH - 0.08, rz0 + 0.082, rx0 + 0.08, rackH, rz1 - 0.082, mats.frameBlack);
-  addBox(furnitureGroup, rx1 - 0.08, rackH - 0.08, rz0 + 0.082, rx1, rackH, rz1 - 0.082, mats.frameBlack);
-  // Barbell + weight plates
-  var barbell = addCyl(furnitureGroup, (rx0 + rx1) * 0.5, 0.94, rz1 - 0.05, 0.018, 0.018, 1.68, mats.chrome, 12, true);
-  barbell.rotation.z = Math.PI * 0.5;
-  for (var pSide = -1; pSide <= 1; pSide += 2) {
-    var plMesh = addCyl(furnitureGroup, (rx0 + rx1) * 0.5 + pSide * 0.70, 0.94, rz1 - 0.05, 0.19, 0.19, 0.04, mats.frameBlack, 20, true);
-    plMesh.rotation.z = Math.PI * 0.5;
-  }
-  addBox(furnitureGroup, 3.48, 0.04, 0.37, 3.91, 0.44, 1.27, mats.darkMetal); // weight bench
-  addBox(furnitureGroup, 1.34, 0.04, 2.02, 1.78, 0.72, 3.12, mats.darkMetal); // dumbbell rack
-  addBox(furnitureGroup, 1.336, 0.98, 2.00, 1.376, 1.98, 3.10, mats.walnut); // walnut pegboard proud of west wall
-  addBox(furnitureGroup, 4.00, 0.08, 0.65, 4.05, 2.28, 2.65, mats.mirror); // east full-wall mirror
-  addBox(furnitureGroup, 4.01, 2.284, 0.65, 4.05, 2.314, 2.65, mats.ledWarm, { castShadow: false });
-  // 天猫精灵闺蜜机 (东墙力量区外侧安全停靠位，完全让开门洞内侧净空！)
-  var gmX = 3.84, gmZ = 2.15, gmRot = -0.58;
-  addCyl(furnitureGroup, gmX, 0.045, gmZ, 0.15, 0.16, 0.05, mats.ceramic, 20, true);
-  addCyl(furnitureGroup, gmX, 0.50, gmZ, 0.018, 0.022, 0.88, mats.chrome, 12, true);
-  addBox(furnitureGroup, gmX - 0.17, 0.90, gmZ - 0.03, gmX + 0.17, 1.44, gmZ + 0.02, mats.frameBlack, { rotY: gmRot, pivX: gmX, pivZ: gmZ });
-  addBox(furnitureGroup, gmX - 0.15, 0.93, gmZ - 0.044, gmX + 0.15, 1.41, gmZ - 0.036, mats.screenDark, { rotY: gmRot, pivX: gmX, pivZ: gmZ, castShadow: false });
+  // 天猫精灵闺蜜机随拉伸垫转向，保持门前通道。
+  const gym = buildGym(furnitureGroup, mats, addBox, addCyl);
 
   // --- 5.8 主卧方案 B（北段更衣梳妆 + 梳妆台上方通顶吊柜 + 柔性隔断 + 睡眠区零衣柜 · 东墙留白约 1.60m + 极简深胡桃木壁挂隔板 + 西墙上方正投投影仪） ---
   addBox(furnitureGroup, 8.22, 0.02, 7.046, 10.22, 0.068, 7.62, mats.walnutDark);
@@ -1501,6 +1485,13 @@ export function mountFloorPlan3D(canvas, options) {
   addBox(furnitureGroup, 6.76, 0.42, 2.60, 7.21, 0.778, 3.36, mats.walnut);
   addBox(furnitureGroup, 6.76, 0.782, 2.60, 7.21, 0.820, 3.36, mats.marbleTop);
   addBox(furnitureGroup, 6.86, 0.824, 2.74, 7.16, 0.860, 3.22, mats.ceramic);
+  addBox(furnitureGroup, 6.88, 0.861, 2.765, 7.14, 0.865, 3.19, mats.chrome);
+  addCyl(furnitureGroup, 6.83, 0.93, 2.98, 0.018, 0.018, 0.21, mats.frameBlack);
+  addBox(furnitureGroup, 6.81, 1.015, 2.96, 7.005, 1.046, 3.0, mats.frameBlack);
+  addCyl(furnitureGroup, 6.95, 0.898, 3.285, 0.032, 0.042, 0.15, mats.pillowSage);
+  addBox(furnitureGroup, 6.82, 1.81, 2.62, 6.84, 1.84, 3.34, mats.ledWarm);
+  addCyl(furnitureGroup, 8.18, 1.56, 1.32, 0.013, 0.013, 1.08, mats.frameBlack);
+  addBox(furnitureGroup, 8.14, 1.01, 1.19, 8.23, 1.08, 1.45, mats.frameBlack);
   addBox(furnitureGroup, 6.75, 0.96, 2.62, 6.83, 1.80, 3.34, mats.mirror);
   addBox(furnitureGroup, 6.78, 0.02, 1.78, 7.43, 0.44, 2.16, mats.ceramic);
   addBox(furnitureGroup, 7.44, 0.04, 0.92, 7.49, 2.15, 1.64, mats.glass, { castShadow: false });
@@ -1695,6 +1686,7 @@ export function mountFloorPlan3D(canvas, options) {
   const progress = Object.fromEntries(Object.keys(actions).map(id => [id, 0]));
   const target = { ...progress };
   function applyLayout() {
+    gym.apply(progress.gym);
     kitchen.apply(progress, layout.west);
     roomLights.setWest(layout.west);
     oldBath.visible = layout.original;
@@ -1709,6 +1701,7 @@ export function mountFloorPlan3D(canvas, options) {
   let overrides = {}, levels = {}, warning = '';
   let lightingDirty = true;
   function publishControls() {
+    if (tour) return;
     options.onControlsChange?.(target, levels, overrides);
   }
 
@@ -1734,6 +1727,8 @@ export function mountFloorPlan3D(canvas, options) {
   }
 
   function obstacle(x, z, r) {
+    if (tour?.frame?.seats && [bedBChair1, bedBChair2].some(c =>
+      Math.hypot(c.position.x - x, c.position.z - z) < r + 0.22)) return 'guest-chair';
     return kitchenObstacle(x, z, r, progress, state.showFurniture, layout.west)
       || (state.showFurniture && !layout.original && bathObstacle(x, z, r, progress))
       || (state.showFurniture ? collidesWithFurniture(x, z, r, { sofaBedOpen: state.sofaBedOpen, original: layout.original, pose: progress }) : null);
@@ -1790,10 +1785,10 @@ export function mountFloorPlan3D(canvas, options) {
       const delta = target[key] - progress[key];
       if (!delta) continue;
       const before = progress[key];
-      progress[key] += Math.sign(delta) * Math.min(Math.abs(delta), dt * (key === 'slide' ? 1.4 : 2.3));
+      progress[key] += Math.sign(delta) * Math.min(Math.abs(delta), dt * (key === 'gym' ? 0.36 : key === 'slide' ? 1.4 : 2.3));
       if (state.mode === 'walk' && obstacle(state.fpPos.x, state.fpPos.z, 0.22) === key) {
         progress[key] = before;
-        target[key] = 1 - target[key];
+        target[key] = key === 'gym' ? before : 1 - target[key];
         warning = '已避让，请退后再试';
         publishControls();
       }
@@ -1918,6 +1913,7 @@ export function mountFloorPlan3D(canvas, options) {
       }
     }
     var isFull = state.mode === 'interior' || state.mode === 'walk';
+    gym.mirror.visible = isFull || Math.sin(state.yaw) < 0;
     ceilingGroup.visible = isFull;
     // Avoid clipping through foreground leaves when the lens sits within the canopy.
     diningPlant.visible = !isFull || Math.hypot(state.fpPos.x - 5.78, state.fpPos.z - 8.06) > 0.72;
@@ -2227,6 +2223,7 @@ export function mountFloorPlan3D(canvas, options) {
     renderer.setPixelRatio(dpr);
     renderer.setSize(rect.width, rect.height, false);
     camera.aspect = rect.width / rect.height;
+    if (tour && tour.status !== 'manual') state.fpFov = state.targetFpFov = tourFov();
     // The room action card can resize the canvas during a flight. Refitting
     // must not snap the interpolated camera to its final position.
     fitOrbit(!flying);
@@ -2383,9 +2380,132 @@ export function mountFloorPlan3D(canvas, options) {
     return Math.abs(tmpVec.x) < 1.1 && Math.abs(tmpVec.y) < 1.1 && Math.abs(tmpVec.z) < 1;
   }
 
+  // Share the render clock with walking. An explicit seek rebuilds every
+  // channel, including furniture halfway through a demonstration.
+  let tour = null;
+  function tourFov() {
+    return Math.min(102, Math.max(70, 92 - 22 * (camera.aspect - 0.8)));
+  }
+  function applyTour(t, walking = false) {
+    const f = tourFrame(t);
+    const prev = tour.frame;
+    if (walking) {
+      // Reuse the manual sweep even on dropped frames. Never slide the
+      // camera past a changed obstacle or consume the remaining route.
+      const move = resolveWalkMovement(prev, f.x - prev.x, f.z - prev.z, {
+        sofaBedOpen: state.sofaBedOpen, obstacle,
+      });
+      if (move.collided) {
+        takeOver();
+        options.onFeedback?.('前方受阻，已暂停导览');
+        return;
+      }
+    }
+    tour.frame = f;
+    tour.time = t;
+    state.fpPos.set(f.x, 1.52, f.z);
+    state.fpYaw = f.yaw;
+    state.fpPitch = f.pitch;
+    state.fpFov = state.targetFpFov = tourFov();
+    if (!prev || prev.hour !== f.hour || Object.keys(f.lamps).some(id => f.lamps[id] !== prev.lamps[id])) {
+      state.timeHour = f.hour;
+      overrides = Object.fromEntries(Object.keys(LIGHT_ROOMS).map(id => [id, f.lamps[id] ?? 0]));
+      lightingDirty = true;
+    }
+    if (!prev || Object.keys(f.pose).some(id => f.pose[id] !== prev.pose[id])) {
+      Object.assign(progress, f.pose);
+      applyLayout();
+      renderer.shadowMap.needsUpdate = true;
+    }
+    if (!prev || f.seats !== prev.seats || f.bed !== prev.bed) {
+      for (const [i, chair] of [bedBChair1, bedBChair2].entries()) {
+        const { x, z, yaw } = tourSeat(i, f.seats);
+        chair.position.set(x, 0.01, z);
+        chair.rotation.y = yaw;
+      }
+      state.sofaBedOpen = f.bed > 0;
+      sofaBedFoldedGroup.visible = !state.sofaBedOpen;
+      sofaBedOpenGroup.visible = state.sofaBedOpen;
+      sofaBedOpenGroup.scale.x = 0.45 + 0.55 * f.bed;
+      sofaBedOpenGroup.position.x = (1 - sofaBedOpenGroup.scale.x) * 11.35;
+      renderer.shadowMap.needsUpdate = true;
+    }
+    if (t === duration) tour.status = 'ended';
+    reportTour();
+  }
+
+  function reportTour() {
+    const { status, time, frame: { index, room, caption } } = tour;
+    options.onTour?.({ status, time, duration, index, count: stations.length, room, caption });
+  }
+
+  function takeOver() {
+    if (!tour || tour.status === 'manual') return;
+    tour.status = 'manual';
+    reportTour();
+  }
+
+  function stopTour() {
+    if (!tour) return;
+    const saved = tour.saved;
+    tour = null;
+    stopWalking();
+    Object.assign(state, saved.state);
+    Object.assign(layout, saved.layout);
+    delete progress.fetch;
+    delete progress.pan;
+    Object.assign(progress, saved.progress);
+    overrides = saved.overrides;
+    furnitureGroup.visible = state.showFurniture;
+    sofaBedOpenGroup.scale.x = 1;
+    sofaBedOpenGroup.position.x = 0;
+    applySofaBedState();
+    applyLayout();
+    refreshLighting();
+    publishControls();
+  }
+
+  function controlTour(action) {
+    if (action === 'stop') return stopTour();
+    if (!tour) {
+      if (action !== 'start') return;
+      stopWalking();
+      const saved = {
+        state: { ...state, keys: {}, fpPos: state.fpPos.clone() },
+        layout: { ...layout }, progress: { ...progress }, overrides,
+      };
+      tour = { saved, time: 0, status: 'playing' };
+      Object.assign(state, { mode: 'walk', sunlightEnabled: false, glassDoor: false, doorProgress: 0,
+        activeCamera: null, showFurniture: true, cleanExport: true });
+      furnitureGroup.visible = true;
+      layout.west = layout.original = false;
+      for (const key of Object.keys(progress)) progress[key] = 0;
+    }
+    stopWalking();
+    lastFrameTime = performance.now();
+    invalidate();
+    if (action === 'toggle' && tour.status === 'playing') {
+      tour.status = 'paused';
+      return reportTour();
+    }
+    let time = tour.time;
+    if (action === 'previous' || action === 'next') {
+      const index = tour.frame.index + (action === 'previous' ? -1 : 1);
+      time = stations[Math.max(0, Math.min(stations.length - 1, index))][0];
+    } else if (action === 'start' || time === duration) time = 0;
+    tour.status = 'playing';
+    applyTour(time);
+  }
+
+  function visibilityChanged() {
+    lastFrameTime = performance.now();
+    if (document.hidden) stopWalking();
+    else invalidate();
+  }
+
   function animate(now) {
     rafId = 0;
-    if (destroyed || !inView || !canvas.clientWidth || !canvas.clientHeight) return;
+    if (destroyed || document.hidden || !inView || !canvas.clientWidth || !canvas.clientHeight) return;
     const dt = Math.min(0.1, Math.max(0.001, (now - lastFrameTime) / 1000));
     lastFrameTime = now;
     let moving = false;
@@ -2397,18 +2517,19 @@ export function mountFloorPlan3D(canvas, options) {
       }
       flying = moving;
     } else {
-      stepWalk(dt);
+      if (tour?.status === 'playing') applyTour(Math.min(duration, tour.time + dt), true);
+      else stepWalk(dt);
       moving = Math.abs(state.targetFpFov - state.fpFov) > 0.04 ||
         (state.mode === 'walk' && Math.hypot(state.walkVelX, state.walkVelZ) > 0.004);
     }
-    if (state.mode === 'walk') {
+    if (state.mode === 'walk' && !tour) {
       const room = roomAt(state.fpPos.x, state.fpPos.z);
       if (state.selectedRoom !== room) {
         state.selectedRoom = room;
         onSelectRoom(room);
       }
     }
-    const motion = stepKitchen(dt);
+    const motion = !tour && stepKitchen(dt);
     roomLights.fridgeLamp.intensity = state.showFurniture ? progress.fridge * 0.36 : 0;
     const glassMoving = Math.abs(Number(state.glassDoor) - state.doorProgress) > 0.002;
     updateGlassDoorAnimation();
@@ -2420,12 +2541,12 @@ export function mountFloorPlan3D(canvas, options) {
       state.fpPos.z > 1.48 && state.fpPos.z < 5.36;
     const flow = state.showFurniture && (near || state.mode === '3d' || state.activeCamera === 'cam-02') &&
       ((progress.tap && inFrame(sideX(5.22, layout.west), 1.04, 1.21)) || (progress.hob && inFrame(sideX(6.31, layout.west), 0.91, 2.74)));
-    if (flow) kitchen.flow(now);
+    if (flow) kitchen.flow(tour ? tour.time * 1000 : now);
     if (warning && warning !== lastWarning) options.onFeedback?.(warning);
     lastWarning = warning;
     renderer.render(scene, camera);
     drawOverlay();
-    if (moving || motion || glassMoving || cutting || flow) invalidate();
+    if (moving || motion || glassMoving || cutting || (tour ? tour.status === 'playing' : flow)) invalidate();
   }
 
   // =========================================================================
@@ -2520,6 +2641,7 @@ export function mountFloorPlan3D(canvas, options) {
     if (dragging) {
       if (pointerId !== e.pointerId) return;
       if (!pointerMoved && Math.hypot(e.clientX - startX, e.clientY - startY) < 6) return;
+      takeOver();
       pointerMoved = true;
       invalidate();
       var dx = e.clientX - lastX;
@@ -2558,7 +2680,7 @@ export function mountFloorPlan3D(canvas, options) {
     if (!dragging || pointerId !== e.pointerId) return;
     dragging = false;
     canvas.style.cursor = state.hoveredPin ? 'pointer' : 'grab';
-    if (pointerMoved || Math.hypot(e.clientX - startX, e.clientY - startY) >= 6 || state.mode === 'sunlight') return;
+    if (tour || pointerMoved || Math.hypot(e.clientX - startX, e.clientY - startY) >= 6 || state.mode === 'sunlight') return;
     if (state.mode === '3d') {
       var pinHit = hitTestPin(e.clientX, e.clientY);
       if (pinHit) {
@@ -2632,6 +2754,7 @@ export function mountFloorPlan3D(canvas, options) {
     }
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.code) !== -1) {
       e.preventDefault();
+      takeOver();
       setKeyFlag(e.code, true);
       invalidate();
     }
@@ -2653,10 +2776,11 @@ export function mountFloorPlan3D(canvas, options) {
   let inView = true;
   const visibility = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting;
-    if (inView) invalidate();
+    if (inView) visibilityChanged();
     else stopWalking();
   }) : null;
   visibility?.observe(canvas);
+  document.addEventListener('visibilitychange', visibilityChanged);
 
   var ro = null;
   if (typeof ResizeObserver === 'function') {
@@ -2683,8 +2807,15 @@ export function mountFloorPlan3D(canvas, options) {
   // Public Controller API
   // =========================================================================
   var controller = {
-    light, toggleKitchen, stowKitchen, setTrial,
+    light, toggleKitchen, stowKitchen, setTrial, controlTour,
+    setGym(goal) {
+      warning = '';
+      moveKitchen('gym', goal);
+      publishControls();
+      invalidate();
+    },
     setMode: function (mode, opts) {
+      stopTour();
       warning = '';
       stopWalking();
       refreshLighting();
@@ -2722,6 +2853,7 @@ export function mountFloorPlan3D(canvas, options) {
     },
 
     setInteriorCamera: function (camId, instant) {
+      stopTour();
       stopWalking();
       refreshLighting();
       warning = '';
@@ -2782,6 +2914,7 @@ export function mountFloorPlan3D(canvas, options) {
 
     setWalkInput: function (vx, vz) {
       invalidate();
+      if (vx || vz) takeOver();
       state.joyX = Math.max(-1, Math.min(1, vx || 0));
       state.joyZ = Math.max(-1, Math.min(1, vz || 0));
     },
@@ -2843,6 +2976,7 @@ export function mountFloorPlan3D(canvas, options) {
     },
 
     zoomBy: function (factor) {
+      takeOver();
       invalidate();
       if (state.mode === 'interior' || state.mode === 'walk') {
         state.targetFpFov = Math.max(48, Math.min(82, state.targetFpFov * factor));
@@ -2885,10 +3019,12 @@ export function mountFloorPlan3D(canvas, options) {
     },
 
     destroy: function () {
+      stopTour();
       destroyed = true;
       if (rafId) cancelAnimationFrame(rafId);
       if (ro) ro.disconnect();
       visibility?.disconnect();
+      document.removeEventListener('visibilitychange', visibilityChanged);
       canvas.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
@@ -2912,7 +3048,10 @@ export function mountFloorPlan3D(canvas, options) {
         if (node.material) materials.add(node.material);
       });
       geometries.forEach(g => g.dispose());
-      materials.forEach(m => m.dispose());
+      materials.forEach(m => {
+        if (m.map?.isCanvasTexture && m.isMeshBasicMaterial) m.map.dispose();
+        m.dispose();
+      });
       sunLight.shadow.dispose();
       pbrLib.dispose();
       renderer.dispose();

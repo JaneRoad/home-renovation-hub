@@ -215,7 +215,7 @@
 }
 @media (max-width: 640px) {
   .fv { height: clamp(540px, 80dvh, 650px) }
-  .fv[data-fullscreen=false]:is([data-mode="3d"],[data-mode=plan]) { height: clamp(500px, 145vw, 630px) }
+  .fv[data-fullscreen=false]:not([data-tour]):is([data-mode="3d"],[data-mode=plan]) { height: clamp(500px, 145vw, 630px) }
 }
 @media (max-height: 480px) {
   .fv[data-fullscreen=true] .fv-header { display: flex; justify-content: space-between; padding: 4px }
@@ -227,4 +227,53 @@
   .fv[data-fullscreen=true] .fv-dock { align-self: flex-start; max-width: calc(100% - 206px); margin: 4px; gap: 3px }
   .fv[data-fullscreen=true] .fv-pop { top: 54px; bottom: auto; max-height: calc(100% - 62px) !important }
   .fv[data-fullscreen=true] .fv-split { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr }
+}
+
+.fv button.fv-start {
+  position: absolute;
+  left: 50%;
+  top: calc(68px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  background: #34554a;
+  color: white;
+  padding: 0 16px;
+  border-radius: 24px;
+  box-shadow: 0 3px 12px #132d2530;
+}
+.fv-start::before { content: ''; border: 6px solid transparent; border-left: 9px solid; margin-right: -4px }
+.fv:not(:is([data-mode="3d"],[data-mode=walk])) .fv-start,
+.fv:not([data-tour]) .fv-guide,
+.fv[data-tour] :is(.fv-start,.fv-dock,.fv-nav,.fv-tools,.fv-zoom > :not([data-testid=fp3d-fullscreen])) { display: none }
+.fv[data-tour] .fv-header { display: flex; justify-content: center; padding: 6px }
+.fv[data-tour] .fv-stage { margin: 0 }
+.fv[data-tour][data-mode] canvas:first-child { filter: none; outline: none }
+.fv[data-tour] .fv-zoom { position: absolute; margin: 0; top: calc(6px + env(safe-area-inset-top)); bottom: auto; right: 6px }
+.fv[data-tour] .fv-joystick { opacity: .45; width: 64px; height: 64px; left: 10px; bottom: 10px }
+.fv[data-tour] .fv-joystick:active { opacity: 1 }
+.fv-guide {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  padding: 6px 14px;
+  background: #fcfaf6;
+  color: #382f26;
+  font-size: 14px;
+  position: relative;
+}
+.fv-guide progress { position: absolute; top: 0; height: 3px; width: 100%; accent-color: #34554a; border: 0 }
+.fv-guide progress::-webkit-progress-bar { background: #e6dfd6 }
+.fv-guide progress::-webkit-progress-value { background: #34554a }
+.fv-guide strong { color: #34554a; font-variant-numeric: tabular-nums }
+.fv-guide [data-testid=fp3d-play-tour] { background: #34554a; color: white; min-width: 58px }
+@container (max-width: 750px) {
+  .fv button.fv-start { top: calc(106px + env(safe-area-inset-top)) }
+  .fv-guide { font-size: 12px; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 8px 8px 4px }
+  .fv-transport { grid-column: 1/-1; justify-self: center }
+  .fv[data-tour] .fv-header { justify-content: start }
+  .fv[data-tour] .fv-modes { max-width: calc(100% - 52px) }
+  .fv[data-tour] .fv-modes button { padding: 0 6px; min-width: 30px }
+}
+@media (max-height: 480px) {
+  .fv[data-fullscreen=true] button.fv-start { top: 54px }
 }

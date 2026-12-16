@@ -170,6 +170,15 @@ export function buildKitchen({ walls, furniture, box, cyl, cut, mats, upper }) {
       fire.visible = p.hob > 0;
       passing.visible = !!p.passing;
       produce.position.set(...prepPosition(p.prep));
+      // The guided walk starts with the vegetables on the fridge shelf.
+      // Clear the open leaves before moving sideways to the landing.
+      if (p.fetch !== undefined && p.fetch < 1) {
+        const t = p.fetch * 3;
+        if (t < 1) produce.position.set(4.60 + t * 0.75, 1.30, 2.78);
+        else if (t < 2) produce.position.set(5.35, 1.30, 2.78 - (t - 1) * 0.62);
+        else produce.position.set(5.35 - (t - 2) * 0.82, 1.30 - (t - 2) * 0.354, 2.16);
+      }
+      if (p.pan) produce.position.set(6.28 + p.pan * 0.03, 0.98 + p.pan * 0.04 + Math.sin(p.pan * Math.PI) * 0.19, 1.78 + p.pan * 0.79);
       food.visible = !p.clear;
       dish.position.set(...dishPosition(p, west));
     },

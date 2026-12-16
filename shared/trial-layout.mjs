@@ -69,7 +69,7 @@ export function bathObstacle(x, z, r, pose) {
   return null;
 }
 
-export const HOME_ACTIONS = { laundry: '洗衣机门', cat: '猫房清洁门', chairs: '电竞椅后退', storage: '西柜滑门' };
+export const HOME_ACTIONS = { gym: '训练器材', laundry: '洗衣机门', cat: '猫房清洁门', chairs: '电竞椅后退', storage: '西柜滑门' };
 export function ovenPose(open = 0) {
   const angle = open * Math.PI / 2;
   return { angle, z: 4.50 - 0.48 * Math.sin(angle) - 0.015 * Math.cos(angle) };
@@ -79,6 +79,10 @@ export function laundryDoor(open) {
   return { angle, x: 0.86 + 0.42 * Math.sin(angle), z: 11.73 + 0.42 * Math.cos(angle) };
 }
 export function homeObstacle(x, z, r, pose) {
+  if (z < 3.5 && x < 4.2) {
+    const g = gymPose(pose.gym);
+    if (nearBox(x, z, r, g.bounds) || nearBox(x, z, r, { x0: 1.81, z0: 1.93, x1: g.roll + 0.06, z1: 2.53 })) return 'gym';
+  }
   if (z < 8) return null;
   const door = laundryDoor(pose.laundry || 0);
   if (nearSegment(x, z, r + 0.023, 0.86, 11.73, door.x, door.z)) return 'laundry';
@@ -106,4 +110,18 @@ export function dishPosition(p, west) {
   return p.clear
     ? along([island, door, [5.41, 1.12, 1.88], [sideX(4.53, west), 0.958, 1.77]], p.clear)
     : along([[sideX(6.27, west), 0.862, 3.20], door, island], p.serve || 0);
+}
+
+// One signed track makes a change of activity pass through storage.
+// Roll the bench clear of the south wall before turning it under the bar.
+export function gymPose(value = 0) {
+  const bench = Math.max(0, value), mat = Math.max(0, -value);
+  const turn = Math.min(1, Math.max(0, (bench - 0.28) / 0.34));
+  const angle = (1 - turn) * Math.PI / 2;
+  const x = 2.51 + 0.17 * turn;
+  const z = 3.02 - Math.min(1, bench / 0.28) * 0.59 - Math.max(0, bench - 0.62) / 0.38 * 0.97;
+  const dx = 0.55 * Math.sin(angle) + 0.19 * Math.cos(angle);
+  const dz = 0.55 * Math.cos(angle) + 0.19 * Math.sin(angle);
+  return { x, z, angle, mat, roll: 1.87 + 1.68 * mat, swivel: -0.55 - mat * 0.84,
+    bounds: { x0: x - dx, z0: z - dz, x1: x + dx, z1: z + dz } };
 }

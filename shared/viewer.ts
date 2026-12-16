@@ -295,9 +295,16 @@ export function mountViewer(
     const parent = id in HOME_ACTIONS ? utility : id in BATH_ACTIONS
       ? ['bathDoor', 'pair', 'seat'].includes(id) ? bathCheck : shower
       : ['tap', 'prep', 'hob', 'serve', 'clear', 'passing'].includes(id) ? equipment : clearance;
-    parent.append(b);
+    if (id !== 'gym') parent.append(b);
     return { id, label, b };
   });
+  const gym = row('fv-choice');
+  const exercises = ([['bench', '卧推', 1], ['stretch', '铺垫跟练', -1], ['park', '归位', 0]] as const)
+    .map(([id, label, goal]) => {
+      const b = button(id, label, () => engine.setGym(goal));
+      gym.append(b);
+      return { b, goal };
+    });
   const desk = row('fv-choice');
   for (const { id, b } of devices) if (['chairs', 'storage'].includes(id)) desk.append(b);
   utility.append(el('small', '', '取衣时停跑。猫房西扇向南叠，清洁前先安置猫。'));
@@ -342,6 +349,7 @@ export function mountViewer(
       if (!roomTitle.contains(info)) roomTitle.append(info);
     } else roomTitle.replaceChildren();
     const controls: HTMLElement[] = [];
+    if (roomId === 'bedroom-a') controls.push(furniture ? gym : enableFurniture);
     if (roomId === 'bedroom-b') controls.push(furniture ? bedToggle : enableFurniture);
     if (roomId === 'living' || roomId === 'bedroom-d') controls.push(doorToggle);
     if (roomId === 'living' && furniture) controls.push(utilityMenu);
@@ -518,6 +526,54 @@ export function mountViewer(
     engine.setWalkInput(0, 0);
   };
 
+  const start = button('tour', '一键看全屋', () => {
+    closePanel();
+    pause();
+    status.textContent = '';
+    canvas.ariaLabel = '全屋导览，WASD 或拖动接管，Esc 退出';
+    engine.controlTour('start');
+    canvas.focus({ preventScroll: true });
+  });
+  start.className = 'fv-start';
+  const guide = el('div', 'fv-guide');
+  const place = el('strong');
+  const subtitle = el('span');
+  const track = el('progress');
+  track.ariaLabel = '全屋导览进度';
+  const previous = button('previous', '上一站', () => engine.controlTour('previous'));
+  const nextStop = button('next', '下一站', () => engine.controlTour('next'));
+  const playTour = button('play-tour', '暂停', () => engine.controlTour('toggle'));
+  const exit = button('exit-tour', '退出', () => endTour(true));
+  const transport = row('fv-transport');
+  transport.append(previous, playTour, nextStop, exit);
+  guide.append(place, subtitle, track, transport);
+  root.append(start, guide);
+
+  function endTour(focus = false) {
+    if (!root.dataset.tour) return;
+    delete root.dataset.tour;
+    engine.controlTour('stop');
+    canvas.ariaLabel = mode === 'walk' ? '漫游，WASD 或方向键走动，拖动环视，Esc 退出' : '3D 户型，点击房间聚焦，拖动旋转';
+    joystick.hidden = mode !== 'walk';
+    status.textContent = '';
+    if (focus) start.focus({ preventScroll: true });
+  }
+  function onTour(s: Parameters<NonNullable<FloorPlan3DOptions['onTour']>>[0]) {
+    root.dataset.tour = s.status;
+    joystick.hidden = false;
+    const label = s.status === 'manual' ? '手动漫游' : s.room;
+    const title = (s.index + 1) + ' / ' + s.count + '　' + label;
+    if (place.textContent !== title) place.textContent = title;
+    const line = s.status === 'manual' ? '继续将回到刚才的路线' : s.status === 'ended' ? '全屋导览结束' : s.caption;
+    if (subtitle.textContent !== line) subtitle.textContent = line;
+    const action = s.status === 'ended' ? '重播' : s.status === 'playing' ? '暂停' : '继续';
+    if (playTour.textContent !== action) playTour.textContent = action;
+    previous.disabled = !s.index;
+    nextStop.disabled = s.index === s.count - 1;
+    track.max = s.duration;
+    track.value = s.time;
+  }
+
   function syncMode() {
     root.dataset.mode = mode;
     for (const item of modeButtons) pressed(item.b, mode === item.id);
@@ -563,6 +619,7 @@ export function mountViewer(
   }
 
   function changeMode(next: Mode, target?: string) {
+    endTour();
     if (!target && next === mode) return;
     closePanel(true);
     pause();
@@ -616,10 +673,11 @@ export function mountViewer(
       if (key === 'bed') setBed(!bed);
       else setDoor(!glass);
     },
-    onFeedback: feedback,
+    onTour, onFeedback: feedback,
     onControlsChange(target, levels, overrides) {
       const changed = Object.keys(target).some(key => pose[key] !== target[key]);
       pose = { ...target };
+      for (const { b, goal } of exercises) pressed(b, goal === pose.gym);
       if (changed && mode === 'plan') redrawPlan();
       for (const { id, b, label } of devices) {
         const active = ['slide', 'bathDoor', 'screen'].includes(id) ? !target[id] : !!target[id];
@@ -658,7 +716,8 @@ export function mountViewer(
   function onKey(e: KeyboardEvent) {
     if (e.key === 'Escape') {
       e.preventDefault();
-      if (panel) closePanel(true);
+      if (root.dataset.tour) endTour(true);
+      else if (panel) closePanel(true);
       else if (full) toggleFull();
       else {
         if (mode !== '3d') changeMode('3d');

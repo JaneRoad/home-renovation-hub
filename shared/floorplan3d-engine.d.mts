@@ -51,6 +51,8 @@ export interface FloorPlan3DSunlightState {
 }
 
 export interface FloorPlan3DController {
+  controlTour(action: 'start' | 'stop' | 'previous' | 'next' | 'toggle'): void;
+  setGym(goal: -1 | 0 | 1): void;
   light: (id: string) => void;
   setTrial: (key: 'west' | 'original', value: boolean) => boolean;
   toggleKitchen: (id: string) => void;
@@ -85,6 +87,10 @@ export interface FloorPlan3DOptions {
   keyboardHost?: HTMLElement;
   roomNames?: Readonly<Record<string, string>>;
   onControlsChange?: (devices: Record<string, number>, levels: Record<string, number>, overrides: Record<string, number>) => void;
+  onTour?: (state: {
+    status: 'playing' | 'paused' | 'manual' | 'ended'; time: number; duration: number;
+    index: number; count: number; room: string; caption: string;
+  }) => void;
   onFeedback?: (message: string) => void;
   onObjectToggle?: (key: 'bed' | 'glass') => void;
   initialMode?: FloorPlan3DMode;

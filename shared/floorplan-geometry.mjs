@@ -1,4 +1,4 @@
-import { BATH, K, PASSING, ovenPose, dishPosition, prepPosition, bathDoor, fridgeLeaves, kitchenBoxes, laundryDoor, homeObstacle, nearBox, sideX, slidingLeaves, washerPose } from './trial-layout.mjs';
+import { gymPose, BATH, K, PASSING, ovenPose, dishPosition, prepPosition, bathDoor, fridgeLeaves, kitchenBoxes, laundryDoor, homeObstacle, nearBox, sideX, slidingLeaves, washerPose } from './trial-layout.mjs';
 
 /**
  * 同源套内空间模型几何数据 + Walk 第一人称碰撞滑墙 + 全天日夜光照曲线 + 2D 建筑蓝图 SVG 构造器。
@@ -243,8 +243,9 @@ export const FURNITURE_OBSTACLES = [
   { id: 'furn-entry-bench', x0: 1.86, z0: 6.64, x1: 2.32, z1: 6.94 },
   // 卧室 A 力量健身房
   { id: 'furn-gym-rack', x0: 2.13, z0: 0.42, x1: 3.23, z1: 1.46 },
-  { id: 'furn-gym-bar', x0: 1.84, z0: 1.38, x1: 3.52, z1: 1.46 },
-  { id: 'furn-gym-bench', x0: 3.48, z0: 0.37, x1: 3.91, z1: 1.27 },
+  { id: 'furn-gym-bar', x0: 1.84, z0: 1.12, x1: 3.52, z1: 1.53 },
+  { id: 'furn-gym-plates', x0: 1.84, z0: 0.42, x1: 3.52, z1: 0.88 },
+  { id: 'furn-gym-mirror', x0: 4, z0: 0.58, x1: 4.06, z1: 2.65 },
   { id: 'furn-gym-dumbbells', x0: 1.34, z0: 2.02, x1: 1.78, z1: 3.12 },
   { id: 'furn-gym-screen', x0: 3.69, z0: 2.00, x1: 3.99, z1: 2.30 },
   // 卧室 B 书房客卧
@@ -793,8 +794,15 @@ export function createBlueprintSvgElement(doc, opts = {}) {
 
     // --- 卧室 A 力量健身房 ---
     fRect(2.13, 0.42, 3.23, 1.46, { fill: 'none', stroke: '#3E3B37', sw: 1.1 }); // squat rack
-    fLine(1.84, 1.41, 3.52, 1.41, { stroke: '#3E3B37', sw: 1.4 }); // barbell
-    fRect(3.48, 0.37, 3.91, 1.27, { rx: 2, fill: fSoft }); // weight bench
+    fLine(1.84, 1.32, 3.52, 1.32, { stroke: '#3E3B37', sw: 1.4 }); // barbell
+    const gym = gymPose(pose.gym);
+    fRect(gym.bounds.x0, gym.bounds.z0, gym.bounds.x1, gym.bounds.z1, { rx: 2, fill: '#b08062' });
+    fRect(1.81, 1.93, gym.roll + 0.06, 2.53, { rx: 2, fill: '#79ab9e' });
+    fLine(3.84, 2.15, 3.84 + Math.sin(gym.swivel) * 0.32, 2.15 + Math.cos(gym.swivel) * 0.32);
+    for (const x of [1.99, 3.37]) {
+      fRect(x - 0.08, 0.43, x + 0.08, 0.83, { fill: '#555' });
+      fRect(x - 0.04, 1.12, x + 0.04, 1.52, { fill: '#555' });
+    }
     fRect(1.34, 2.02, 1.78, 3.12, { fill: fSoft }); // dumbbell rack
     fCircle(3.84, 2.15, 0.15, { fill: fSoft }); // rolling smart screen (east wall clear of door)
 
