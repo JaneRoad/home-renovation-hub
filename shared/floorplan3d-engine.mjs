@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { buildGym, display } from './gym-model.mjs';
 import { duration, stations, tourFrame, tourSeat } from './home-tour.mjs';
-import { buildBath } from './bath-model.mjs';
+import { buildBath, buildPublicBath } from './bath-model.mjs';
 import { BATH_ACTIONS, HOME_ACTIONS, bathObstacle, homeObstacle, laundryDoor, nearBox, ovenPose, sideX } from './trial-layout.mjs';
 import { buildKitchen } from './kitchen-model.mjs';
 import { ACTIONS, clearanceWarning, KITCHEN_STOPS, kitchenHit, kitchenMotionBlocked, kitchenObstacle } from './kitchen-simulation.mjs';
@@ -1481,25 +1481,7 @@ export function mountFloorPlan3D(canvas, options) {
   addBox(oldBath, 8.76, 0.442, 6.72, 9.22, 0.76, 6.88, mats.ceramic);
   addBox(oldBath, 9.38, 0.04, 5.20, 9.43, 2.15, 6.32, mats.glass, { castShadow: false });
 
-  // Public Bath B
-  addBox(furnitureGroup, 6.76, 0.42, 2.60, 7.21, 0.778, 3.36, mats.walnut);
-  addBox(furnitureGroup, 6.76, 0.782, 2.60, 7.21, 0.820, 3.36, mats.marbleTop);
-  addBox(furnitureGroup, 6.86, 0.824, 2.74, 7.16, 0.860, 3.22, mats.ceramic);
-  addBox(furnitureGroup, 6.88, 0.861, 2.765, 7.14, 0.865, 3.19, mats.chrome);
-  addCyl(furnitureGroup, 6.83, 0.93, 2.98, 0.018, 0.018, 0.21, mats.frameBlack);
-  addBox(furnitureGroup, 6.81, 1.015, 2.96, 7.005, 1.046, 3.0, mats.frameBlack);
-  addCyl(furnitureGroup, 6.95, 0.898, 3.285, 0.032, 0.042, 0.15, mats.pillowSage);
-  addBox(furnitureGroup, 6.82, 1.81, 2.62, 6.84, 1.84, 3.34, mats.ledWarm);
-  addCyl(furnitureGroup, 8.18, 1.56, 1.32, 0.013, 0.013, 1.08, mats.frameBlack);
-  addBox(furnitureGroup, 8.14, 1.01, 1.19, 8.23, 1.08, 1.45, mats.frameBlack);
-  addBox(furnitureGroup, 6.75, 0.96, 2.62, 6.83, 1.80, 3.34, mats.mirror);
-  addBox(furnitureGroup, 6.78, 0.02, 1.78, 7.43, 0.44, 2.16, mats.ceramic);
-  addBox(furnitureGroup, 7.44, 0.04, 0.92, 7.49, 2.15, 1.64, mats.glass, { castShadow: false });
-
-  addBox(furnitureGroup, 6.78, 0.44, 1.78, 6.92, 0.75, 2.16, mats.ceramic);
-  addCyl(furnitureGroup, 7.91, 2.10, 1.32, 0.12, 0.12, 0.03, mats.frameBlack);
-  addBox(furnitureGroup, 7.90, 2.11, 1.31, 8.36, 2.13, 1.34, mats.chrome);
-  addBox(furnitureGroup, 7.76, 0.016, 1.07, 8.13, 0.025, 1.12, mats.darkMetal);
+  const vanityMirror = buildPublicBath({ furniture: furnitureGroup, box: addBox, cyl: addCyl, mats });
 
   // =========================================================================
   // 6) Surrounding Buildings & Solar Trajectory (Sunlight Mode)
@@ -1914,6 +1896,9 @@ export function mountFloorPlan3D(canvas, options) {
     }
     var isFull = state.mode === 'interior' || state.mode === 'walk';
     gym.mirror.visible = isFull || Math.sin(state.yaw) < 0;
+    gym.reflection.visible = isFull && state.fpPos.x < 4.01 && state.fpPos.z < 4.26;
+    vanityMirror.visible = isFull && state.fpPos.x > 6.81 && state.fpPos.x < 8.51 &&
+      state.fpPos.z > 2.48 && state.fpPos.z < 4.9;
     ceilingGroup.visible = isFull;
     // Avoid clipping through foreground leaves when the lens sits within the canopy.
     diningPlant.visible = !isFull || Math.hypot(state.fpPos.x - 5.78, state.fpPos.z - 8.06) > 0.72;
@@ -2384,7 +2369,7 @@ export function mountFloorPlan3D(canvas, options) {
   // channel, including furniture halfway through a demonstration.
   let tour = null;
   function tourFov() {
-    return Math.min(102, Math.max(70, 92 - 22 * (camera.aspect - 0.8)));
+    return Math.min(102, Math.max(70, 92 - 22 * (camera.aspect - 0.8)) + tour.frame.widen);
   }
   function applyTour(t, walking = false) {
     const f = tourFrame(t);
@@ -3041,9 +3026,12 @@ export function mountFloorPlan3D(canvas, options) {
         overlayCanvas.parentElement.removeChild(overlayCanvas);
       }
       kitchen.dispose();
+      gym.reflection.getRenderTarget().dispose();
+      vanityMirror.getRenderTarget().dispose();
       const materials = new Set(emissiveMaterials);
       const geometries = new Set();
       scene.traverse(node => {
+        if (node.isInstancedMesh) node.dispose();
         if (node.geometry) geometries.add(node.geometry);
         if (node.material) materials.add(node.material);
       });

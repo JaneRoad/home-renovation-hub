@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { duration, stations, tourFrame, tourSeat } from '../shared/home-tour.mjs';
 import { COLLISION_WALLS, FURNITURE_OBSTACLES, collidesWithFurniture, resolveWalkMovement } from '../shared/floorplan-geometry.mjs';
 import { bathObstacle, gymPose, nearBox } from '../shared/trial-layout.mjs';
@@ -41,13 +42,36 @@ describe('一键看全屋', () => {
     expect(visited.size).toBe(stations.length);
   });
 
+  it.each([[1280, 700], [375, 680]])('%i × %i 漫游时，关键物件同时落在视野内', (width, height) => {
+    const aspect = width / height;
+    function inView(t: number, ...points: [number, number, number][]) {
+      const f = tourFrame(t);
+      const fov = Math.min(102, Math.max(70, 92 - 22 * (aspect - 0.8)) + f.widen);
+      const camera = new PerspectiveCamera(fov, aspect, 0.02, 360);
+      camera.position.set(f.x, 1.52, f.z);
+      camera.lookAt(f.x + Math.sin(f.yaw), 1.52 + Math.tan(f.pitch), f.z + Math.cos(f.yaw));
+      camera.updateMatrixWorld();
+      for (const point of points) {
+        const { x, y, z } = new Vector3(...point).project(camera);
+        expect(Math.abs(z)).toBeLessThan(1);
+        expect(Math.max(Math.abs(x), Math.abs(y)), t + 's ' + point).toBeLessThan(0.96);
+      }
+    }
+    inView(22, [3.76, 1.49, 2.18], [3.76, 0.99, 2.18], [3.19, 0.02, 2.1]);
+    inView(53, [7.01, 0.92, 2.98], [6.95, 1.09, 2.98]);
+    inView(58, [7.165, 0.44, 1.97], [6.947, 0.67, 1.97]);
+    inView(61.6, [8.176, 1.04, 1.32], [8.144, 0.51, 1.38], [8.161, 1.593, 1.505]);
+    inView(64.5, [7.91, 2.10, 1.32], [7.56, 0.63, 0.99]);
+    for (const x of [8.13, 8.93]) inView(93, [x, 0.88, 5.49], [x, 0.02, 5.93]);
+  });
+
   it('按时间重建演示，跳站和重播不沿用上一站状态', () => {
-    for (const [id, time] of Object.entries({ gym: 15, fridge: 33, tap: 39, prep: 41, hob: 44, pair: 82, hand: 86, rain: 89 })) {
+    for (const [id, time] of Object.entries({ gym: 15, fridge: 33, tap: 39, prep: 41, hob: 44, pair: 93, hand: 96, rain: 99 })) {
       expect(tourFrame(time).pose[id]).toBe(1);
     }
     expect(tourFrame(22).pose.gym).toBe(-1);
-    expect(tourFrame(64).bed).toBe(1);
-    expect(tourFrame(70)).toMatchObject({ bed: 0, seats: 0 });
+    expect(tourFrame(74).bed).toBe(1);
+    expect(tourFrame(80)).toMatchObject({ bed: 0, seats: 0 });
     expect(tourFrame(duration).lamps).toMatchObject({ dining: 1, living: 1, desk: 1 });
     for (const [time] of stations) expect(Object.values(tourFrame(time).pose).every(v => !v)).toBe(true);
   });

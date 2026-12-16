@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { BATH, bathDoor } from './trial-layout.mjs';
 
 export function buildBath({ furniture, box, cyl, mats, pane }) {
@@ -36,11 +37,18 @@ export function buildBath({ furniture, box, cyl, mats, pane }) {
   const shoes = [7.11, 7.33].map(x => box(trial, x - 0.06, 0.034, 6.02, x + 0.06, 0.105, 6.27, dark));
   const pair = action(new THREE.Group(), 'pair');
   trial.add(pair);
+  const marks = new THREE.MeshBasicMaterial({ color: '#267466', transparent: true, opacity: 0.78 });
   for (const b of BATH.people) {
     const x = b.x0 + 0.3;
-    box(pair, b.x0, 0.02, b.z0, b.x1, 0.032, b.z1, person);
-    cyl(pair, x, 0.86, 5.98, 0.253, 0.17, 1.38, person).scale.z = 0.68;
-    cyl(pair, x, 1.65, 5.96, 0.106, 0.116, 0.21, person);
+    // Keep the whole standing area in the collision model; show only
+    // shoe marks on the floor so neither basin is hidden at eye level.
+    for (const side of [-1, 1]) {
+      const foot = x + side * 0.112;
+      const sole = cyl(pair, foot, 0.021, 5.93, 0.054, 0.054, 0.008, marks);
+      sole.scale.z = 1.65;
+      sole.rotation.y = -side * 0.14;
+      cyl(pair, foot - side * 0.016, 0.021, 6.07, 0.04, 0.04, 0.008, marks);
+    }
   }
   const door = action(new THREE.Group(), 'bathDoor');
   trial.add(door);
@@ -91,4 +99,114 @@ export function buildBath({ furniture, box, cyl, mats, pane }) {
       for (const jet of jets) jet.visible = !!p.rain;
     },
   };
+}
+
+// Public bath, unchanged cabinet, toilet and shower footprints.
+export function buildPublicBath({ furniture, box, cyl, mats }) {
+  const { chrome, ceramic, walnut, frameBlack: dark, ledWarm, glass, brass } = mats;
+  const group = new THREE.Group();
+  furniture.add(group);
+  const glaze = new THREE.MeshStandardMaterial({ color: '#b6c7c9', roughness: 0.29 });
+  const shade = new THREE.MeshStandardMaterial({ color: '#657d83', roughness: 0.37 });
+  function tube(points, radius, material) {
+    const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 32, radius, 8, false), material);
+    group.add(tube);
+  }
+  // Revolve both the outside and the recessed inner face, leaving a rolled lip.
+  function bowl(x, z, rx, rz, profile, material) {
+    const shape = profile.map(([r, y]) => new THREE.Vector2(r, y));
+    const mesh = new THREE.Mesh(new THREE.LatheGeometry(shape, 40), material);
+    mesh.position.set(x, 0, z);
+    mesh.scale.set(rx, 1, rz);
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  function bottle(x, bottom, z, h, material) {
+    cyl(group, x, bottom + h / 2, z, 0.031, 0.037, h, material);
+    cyl(group, x, bottom + h + 0.014, z, 0.014, 0.014, 0.028, dark);
+    box(group, x - 0.036, bottom + h + 0.026, z - 0.008, x + 0.01, bottom + h + 0.035, z + 0.008, dark);
+  }
+
+  box(group, 6.76, 0.42, 2.60, 7.21, 0.778, 3.36, walnut);
+  box(group, 7.21, 0.61, 2.61, 7.214, 0.622, 3.35, mats.walnutDark);
+  box(group, 6.76, 0.782, 2.60, 7.21, 0.820, 3.36, mats.marbleTop);
+  bowl(7.01, 2.98, 0.15, 0.24, [[0.69, 0.82], [0.96, 0.88], [1, 0.912], [0.99, 0.925],
+    [0.91, 0.925], [0.85, 0.89], [0.67, 0.856], [0.35, 0.841], [0, 0.836]], ceramic);
+  cyl(group, 7.01, 0.842, 2.98, 0.023, 0.025, 0.009, chrome);
+  tube([[6.824, 0.82, 2.98], [6.824, 1.045, 2.98], [6.85, 1.09, 2.98],
+    [6.96, 1.09, 2.98], [6.98, 1.048, 2.98]], 0.014, dark);
+  cyl(group, 6.824, 0.862, 2.98, 0.023, 0.023, 0.085, dark);
+  box(group, 6.814, 0.895, 2.96, 6.834, 0.906, 3.058, brass);
+  bottle(6.95, 0.821, 3.285, 0.135, mats.pillowSage);
+  box(group, 6.75, 0.96, 2.62, 6.804, 1.80, 3.34, glaze);
+  box(group, 6.805, 0.98, 2.64, 6.812, 1.78, 3.32, mats.mirror);
+  const mirror = new Reflector(new THREE.PlaneGeometry(0.68, 0.80), {
+    textureWidth: 320, textureHeight: 320, multisample: 0, color: 0xbac3c7, clipBias: 0.002,
+  });
+  mirror.rotation.y = Math.PI / 2;
+  mirror.position.set(6.814, 1.38, 2.98);
+  group.add(mirror);
+  box(group, 6.813, 1.78, 2.62, 6.836, 1.81, 3.34, ledWarm);
+
+  // Tank, flush button, tapered pedestal, seat ring and raised lid.
+  const porcelain = new THREE.MeshStandardMaterial({ color: '#d8dedc', roughness: 0.25 });
+  box(group, 6.78, 0.04, 1.78, 6.91, 0.75, 2.16, porcelain);
+  box(group, 6.78, 0.752, 1.78, 6.917, 0.774, 2.16, ceramic);
+  cyl(group, 6.843, 0.777, 1.97, 0.029, 0.029, 0.006, chrome);
+  bowl(7.165, 1.97, 0.265, 0.188, [[0.64, 0.015], [0.59, 0.18], [0.92, 0.28], [1, 0.365],
+    [0.99, 0.40], [0.74, 0.40], [0.63, 0.32], [0.42, 0.25], [0, 0.245]], ceramic);
+  cyl(group, 7.165, 0.293, 1.97, 0.098, 0.09, 0.01, shade).scale.x = 1.5;
+  bowl(7.165, 1.97, 0.26, 0.187, [[0.73, 0.408], [0.99, 0.408], [1, 0.427], [0.97, 0.44],
+    [0.75, 0.44], [0.71, 0.43], [0.73, 0.408]], glaze);
+  const lid = cyl(group, 6.947, 0.672, 1.97, 0.178, 0.178, 0.025, porcelain, 40);
+  lid.scale.x = 1.34;
+  lid.rotation.z = Math.PI / 2 + 0.06;
+  const rim = cyl(group, 6.96, 0.672, 1.97, 0.152, 0.152, 0.005, ceramic, 40);
+  rim.scale.x = 1.34;
+  rim.rotation.z = lid.rotation.z;
+  for (const z of [1.87, 2.07]) {
+    cyl(group, 6.976, 0.765, z, 0.013, 0.013, 0.012, glaze).rotation.z = Math.PI / 2;
+  }
+  cyl(group, 6.962, 0.44, 1.97, 0.018, 0.018, 0.25, chrome).rotation.x = Math.PI / 2;
+
+  box(group, 7.44, 0.04, 0.92, 7.49, 2.15, 1.64, glass, { castShadow: false });
+  box(group, 7.45, 0.035, 1.624, 7.476, 2.15, 1.64, dark);
+  box(group, 7.76, 0.016, 1.07, 8.13, 0.025, 1.12, mats.darkMetal);
+  for (let i = 0; i < 9; i++) {
+    const x = 7.78 + i * 0.04;
+    box(group, x, 0.025, 1.073, x + 0.01, 0.027, 1.117, chrome);
+  }
+  // Mount the shelf on the glass return, clear of the entry.
+  box(group, 7.49, 0.50, 0.93, 7.75, 0.524, 1.055, dark);
+  bottle(7.56, 0.524, 0.99, 0.19, mats.pillowSage);
+  bottle(7.68, 0.524, 0.99, 0.145, brass);
+  cyl(group, 7.91, 2.10, 1.32, 0.128, 0.128, 0.027, dark, 32);
+  cyl(group, 7.91, 2.084, 1.32, 0.113, 0.113, 0.006, chrome, 32);
+  tube([[8.18, 1.04, 1.32], [8.18, 2.06, 1.32], [8.15, 2.14, 1.32],
+    [7.93, 2.14, 1.32], [7.91, 2.11, 1.32]], 0.013, dark);
+  for (const y of [1.07, 1.94]) box(group, 8.18, y, 1.305, 8.24, y + 0.03, 1.335, chrome);
+  cyl(group, 8.176, 1.04, 1.32, 0.035, 0.035, 0.33, dark).rotation.x = Math.PI / 2;
+  for (const z of [1.19, 1.45]) {
+    cyl(group, 8.176, 1.04, z, 0.039, 0.039, 0.051, chrome).rotation.x = Math.PI / 2;
+    box(group, 8.134, 1.04, z - 0.005, 8.15, 1.055, z + 0.005, brass);
+  }
+  box(group, 8.155, 1.40, 1.30, 8.197, 1.44, 1.515, dark);
+  cyl(group, 8.169, 1.458, 1.505, 0.019, 0.014, 0.224, chrome);
+  const handset = cyl(group, 8.161, 1.593, 1.505, 0.06, 0.058, 0.028, dark, 28);
+  const aim = new THREE.Vector3(-0.78, -0.29, 0.56).normalize();
+  handset.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), aim);
+  const rose = cyl(group, 0, 0, 0, 0.051, 0.051, 0.006, glaze, 28);
+  rose.quaternion.copy(handset.quaternion);
+  rose.position.copy(handset.position).addScaledVector(aim, 0.017);
+  const jets = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.003, 0.003, 0.004, 6), dark, 18);
+  for (let i = 0; i < jets.count; i++) {
+    const radius = i < 6 ? 0.019 : 0.038;
+    const angle = i * Math.PI / (i < 6 ? 3 : 6);
+    jets.setMatrixAt(i, new THREE.Matrix4().makeTranslation(radius * Math.sin(angle), 0.004, radius * Math.cos(angle)));
+  }
+  rose.add(jets);
+  tube([[8.176, 1.02, 1.23], [8.15, 0.63, 1.25], [8.144, 0.51, 1.38],
+    [8.146, 0.63, 1.49], [8.169, 1.36, 1.505]], 0.009, mats.darkMetal);
+  return mirror;
 }

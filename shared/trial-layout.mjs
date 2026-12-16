@@ -122,6 +122,6 @@ export function gymPose(value = 0) {
   const z = 3.02 - Math.min(1, bench / 0.28) * 0.59 - Math.max(0, bench - 0.62) / 0.38 * 0.97;
   const dx = 0.55 * Math.sin(angle) + 0.19 * Math.cos(angle);
   const dz = 0.55 * Math.cos(angle) + 0.19 * Math.sin(angle);
-  return { x, z, angle, mat, roll: 1.87 + 1.68 * mat, swivel: -0.55 - mat * 0.84,
+  return { x, z, angle, mat, roll: 1.87 + 1.68 * mat, swivel: -0.55 - mat * 0.64,
     bounds: { x0: x - dx, z0: z - dz, x1: x + dx, z1: z + dz } };
 }

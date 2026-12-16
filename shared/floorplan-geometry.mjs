@@ -259,6 +259,8 @@ export const FURNITURE_OBSTACLES = [
   // 公卫干湿分离
   { id: 'furn-bath-vanity', x0: 6.76, z0: 2.6, x1: 7.21, z1: 3.36 },
   { id: 'furn-bath-toilet', x0: 6.78, z0: 1.78, x1: 7.43, z1: 2.16 },
+  { id: 'furn-bath-shower-rail', x0: 8.13, z0: 1.15, x1: 8.23, z1: 1.57 },
+  { id: 'furn-bath-shower-shelf', x0: 7.49, z0: 0.93, x1: 7.75, z1: 1.055 },
   { id: 'furn-bath-shower-glass', x0: 7.44, z0: 0.92, x1: 7.49, z1: 1.64 },
   // 主卫双台盆
   { id: 'furn-mbath-vanity', ...BATH.basin, trialOnly: true },
@@ -790,7 +792,9 @@ export function createBlueprintSvgElement(doc, opts = {}) {
     fRect(7.46, 0.90, 8.34, 1.64, { fill: fSoft }); // shower
     fLine(7.46, 0.90, 8.34, 1.64, { stroke: '#CFCAC2', sw: 0.65 });
     fLine(8.34, 0.90, 7.46, 1.64, { stroke: '#CFCAC2', sw: 0.65 });
-    fCircle(7.90, 1.39, 0.07);
+    fCircle(7.91, 1.32, 0.12);
+    fRect(8.13, 1.15, 8.23, 1.57, { fill: fSoft });
+    fRect(7.49, 0.93, 7.75, 1.055, { fill: fSoft });
 
     // --- 卧室 A 力量健身房 ---
     fRect(2.13, 0.42, 3.23, 1.46, { fill: 'none', stroke: '#3E3B37', sw: 1.1 }); // squat rack

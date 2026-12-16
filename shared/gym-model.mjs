@@ -1,3 +1,4 @@
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three';
 import { gymPose } from './trial-layout.mjs';
@@ -135,10 +136,21 @@ export function buildGym(parent, mats, box, cyl) {
   // Removable mirror panels with edge lighting. Leave the window wall bare.
   const mirror = new THREE.Group();
   parent.add(mirror);
-  for (const z of [0.6, 1.28, 1.96]) {
-    box(mirror, 4.011, 0.13, z, 4.046, 2.22, z + 0.67, mats.mirror);
-    box(mirror, 4.006, 2.22, z, 4.05, 2.25, z + 0.67, ledWarm);
+  // The three leaves share one planar pass. A backing remains for the
+  // cutaway, while the live reflection only runs near this wall in first person.
+  const reflection = new Reflector(new THREE.PlaneGeometry(2.03, 2.09), {
+    textureWidth: 512, textureHeight: 512, multisample: 0, color: 0xbac3c7, clipBias: 0.002,
+  });
+  reflection.rotation.y = -Math.PI / 2;
+  reflection.position.set(4.009, 1.175, 1.615);
+  mirror.add(reflection);
+  box(mirror, 4.011, 0.13, 0.60, 4.046, 2.22, 2.63, mats.mirror);
+  for (const z of [1.275, 1.955]) box(mirror, 4.005, 0.13, z, 4.011, 2.22, z + 0.005, chrome);
+  for (const z of [0.58, 2.63]) {
+    box(mirror, 4.001, 0.12, z, 4.05, 2.24, z + 0.02, ledWarm);
   }
+  box(mirror, 4.006, 2.22, 0.60, 4.05, 2.24, 2.63, ledWarm);
+  box(mirror, 4.005, 0.11, 0.58, 4.05, 0.13, 2.65, chrome);
   for (let z = 0.84; z < 3.27; z += 0.62) box(fixed, 1.32, 0.006, z, 4.05, 0.009, z + 0.005, steel);
   for (let x = 1.77; x < 4.05; x += 0.62) box(fixed, x, 0.006, 0.2, x + 0.005, 0.009, 3.27, steel);
 
@@ -156,13 +168,23 @@ export function buildGym(parent, mats, box, cyl) {
   const mat = box(parent, 0, 0.012, 1.93, 1, 0.022, 2.53, mint);
   const roll = cyl(parent, 1.87, 0.074, 2.23, 0.06, 0.06, 0.6, mint);
   roll.rotation.x = Math.PI / 2;
-  for (const dx of [-0.086, 0.086]) for (const dz of [-0.08, 0.08]) bar(fixed, 3.84 + dx, 0.035, 2.15 + dz, 0.028, 0.03, rubber);
-  cyl(fixed, 3.84, 0.08, 2.15, 0.15, 0.15, 0.048, ceramic);
-  cyl(fixed, 3.84, 0.58, 2.15, 0.018, 0.023, 0.99, chrome);
+  for (const dx of [-0.094, 0.094]) for (const dz of [-0.093, 0.093]) {
+    const x = 3.84 + dx, z = 2.15 + dz;
+    bar(fixed, x, 0.043, z, 0.038, 0.034, rubber);
+    bar(fixed, x, 0.043, z, 0.015, 0.043, chrome);
+    box(fixed, x - 0.012, 0.08, z - 0.01, x + 0.012, 0.10, z + 0.01, steel);
+  }
+  cyl(fixed, 3.84, 0.12, 2.15, 0.147, 0.15, 0.042, ceramic, 32);
+  cyl(fixed, 3.84, 0.153, 2.15, 0.035, 0.045, 0.025, chrome);
+  cyl(fixed, 3.84, 0.69, 2.15, 0.017, 0.022, 1.10, chrome);
   screen.position.set(3.84, 1.24, 2.15);
-  box(screen, -0.17, -0.28, -0.034, 0.17, 0.28, 0, ceramic);
+  // Pivot, bracket, housing and pixels in increasing local Z. The post
+  // stays behind the entire housing for both swivel extremes.
+  bar(screen, 0, 0, 0, 0.033, 0.082, steel);
+  box(screen, -0.044, -0.065, 0.021, 0.044, 0.065, 0.055, chrome);
+  box(screen, -0.17, -0.28, 0.055, 0.17, 0.28, 0.089, ceramic);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.52), display('stretch'));
-  face.position.z = 0.002;
+  face.position.z = 0.091;
   screen.add(face);
 
   // Batch repeated parts by material so the peg holes and weights cost
@@ -183,7 +205,7 @@ export function buildGym(parent, mats, box, cyl) {
     parent.add(mesh);
   }
   return {
-    mirror,
+    mirror, reflection,
     apply(value) {
       const g = gymPose(value);
       bench.position.set(g.x, 0, g.z);
