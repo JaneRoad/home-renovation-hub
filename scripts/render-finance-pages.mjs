@@ -167,7 +167,6 @@ main{max-width:920px;margin:0 auto;padding:32px 20px 80px}
 .lg-item{display:inline-flex;align-items:center;gap:6px}
 .lg-line{display:inline-block;width:14px;height:2px}
 .lg-line.bank{background:var(--walnut)}
-.lg-line.net{background:var(--ink)}
 .lg-line.base{height:0;border-top:1.5px dashed var(--stone)}
 .chart-scroll{width:100%}
 .chart-scroll svg{display:block;width:100%;height:auto}
@@ -397,7 +396,7 @@ function financeClientApp(embeddedEnv) {
     var svg = svgEl('svg', {
       viewBox: '0 0 ' + W + ' ' + H,
       role: 'img',
-      'aria-label': '月供与实付净支出变化曲线',
+      'aria-label': '银行月供变化曲线',
     });
 
     for (var v = 0; v <= yMax + 0.01; v += stepY) {
@@ -451,16 +450,13 @@ function financeClientApp(embeddedEnv) {
     }
 
     var bankPts = [];
-    var netPts = [];
     var areaParts = [];
     for (var i = 0; i < calc.schedule.length; i++) {
       var row = calc.schedule[i];
       var px = xOf(row.month).toFixed(1);
       var pyBank = yOf(row.payment).toFixed(1);
-      var pyNet = yOf(row.netOutlay).toFixed(1);
       bankPts.push(px + ',' + pyBank);
-      netPts.push(px + ',' + pyNet);
-      areaParts.push('L ' + px + ',' + pyNet);
+      areaParts.push('L ' + px + ',' + pyBank);
     }
 
     if (areaParts.length > 0) {
@@ -526,39 +522,17 @@ function financeClientApp(embeddedEnv) {
         points: bankPts.join(' '),
       })
     );
-    svg.appendChild(
-      svgEl('polyline', {
-        fill: 'none',
-        stroke: '#1F1E1C',
-        'stroke-width': '1.75',
-        'stroke-linejoin': 'round',
-        points: netPts.join(' '),
-      })
-    );
 
     var lastBankY = yOf(calc.phase2Payment);
-    var lastNetY = yOf(calc.phase2Net);
-    var closeGap = Math.abs(lastNetY - lastBankY) < 15;
     svg.appendChild(svgEl('circle', { cx: lastX.toFixed(1), cy: lastBankY.toFixed(1), r: '3.2', fill: '#6E533E' }));
-    svg.appendChild(svgEl('circle', { cx: lastX.toFixed(1), cy: lastNetY.toFixed(1), r: '3.2', fill: '#1F1E1C' }));
     svg.appendChild(
       svgEl('text', {
         x: (lastX + 8).toFixed(1),
-        y: (lastBankY + (closeGap ? -4 : 3.5)).toFixed(1),
+        y: (lastBankY + 3.5).toFixed(1),
         fill: '#6E533E',
         'font-size': '11',
         'font-weight': '600',
         text: fmtYuan(calc.phase2Payment),
-      })
-    );
-    svg.appendChild(
-      svgEl('text', {
-        x: (lastX + 8).toFixed(1),
-        y: (lastNetY + (closeGap ? 11 : 3.5)).toFixed(1),
-        fill: '#1F1E1C',
-        'font-size': '11',
-        'font-weight': '600',
-        text: fmtYuan(calc.phase2Net),
       })
     );
 
@@ -573,7 +547,6 @@ function financeClientApp(embeddedEnv) {
       principal: 100000,
       annualRatePct: 3.0,
       termMonths: 60,
-      monthlySubsidy: 0,
       prepayMonth: 0,
       prepayAmount: 0,
     };
@@ -583,7 +556,6 @@ function financeClientApp(embeddedEnv) {
       principal: def.principal,
       annualRatePct: def.annualRatePct,
       termMonths: def.termMonths,
-      monthlySubsidy: def.monthlySubsidy,
       prepayMonth: def.prepayMonth,
       prepayAmount: def.prepayAmount,
       showAll: false,
@@ -643,9 +615,9 @@ function financeClientApp(embeddedEnv) {
       h(
         'div',
         { class: 'ledger-cell' },
-        h('dt', { text: hasPrepayDef ? '前 ' + def.prepayMonth + ' 期实付净月供' : '每期实付净月供' }),
-        h('dd', { class: 'tnum' }, fmtYuan(lockedCalc.phase1Net), h('span', { class: 'ledger-unit', text: '元' })),
-        h('div', { class: 'ledger-sub tnum', text: '应还 ' + fmtYuan(lockedCalc.phase1Payment) + ' − 补贴 ' + fmtInt(def.monthlySubsidy) })
+        h('dt', { text: hasPrepayDef ? '前 ' + def.prepayMonth + ' 期银行月供' : '每期银行月供' }),
+        h('dd', { class: 'tnum' }, fmtYuan(lockedCalc.phase1Payment), h('span', { class: 'ledger-unit', text: '元' })),
+        h('div', { class: 'ledger-sub tnum', text: '按期偿还本金和利息' })
       ),
       h(
         'div',
@@ -657,9 +629,9 @@ function financeClientApp(embeddedEnv) {
       h(
         'div',
         { class: 'ledger-cell' },
-        h('dt', { text: hasPrepayDef ? '第 ' + (def.prepayMonth + 1) + '–' + def.termMonths + ' 期实付净月供' : '冲本后实付净月供' }),
-        h('dd', { class: 'tnum accent' }, fmtYuan(lockedCalc.phase2Net), h('span', { class: 'ledger-unit', text: '元' })),
-        h('div', { class: 'ledger-sub tnum', text: '应还 ' + fmtYuan(lockedCalc.phase2Payment) + ' − 补贴 ' + fmtInt(def.monthlySubsidy) })
+        h('dt', { text: hasPrepayDef ? '第 ' + (def.prepayMonth + 1) + '–' + def.termMonths + ' 期银行月供' : '每期银行月供' }),
+        h('dd', { class: 'tnum accent' }, fmtYuan(lockedCalc.phase2Payment), h('span', { class: 'ledger-unit', text: '元' })),
+        h('div', { class: 'ledger-sub tnum', text: hasPrepayDef ? '按冲本后期限不变测算' : '不含提前还本' })
       )
     );
 
@@ -697,7 +669,7 @@ function financeClientApp(embeddedEnv) {
             null,
             h('th', { text: '事项' }),
             h('th', { text: '执行做法' }),
-            h('th', { class: 'num', text: '月扣 / 净支出（元）' }),
+            h('th', { class: 'num', text: '涉及金额（元）' }),
             h('th', { class: 'num', text: '操作频率' })
           )
         ),
@@ -769,7 +741,6 @@ function financeClientApp(embeddedEnv) {
           state.principal = def.principal;
           state.annualRatePct = def.annualRatePct;
           state.termMonths = def.termMonths;
-          state.monthlySubsidy = def.monthlySubsidy;
           state.prepayMonth = def.prepayMonth;
           state.prepayAmount = def.prepayAmount;
           syncInputs();
@@ -783,7 +754,6 @@ function financeClientApp(embeddedEnv) {
       { key: 'principal', label: '贷款总额（元）', step: '10000', min: '10000', max: '10000000' },
       { key: 'annualRatePct', label: '年化利率（%）', step: '0.05', min: '0', max: '15' },
       { key: 'termMonths', label: '贷款期数（月）', step: '12', min: '6', max: '360' },
-      { key: 'monthlySubsidy', label: '每月补贴（元）', step: '100', min: '0', max: '50000' },
       { key: 'prepayMonth', label: '冲本期数（第几期）', step: '1', min: '0', max: '359' },
       { key: 'prepayAmount', label: '提前还本（元）', step: '1000', min: '0', max: '10000000' },
     ];
@@ -826,7 +796,6 @@ function financeClientApp(embeddedEnv) {
         state.principal !== def.principal ||
         state.annualRatePct !== def.annualRatePct ||
         state.termMonths !== def.termMonths ||
-        state.monthlySubsidy !== def.monthlySubsidy ||
         state.prepayMonth !== def.prepayMonth ||
         state.prepayAmount !== def.prepayAmount;
       resetBtn.disabled = !modified;
@@ -844,14 +813,14 @@ function financeClientApp(embeddedEnv) {
             { class: 'ledger-cell' },
             h('dt', { text: '前 ' + (calc.params.prepayMonth || calc.params.termMonths) + ' 期月供' }),
             h('dd', { class: 'tnum', text: fmtYuan(calc.phase1Payment) + ' 元' }),
-            h('div', { class: 'ledger-sub tnum', text: '实付净支出 ' + fmtYuan(calc.phase1Net) + ' 元' })
+            h('div', { class: 'ledger-sub tnum', text: '按期偿还本金和利息' })
           ),
           h(
             'div',
             { class: 'ledger-cell' },
             h('dt', { text: '冲本后月供' }),
             h('dd', { class: 'tnum accent', text: fmtYuan(calc.phase2Payment) + ' 元' }),
-            h('div', { class: 'ledger-sub tnum', text: '净支出 ' + fmtYuan(calc.phase2Net) + ' 元 · 月降 ' + fmtYuan(calc.monthlyDrop) })
+            h('div', { class: 'ledger-sub tnum', text: '月供减少 ' + fmtYuan(calc.monthlyDrop) + ' 元' })
           ),
           h(
             'div',
@@ -863,9 +832,9 @@ function financeClientApp(embeddedEnv) {
           h(
             'div',
             { class: 'ledger-cell' },
-            h('dt', { text: doc.outOfPocketLabel || '累计实付净支出' }),
-            h('dd', { class: 'tnum', text: fmtYuan(calc.totalOutOfPocket) + ' 元' }),
-            h('div', { class: 'ledger-sub tnum', text: '补贴累计 ' + fmtInt(calc.totalSubsidyApplied) + ' 元' })
+            h('dt', { text: '累计归还银行' }),
+            h('dd', { class: 'tnum', text: fmtYuan(calc.totalPaid) + ' 元' }),
+            h('div', { class: 'ledger-sub tnum', text: '含提前还本（如有）' })
           )
         )
       );
@@ -876,12 +845,11 @@ function financeClientApp(embeddedEnv) {
         h(
           'div',
           { class: 'chart-top' },
-          h('div', { class: 'chart-title', text: '月供与实付净支出走势（第 1–' + calc.params.termMonths + ' 期）' }),
+          h('div', { class: 'chart-title', text: '银行月供走势（第 1–' + calc.params.termMonths + ' 期）' }),
           h(
             'div',
             { class: 'chart-legend' },
             h('span', { class: 'lg-item' }, h('span', { class: 'lg-line bank' }), '当期应还月供'),
-            h('span', { class: 'lg-item' }, h('span', { class: 'lg-line net' }), '扣补贴后净支出'),
             showPrepay ? h('span', { class: 'lg-item' }, h('span', { class: 'lg-line base' }), '不冲本基线') : null
           )
         )
@@ -922,10 +890,9 @@ function financeClientApp(embeddedEnv) {
                 'tr',
                 null,
                 h('th', { text: '期数' }),
-                h('th', { text: '当期应还' }),
+                h('th', { text: '当期银行月供' }),
                 h('th', { text: '当期还本' }),
                 h('th', { text: '当期利息' }),
-                h('th', { text: '实付净支出' }),
                 h('th', { text: '期末剩余本金' })
               )
             ),
@@ -941,12 +908,11 @@ function financeClientApp(embeddedEnv) {
                     'td',
                     null,
                     '第 ' + row.month + ' 期',
-                    isPrepayRow ? h('span', { class: 'prepay-tag', text: '含提前还本 ' + fmtInt(row.prepay) }) : null
+                    isPrepayRow ? h('span', { class: 'prepay-tag', text: '另还本金 ' + fmtInt(row.prepay) }) : null
                   ),
-                  h('td', { text: fmtYuan(row.payment) }),
+                  h('td', { class: 'strong', text: fmtYuan(row.payment) }),
                   h('td', { text: fmtYuan(row.principal) }),
                   h('td', { class: 'mute', text: fmtYuan(row.interest) }),
-                  h('td', { class: 'strong', text: fmtYuan(row.netOutlay) }),
                   h('td', { text: fmtYuan(row.remainingPrincipal) })
                 );
               })
