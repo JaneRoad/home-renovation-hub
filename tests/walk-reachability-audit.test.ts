@@ -12,21 +12,22 @@ import {
   resolveWalkMovement,
 } from '../shared/floorplan-geometry.mjs';
 import { KITCHEN_FIXTURES, KITCHEN_STOPS, kitchenObstacle } from '../shared/kitchen-simulation.mjs';
+import { bathObstacle } from '../shared/trial-layout.mjs';
 
 const STOWED = { slide: 0, fridge: 0, cabinet: 0, drawer: 0 };
 const PLAYER_RADIUS = 0.22;
 
-function runtimeObstacle(x: number, z: number, r: number, sofaBedOpen: boolean) {
-  return kitchenObstacle(x, z, r, STOWED, true) || collidesWithFurniture(x, z, r, { sofaBedOpen });
+function runtimeObstacle(x: number, z: number, r: number, sofaBedOpen: boolean, west = false) {
+  return kitchenObstacle(x, z, r, STOWED, true, west) || bathObstacle(x, z, r, {}) || collidesWithFurniture(x, z, r, { sofaBedOpen });
 }
 
-function isWalkableCell(x: number, z: number, sofaBedOpen: boolean): boolean {
+function isWalkableCell(x: number, z: number, sofaBedOpen: boolean, west = false): boolean {
   if (!isPointInsideFloorZones(x, z, 0.02)) return false;
-  if (runtimeObstacle(x, z, PLAYER_RADIUS, sofaBedOpen)) return false;
+  if (runtimeObstacle(x, z, PLAYER_RADIUS, sofaBedOpen, west)) return false;
   const probe = resolveWalkMovement({ x, z }, 0, 0, {
     radius: PLAYER_RADIUS,
     sofaBedOpen,
-    obstacle: (px, pz, pr) => runtimeObstacle(px, pz, pr, sofaBedOpen),
+    obstacle: (px, pz, pr) => runtimeObstacle(px, pz, pr, sofaBedOpen, west),
   });
   // Verify no wall overlap by testing against COLLISION_WALLS + optional SOFA_BED_OPEN_BOX
   const walls = sofaBedOpen ? [...COLLISION_WALLS, SOFA_BED_OPEN_BOX] : COLLISION_WALLS;
@@ -41,7 +42,7 @@ function isWalkableCell(x: number, z: number, sofaBedOpen: boolean): boolean {
 /**
  * 在 0.10m 网格上使用与运行时完全一致的 Walk 碰撞滑墙逻辑从玄关入户点执行 BFS 连通性扫描。
  */
-function runWalkReachabilityBfs(startX: number, startZ: number, sofaBedOpen: boolean, step = 0.10) {
+function runWalkReachabilityBfs(startX: number, startZ: number, sofaBedOpen: boolean, step = 0.10, west = false) {
   const cols = Math.ceil(PLAN_BOUNDS.widthM / step) + 1;
   const rows = Math.ceil(PLAN_BOUNDS.depthM / step) + 1;
   const key = (ix: number, iz: number) => iz * cols + ix;
@@ -49,7 +50,7 @@ function runWalkReachabilityBfs(startX: number, startZ: number, sofaBedOpen: boo
 
   const sx = Math.round(startX / step);
   const sz = Math.round(startZ / step);
-  expect(isWalkableCell(sx * step, sz * step, sofaBedOpen)).toBe(true);
+  expect(isWalkableCell(sx * step, sz * step, sofaBedOpen, west)).toBe(true);
 
   const queue: number[] = [sx, sz];
   visited[key(sx, sz)] = 1;
@@ -77,13 +78,13 @@ function runWalkReachabilityBfs(startX: number, startZ: number, sofaBedOpen: boo
 
       const targetX = +(nx * step).toFixed(3);
       const targetZ = +(nz * step).toFixed(3);
-      if (!isWalkableCell(targetX, targetZ, sofaBedOpen)) continue;
+      if (!isWalkableCell(targetX, targetZ, sofaBedOpen, west)) continue;
 
       // Also verify resolveWalkMovement actually steps cleanly from current cell to neighbor cell
       const move = resolveWalkMovement({ x: wx, z: wz }, targetX - wx, targetZ - wz, {
         radius: PLAYER_RADIUS,
         sofaBedOpen,
-        obstacle: (px, pz, pr) => runtimeObstacle(px, pz, pr, sofaBedOpen),
+        obstacle: (px, pz, pr) => runtimeObstacle(px, pz, pr, sofaBedOpen, west),
       });
       if (Math.hypot(move.x - targetX, move.z - targetZ) < 0.015) {
         visited[k] = 1;
@@ -135,6 +136,7 @@ describe('全屋 10 空间 Walk 可达性、门洞净宽与防穿模自动化体
       { name: '北次卧 B 室内中央（收起态）', x: 9.80, z: 3.80 },
       { name: '主卧北侧更衣区', x: 7.60, z: 8.20 },
       { name: '主卧北侧梳妆台前', x: 8.90, z: 8.20 },
+      { name: '主卫东端移屏内', x: 9.80, z: 6.50 },
       { name: '主卫内部双台盆前', x: 7.70, z: 6.20 },
       { name: '主卧柔性隔断东侧开口', x: 9.10, z: 8.90 },
       { name: '主卧南侧睡眠区（床尾留白东墙）', x: 9.40, z: 10.40 },
@@ -157,9 +159,18 @@ describe('全屋 10 空间 Walk 可达性、门洞净宽与防穿模自动化体
     expect(straightIntoGym.z).toBeCloseTo(2.60, 2);
   });
 
+  it('西灶对照也能从玄关穿过同一扇门到达北槽、灶前及主卫', () => {
+    const west = runWalkReachabilityBfs(2.05, 6.30, false, 0.10, true);
+    for (const [x, z] of [[5.5, 1.9], [5.1, 2.8], [5.6, 2.8], [9.8, 6.5]]) {
+      expect(west.isReachable(x, z)).toBe(true);
+    }
+  });
+
   it('北次卧 B 折叠沙发床展开成 1.50×2.00m 客床后，全屋仍 100% 可达（可步入北次卧西南净区且不穿床）', () => {
     const bfsOpen = runWalkReachabilityBfs(2.05, 6.30, true, 0.10);
     expect(bfsOpen.isReachable(8.90, 4.00)).toBe(true);
+    expect(bfsOpen.isReachable(7.80, 3.00)).toBe(true);
+    expect(bfsOpen.isReachable(7.10, 4.80)).toBe(false);
     expect(bfsOpen.isReachable(3.50, 2.80)).toBe(true);
     expect(bfsOpen.isReachable(9.40, 10.40)).toBe(true);
     // 床体内部不可穿入
@@ -193,7 +204,7 @@ describe('全屋 10 空间 Walk 可达性、门洞净宽与防穿模自动化体
     expect(diagClearance).toBeGreaterThanOrEqual(0.85);
   });
 
-  it('全部 9 个直达房间锚点与 4 个餐厨试走锚点均无墙体或家具碰撞，实体家具均正常防穿模', () => {
+  it('全部 10 个直达房间锚点与 4 个餐厨试走锚点均无墙体或家具碰撞，实体家具均正常防穿模', () => {
     for (const wp of [...WALK_WAYPOINTS, ...KITCHEN_STOPS]) {
       expect(isPointInsideFloorZones(wp.x, wp.z), wp.id).toBe(true);
       expect(isWalkableCell(wp.x, wp.z, false), `${wp.id} (收起态)`).toBe(true);

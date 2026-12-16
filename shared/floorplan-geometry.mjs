@@ -1,5 +1,7 @@
+import { BATH, K, PASSING, ovenPose, dishPosition, prepPosition, bathDoor, fridgeLeaves, kitchenBoxes, laundryDoor, homeObstacle, nearBox, sideX, slidingLeaves, washerPose } from './trial-layout.mjs';
+
 /**
- * 同源套内空间实测几何数据 + Walk 第一人称碰撞滑墙 + 全天日夜光照曲线 + 2D 建筑蓝图 SVG 构造器。
+ * 同源套内空间模型几何数据 + Walk 第一人称碰撞滑墙 + 全天日夜光照曲线 + 2D 建筑蓝图 SVG 构造器。
  *
  * 坐标系（上北下南、左西右东，绝不翻转，单位：米）：
  *   X: 西 (0) -> 东 (11.56m)
@@ -27,11 +29,11 @@ export const FLOOR_ZONES = [
   { id: 'hall-ne', roomId: 'living', x0: 6.68, z0: 3.44, x1: 8.43, z1: 5.13, material: 'tileLight' },
   { id: 'bedroom-d', x0: 0.0, z0: 7.58, x1: 2.95, z1: 11.57, material: 'tileLight' },
   { id: 'balcony', roomId: 'living', x0: 0.0, z0: 11.57, x1: 6.68, z1: 13.22, material: 'tileLight' },
-  { id: 'master-bath', roomId: 'master', x0: 6.68, z0: 5.13, x1: 10.43, z1: 6.98, material: 'tileBath' },
+  { id: 'master-bath', roomId: 'ensuite', x0: 6.68, z0: 5.13, x1: 10.43, z1: 6.98, material: 'tileBath' },
   { id: 'master', x0: 6.68, z0: 6.98, x1: 10.43, z1: 12.1, material: 'walnutPlank' },
 ];
 
-/** Walk 漫游模式「直达房间 ▾」9 大瞬移锚点（yaw 为水平视角：0=+Z 南, Math.PI=-Z 北, Math.PI/2=+X 东, -Math.PI/2=-X 西） */
+/** Walk 漫游模式「直达房间 ▾」10 大瞬移锚点（yaw 为水平视角：0=+Z 南, Math.PI=-Z 北, Math.PI/2=+X 东, -Math.PI/2=-X 西） */
 export const WALK_WAYPOINTS = [
   { id: 'living', label: '63㎡ 大横厅', x: 4.92, z: 11.75, yaw: -2.46, pitch: -0.02 },
   { id: 'dining', label: '餐厨水吧岛台', x: 6.05, z: 7.72, yaw: -2.68, pitch: -0.03 },
@@ -41,6 +43,7 @@ export const WALK_WAYPOINTS = [
   { id: 'master-dress', label: '主卧北侧更衣梳妆', x: 7.55, z: 8.22, yaw: 1.18, pitch: -0.03 },
   { id: 'study', label: '北次卧书房客卧', x: 8.92, z: 4.02, yaw: 2.34, pitch: -0.04 },
   { id: 'gym', label: '卧室 A 力量健身房', x: 3.48, z: 2.82, yaw: -2.42, pitch: -0.03 },
+  { id: 'ensuite', label: '主卫双盆与淋浴', x: 8.39, z: 6.57, yaw: 2.35, pitch: -0.31 },
   { id: 'bath-dry', label: '公卫干区', x: 7.68, z: 4.22, yaw: -3.02, pitch: -0.03 },
 ];
 
@@ -63,12 +66,12 @@ export const DOORWAYS = [
     id: 'door-kitchen',
     label: '中厨极窄黑框三联动门洞',
     axis: 'x',
-    x0: 4.20,
+    x0: 4.862,
     z0: 3.34,
-    x1: 5.30,
+    x1: 5.95,
     z1: 3.48,
-    netWidthM: 1.10,
-    approach: { x0: 4.20, z0: 3.48, x1: 5.30, z1: 4.30 },
+    netWidthM: 1.088,
+    approach: { x0: 4.862, z0: 3.48, x1: 5.95, z1: 4.30 },
   },
   {
     id: 'door-bath-wet',
@@ -206,11 +209,14 @@ function collidesWithAnyWall(x, z, radius, walls) {
 /** 北次卧 B 折叠沙发床展开成 1.50m×2.00m 客床时的碰撞盒（与西门扇、北桌、西桌、南墙换季柜零穿模） */
 export const SOFA_BED_OPEN_BOX = {
   id: 'opt-sofabed-open',
-  x0: 9.35,
-  z0: 2.94,
+  x0: 9.34,
+  z0: 2.92,
   x1: 11.35,
-  z1: 4.44,
+  z1: 4.46,
 };
+
+// Temporary chair positions along the hall wall, outside the bedroom door approach.
+export const GUEST_CHAIRS = [7.10, 7.82].map(x => ({ x, z: 4.76, radius: 0.22 }));
 
 /**
  * 全屋非厨房实体家具碰撞盒（与 2D 蓝图和 3D 引擎 100% 同源，开启家具展示时防穿模、无空气墙）。
@@ -223,19 +229,22 @@ export const FURNITURE_OBSTACLES = [
   { id: 'furn-coffee-table', x0: 4.64, z0: 9.00, x1: 5.48, z1: 9.84 },
   { id: 'furn-side-table', x0: 4.56, z0: 9.72, x1: 5.04, z1: 10.20 },
   { id: 'furn-esports-desk', x0: 2.20, z0: 8.24, x1: 3.00, z1: 10.76 },
-  { id: 'furn-esports-chair-1', x0: 1.56, z0: 8.71, x1: 1.96, z1: 9.11 },
-  { id: 'furn-esports-chair-2', x0: 1.56, z0: 9.83, x1: 1.96, z1: 10.23 },
-  { id: 'furn-west-storage', x0: 0.20, z0: 7.68, x1: 0.68, z1: 11.36 },
+  { id: 'furn-west-storage', x0: 0.2, z0: 7.68, x1: 0.716, z1: 11.36 },
   // 南阳台三段
   { id: 'furn-balcony-utility', x0: 0.20, z0: 11.60, x1: 0.84, z1: 12.92 },
-  { id: 'furn-treadmill', x0: 1.84, z0: 11.82, x1: 3.60, z1: 12.82 },
-  { id: 'furn-cat-room', x0: 5.36, z0: 11.55, x1: 6.54, z1: 13.00 },
+  { id: 'furn-treadmill', x0: 2.13, z0: 11.87, x1: 3.89, z1: 12.75 },
+  { id: 'furn-cat-room', x0: 5.92, z0: 11.66, x1: 6.40, z1: 12.14 },
+  { id: 'furn-cat-north', x0: 5.36, z0: 11.55, x1: 6.45, z1: 11.59 },
+  { id: 'furn-cat-west', x0: 5.36, z0: 12.22, x1: 5.395, z1: 13.00 },
+  { id: 'furn-cat-shelves', x0: 6.12, z0: 12.12, x1: 6.52, z1: 12.92 },
+  { id: 'furn-cat-bowl', x0: 5.635, z0: 12.625, x1: 5.865, z1: 12.855 },
   // 独立玄关
-  { id: 'furn-entry-shoe', x0: 1.48, z0: 5.62, x1: 2.74, z1: 5.98 },
-  { id: 'furn-entry-bench', x0: 1.56, z0: 6.68, x1: 2.52, z1: 6.94 },
+  { id: 'furn-entry-shoe', x0: 2.36, z0: 5.62, x1: 2.8, z1: 5.94 },
+  { id: 'furn-entry-bench', x0: 1.86, z0: 6.64, x1: 2.32, z1: 6.94 },
   // 卧室 A 力量健身房
-  { id: 'furn-gym-rack', x0: 1.42, z0: 0.42, x1: 2.52, z1: 1.46 },
-  { id: 'furn-gym-bench', x0: 2.75, z0: 1.25, x1: 3.65, z1: 1.68 },
+  { id: 'furn-gym-rack', x0: 2.13, z0: 0.42, x1: 3.23, z1: 1.46 },
+  { id: 'furn-gym-bar', x0: 1.84, z0: 1.38, x1: 3.52, z1: 1.46 },
+  { id: 'furn-gym-bench', x0: 3.48, z0: 0.37, x1: 3.91, z1: 1.27 },
   { id: 'furn-gym-dumbbells', x0: 1.34, z0: 2.02, x1: 1.78, z1: 3.12 },
   { id: 'furn-gym-screen', x0: 3.69, z0: 2.00, x1: 3.99, z1: 2.30 },
   // 卧室 B 书房客卧
@@ -244,14 +253,16 @@ export const FURNITURE_OBSTACLES = [
   { id: 'furn-study-bookshelf', x0: 10.77, z0: 1.92, x1: 11.35, z1: 2.25 },
   { id: 'furn-study-wardrobe', x0: 8.51, z0: 4.50, x1: 9.69, z1: 5.06 },
   { id: 'furn-study-sofabed-folded', x0: 10.45, z0: 2.93, x1: 11.35, z1: 4.47, foldedOnly: true },
+  { id: 'furn-study-chair-n', x0: 9.95, z0: 2.64, x1: 10.39, z1: 3.08, foldedOnly: true },
+  { id: 'furn-study-chair-w', x0: 9.18, z0: 2.74, x1: 9.62, z1: 3.18, foldedOnly: true },
   // 公卫干湿分离
-  { id: 'furn-bath-vanity', x0: 6.76, z0: 2.60, x1: 7.36, z1: 3.36 },
-  { id: 'furn-bath-toilet', x0: 6.78, z0: 1.72, x1: 7.28, z1: 2.16 },
-  { id: 'furn-bath-shower-glass', x0: 7.44, z0: 0.90, x1: 7.49, z1: 1.88 },
+  { id: 'furn-bath-vanity', x0: 6.76, z0: 2.6, x1: 7.21, z1: 3.36 },
+  { id: 'furn-bath-toilet', x0: 6.78, z0: 1.78, x1: 7.43, z1: 2.16 },
+  { id: 'furn-bath-shower-glass', x0: 7.44, z0: 0.92, x1: 7.49, z1: 1.64 },
   // 主卫双台盆
-  { id: 'furn-mbath-vanity', x0: 6.84, z0: 5.20, x1: 8.62, z1: 5.74 },
-  { id: 'furn-mbath-toilet', x0: 8.76, z0: 6.46, x1: 9.22, z1: 6.88 },
-  { id: 'furn-mbath-shower-glass', x0: 9.38, z0: 5.20, x1: 9.43, z1: 6.32 },
+  { id: 'furn-mbath-vanity', ...BATH.basin, trialOnly: true },
+  { id: 'furn-mbath-toilet', ...BATH.wc, trialOnly: true },
+  { id: 'furn-mbath-shower-glass', ...BATH.screen, trialOnly: true },
   // 主卧方案 B（更衣区 + 柔性隔断玻璃段 + 睡眠区）
   { id: 'furn-master-wardrobe', x0: 8.20, z0: 7.05, x1: 10.22, z1: 7.62 },
   { id: 'furn-master-vanity', x0: 9.77, z0: 7.72, x1: 10.22, z1: 8.76 },
@@ -264,11 +275,24 @@ export const FURNITURE_OBSTACLES = [
 ];
 
 /** 检测玩家圆盘是否与任意非厨房实体家具碰撞（返回命中的家具 id 或 null） */
+const originalBath = [
+  { id: 'furn-mbath-vanity', x0: 6.84, z0: 5.20, x1: 8.62, z1: 5.74 },
+  { id: 'furn-mbath-toilet', x0: 8.76, z0: 6.46, x1: 9.22, z1: 6.88 },
+  { id: 'furn-mbath-shower-glass', x0: 9.38, z0: 5.20, x1: 9.43, z1: 6.32 },
+];
+
 export function collidesWithFurniture(x, z, radius = 0.22, opts = {}) {
   const sofaBedOpen = !!opts.sofaBedOpen;
+  const moving = homeObstacle(x, z, radius, opts.pose || { cat: 0 });
+  if (moving) return moving;
+  if (sofaBedOpen && GUEST_CHAIRS.some(c => Math.hypot(c.x - x, c.z - z) < c.radius + radius)) return 'guest-chair';
+  if (opts.original) {
+    const hit = originalBath.find(b => nearBox(x, z, radius, b));
+    if (hit) return hit.id;
+  }
   for (let i = 0; i < FURNITURE_OBSTACLES.length; i++) {
     const b = FURNITURE_OBSTACLES[i];
-    if (b.foldedOnly && sofaBedOpen) continue;
+    if ((b.foldedOnly && sofaBedOpen) || (b.trialOnly && opts.original)) continue;
     const cx = Math.max(b.x0, Math.min(b.x1, x));
     const cz = Math.max(b.z0, Math.min(b.z1, z));
     const dx = x - cx;
@@ -465,6 +489,7 @@ export const BLUEPRINT_SPEC = {
 };
 
 export function createBlueprintSvgElement(doc, opts = {}) {
+  const { west = false, original = false, pose = {} } = opts;
   const showFurniture = opts.showFurniture !== false;
   const showDimensions = opts.showDimensions !== false;
   const glassDoor = !!opts.glassDoor;
@@ -680,13 +705,16 @@ export function createBlueprintSvgElement(doc, opts = {}) {
     fRect(6.14, 8.15, 6.55, 11.05, { fill: fSoft });
     fLine(6.48, 8.70, 6.48, 10.55, { stroke: '#1F1E1C', sw: 2.2 });
     // Behind-sofa 2.5m esports desk + dual monitors + 2 chairs
-    fRect(2.16, 8.24, 3.00, 10.76, { fill: fSoft });
+    fRect(2.20, 8.24, 3.00, 10.76, { fill: fSoft });
     fLine(2.78, 8.58, 2.78, 9.22, { stroke: '#3E3B37', sw: 1.5 });
     fLine(2.78, 9.72, 2.78, 10.36, { stroke: '#3E3B37', sw: 1.5 });
-    fRect(1.52, 8.66, 1.98, 9.16, { rx: 4 });
-    fRect(1.52, 9.78, 1.98, 10.28, { rx: 4 });
+    for (const z of [8.91, 10.03]) fCircle(pose.chairs ? 1.41 : 1.76, z, 0.22);
     // West 3.68m full-height storage cabinet
-    drawWardrobe(0.18, 7.68, 0.70, 11.36, false);
+    drawWardrobe(0.20, 7.68, 0.716, 11.36, false);
+    for (const z of [7.69, 10.21]) {
+      const start = z + (pose.storage ? 0.02 : 0.57);
+      fLine(0.716, start, 0.716, start + 0.57, { sw: 2, stroke: '#426577' });
+    }
     // Living & balcony accent plants
     drawPlant(5.78, 8.06, 0.22);
     drawPlant(0.96, 11.08, 0.22);
@@ -697,64 +725,76 @@ export function createBlueprintSvgElement(doc, opts = {}) {
     fCircle(0.51, 11.94, 0.22, { stroke: fThin });
     fRect(0.18, 12.28, 0.84, 12.92, { fill: fSoft });
     fRect(0.28, 12.38, 0.74, 12.82, { rx: 2 });
-    // Treadmill angled 15 deg toward TV
-    const tmCx = px(2.70);
-    const tmCz = pz(12.36);
-    fRect(1.90, 12.02, 3.50, 12.70, {
-      rx: 3,
-      fill: fSoft,
-      transform: `rotate(-15 ${tmCx} ${tmCz})`,
-    });
-    fRect(3.16, 12.06, 3.46, 12.66, {
-      rx: 2,
-      transform: `rotate(-15 ${tmCx} ${tmCz})`,
-    });
+    const laundry = laundryDoor(pose.laundry || 0);
+    fLine(0.86, 11.73, laundry.x, laundry.z, { sw: 2, stroke: '#426577' });
+    fRect(2.13, 11.87, 3.89, 12.75, { rx: 3, fill: fSoft });
+    fRect(3.49, 12.01, 3.77, 12.61, { rx: 2 });
     // East glass cat room (1.20m x 1.65m)
-    fRect(5.36, 11.55, 6.56, 13.06, { fill: '#FCFBF9', stroke: '#3E3B37', sw: 1.1 });
+    fRect(5.36, 11.55, 6.52, 13.00, { fill: '#FCFBF9', stroke: '#3E3B37', sw: 1.1 });
     fRect(5.92, 11.66, 6.44, 12.14, { rx: 2 });
-    fCircle(6.24, 12.38, 0.14);
+    if (pose.cat) fLine(5.36, 11.59, 5.36, 12.22, { stroke: '#fff', sw: 3 });
+    const catOffset = pose.cat ? 0.65 : 0;
+    fLine(5.34, 11.59 + catOffset, 5.34, 12.22 + catOffset, { sw: 1.6, stroke: '#426577' });
+    fCircle(5.75, 12.74, 0.115);
     fRect(6.10, 12.56, 6.46, 12.92);
 
     // --- 餐厨方案 A（西墙咖啡水吧退让避开卧室 A 门洞 + 居中 2.30m 餐岛一体） ---
     fRect(COFFEE_BAR_BOX.x0, COFFEE_BAR_BOX.z0, COFFEE_BAR_BOX.x1, COFFEE_BAR_BOX.z1, { fill: fSoft }); // coffee bar
     fRect(3.06, 4.34, 3.38, 4.70, { rx: 1.5 }); // espresso machine
-    fRect(3.08, 5.10, 3.38, 5.44, { rx: 2 }); // mini cup sink
+    fRect(3.08, 5.10, 3.38, 5.44, { rx: 2 }); // dry tray
     // Island (0.85x0.85) + Dining table (1.45x0.85)
-    fRect(4.68, 4.52, 5.53, 5.37, { fill: fSoft });
+    fRect(4.66, 4.50, 5.55, 5.39, { fill: fSoft });
+    if (pose.oven) fRect(4.84, ovenPose(1).z, 5.37, 4.50, { fill: '#dcecf4', stroke: '#426577' });
     fRect(4.68, 5.37, 5.53, 6.82, { rx: 3 });
     for (const czChair of [5.56, 6.22]) {
       fRect(4.24, czChair, 4.64, czChair + 0.42, { rx: 3 });
       fRect(5.57, czChair, 5.97, czChair + 0.42, { rx: 3 });
     }
 
-    // --- 中厨 6.8㎡（高低台面 + 大单槽 + 双灶 + 冰箱） ---
-    fRect(4.21, 0.90, 6.58, 1.52, { fill: fSoft }); // high wash/prep
-    fRect(4.96, 0.98, 5.70, 1.44, { rx: 2 }); // big sink
-    fCircle(5.33, 1.06, 0.05, { stroke: fStroke });
-    fRect(4.21, 1.52, 4.84, 3.06, { fill: fSoft }); // low wok zone
-    fRect(4.30, 2.00, 4.74, 2.74, { rx: 2 }); // dual hob
-    fCircle(4.52, 2.21, 0.10);
-    fCircle(4.52, 2.55, 0.10);
-    fRect(5.96, 2.32, 6.58, 3.22, { fill: fSoft }); // fridge
-    fLine(5.96, 2.32, 6.58, 3.22, { stroke: '#CFCAC2', sw: 0.7 });
+    // Switch equipment only. No wall, window or sliding track changes sides.
+    const sx = x => sideX(x, west);
+    const shape = (b, style) => fRect(b.x0, b.z0, b.x1, b.z1, style);
+    const moduleRect = (a, z, b, end, style) => fRect(sx(west ? b : a), z, sx(west ? a : b), end, style);
+    kitchenBoxes(west).forEach((b, i) => shape(b, { fill: ['#e4f1eb', fSoft, '#eee4d2', '#dceee5', '#f9e5d7'][i] }));
+    moduleRect(4.89, 1.03, 5.55, 1.43, { rx: 2 });
+    fCircle(sx(K.sink), 1.16, 0.04);
+    for (let i = 0; i < 10; i++) fLine(sx(5.58 + i * 0.043), 1.02, sx(5.58 + i * 0.043), 1.44);
+    moduleRect(6.09, 1.54, 6.51, 2.02, { rx: 1.5, fill: '#c39970' });
+    for (const x of [6.19, 6.41]) fCircle(sx(x), 2.135, 0.092);
+    moduleRect(6.08, K.hob, 6.54, K.plate, { fill: '#49443e' });
+    for (const z of K.burners) fCircle(sx(6.31), z, 0.15, { fill: pose.hob ? '#e0a058' : '#dad6d0' });
+    const open = { fill: '#dcecf4', stroke: '#426577', dash: '2,1' };
+    moduleRect(4.21, 1.58, K.front + washerPose(pose.washer || 0).reach, 2.18, open);
+    if (pose.cabinet) moduleRect(4.99, 1.52, 5.37, 1.88, open);
+    if (pose.drawer) moduleRect(5.59, 1.58, 6.02, 2.20, open);
+    if (pose.freezer) moduleRect(4.84, 2.39, 5.32, 3.17, open);
+    for (const leaf of fridgeLeaves(pose.fridge || 0)) fLine(sx(4.82), leaf.z, sx(leaf.tipX), leaf.tipZ, { sw: 2, stroke: '#426577' });
+    const [dishX, , dishZ] = dishPosition(pose, west);
+    fCircle(dishX, dishZ, 0.13);
+    const [foodX, , foodZ] = prepPosition(pose.prep);
+    fCircle(sx(foodX), foodZ, 0.09, { fill: '#8ea992' });
+    if (pose.passing) for (const x of PASSING) fCircle(sx(x), 2.82, 0.275, { fill: '#80c5b4' });
+    for (const [x, z, label] of [[6.30, 1.62, '切配'], [4.5, 1.98, '洗碗'], [4.51, 2.86, '冷藏']]) {
+      textNode(gFurn, px(sx(x)), pz(z), label, { 'font-size': 7.5, fill: '#40342a' });
+    }
 
     // --- 独立玄关 ---
-    drawWardrobe(1.48, 5.62, 2.74, 5.98, true);
-    fRect(1.56, 6.68, 2.52, 6.94, { rx: 2 });
+    drawWardrobe(2.36, 5.62, 2.80, 5.94, true);
+    fRect(1.86, 6.64, 2.32, 6.94, { rx: 2 });
 
     // --- 公卫 B 4.7㎡（干湿二分离） ---
-    fRect(6.76, 2.60, 7.36, 3.36, { fill: fSoft }); // exterior vanity
-    fRect(6.86, 2.74, 7.26, 3.22, { rx: 2 });
-    fRect(6.78, 1.72, 7.26, 2.16, { rx: 4 }); // toilet
-    fRect(7.46, 0.90, 8.34, 1.88, { fill: fSoft }); // shower
-    fLine(7.46, 0.90, 8.34, 1.88, { stroke: '#CFCAC2', sw: 0.65 });
-    fLine(8.34, 0.90, 7.46, 1.88, { stroke: '#CFCAC2', sw: 0.65 });
+    fRect(6.76, 2.60, 7.21, 3.36, { fill: fSoft }); // exterior vanity
+    fRect(6.86, 2.74, 7.16, 3.22, { rx: 2 });
+    fRect(6.78, 1.78, 7.43, 2.16, { rx: 4 }); // toilet
+    fRect(7.46, 0.90, 8.34, 1.64, { fill: fSoft }); // shower
+    fLine(7.46, 0.90, 8.34, 1.64, { stroke: '#CFCAC2', sw: 0.65 });
+    fLine(8.34, 0.90, 7.46, 1.64, { stroke: '#CFCAC2', sw: 0.65 });
     fCircle(7.90, 1.39, 0.07);
 
     // --- 卧室 A 力量健身房 ---
-    fRect(1.42, 0.42, 2.52, 1.46, { fill: 'none', stroke: '#3E3B37', sw: 1.1 }); // squat rack
-    fLine(1.26, 1.41, 2.68, 1.41, { stroke: '#3E3B37', sw: 1.4 }); // barbell
-    fRect(2.75, 1.25, 3.65, 1.68, { rx: 2, fill: fSoft }); // weight bench
+    fRect(2.13, 0.42, 3.23, 1.46, { fill: 'none', stroke: '#3E3B37', sw: 1.1 }); // squat rack
+    fLine(1.84, 1.41, 3.52, 1.41, { stroke: '#3E3B37', sw: 1.4 }); // barbell
+    fRect(3.48, 0.37, 3.91, 1.27, { rx: 2, fill: fSoft }); // weight bench
     fRect(1.34, 2.02, 1.78, 3.12, { fill: fSoft }); // dumbbell rack
     fCircle(3.84, 2.15, 0.15, { fill: fSoft }); // rolling smart screen (east wall clear of door)
 
@@ -762,33 +802,32 @@ export function createBlueprintSvgElement(doc, opts = {}) {
     fRect(9.15, 1.91, 10.75, 2.58, { fill: fSoft }); // north standing desk
     fRect(8.51, 1.91, 9.15, 3.32, { fill: fSoft }); // west standing desk
     if (sofaBedOpen) {
-      // Chairs neatly tucked under desks when guest bed is deployed
-      fCircle(10.02, 2.58, 0.19);
-      fCircle(9.05, 2.96, 0.18);
+      for (const c of GUEST_CHAIRS) fCircle(c.x, c.z, c.radius, { fill: '#c5e0d8' });
+      textNode(gFurn, px(7.46), pz(4.44), '客椅暂放', { 'font-size': 8, fill: '#276057' });
     } else {
-      fCircle(10.17, 2.86, 0.21); // chair 1
-      fCircle(9.30, 2.96, 0.20); // chair 2
+      fCircle(10.17, 2.86, 0.22);
+      fCircle(9.40, 2.96, 0.22);
     }
     fRect(10.77, 1.90, 11.35, 2.25, { fill: fSoft }); // NE bookshelf
     drawWardrobe(8.51, 4.50, 9.69, 5.06, true); // south seasonal wardrobe
     if (sofaBedOpen) {
-      // Unfolded 1.50m x 2.00m double-pillow guest bed architectural wireframe (x: 9.35..11.35, z: 2.94..4.44)
-      fRect(9.35, 2.94, 11.35, 4.44, { fill: '#FCF9F4', stroke: '#3E3B37', sw: 1.1, rx: 3 });
+      // Unfolded 1.50m x 2.00m double-pillow guest bed architectural wireframe (x: 9.34..11.35, z: 2.92..4.46)
+      fRect(9.34, 2.92, 11.35, 4.46, { fill: '#FCF9F4', stroke: '#3E3B37', sw: 1.1, rx: 3 });
       // Two pillows along east headboard
       fRect(10.88, 3.04, 11.27, 3.64, { fill: '#FFFFFF', stroke: '#6E6B66', sw: 0.85, rx: 3 });
       fRect(10.88, 3.74, 11.27, 4.34, { fill: '#FFFFFF', stroke: '#6E6B66', sw: 0.85, rx: 3 });
       // Folded duvet throw line & foot crease
-      fLine(9.96, 2.94, 9.96, 4.44, { stroke: '#6E533E', sw: 0.9 });
-      fLine(9.62, 2.94, 9.62, 4.44, { stroke: '#BDB8B0', sw: 0.7, dash: '3,2' });
+      fLine(9.96, 2.92, 9.96, 4.46, { stroke: '#6E533E', sw: 0.9 });
+      fLine(9.62, 2.92, 9.62, 4.46, { stroke: '#BDB8B0', sw: 0.7, dash: '3,2' });
       // Crisp micro-label on bed
       textNode(gFurn, px(10.35), pz(3.69), '1.5×2.0m 客床展开', {
         'font-size': 8.2,
         'font-weight': 600,
         fill: '#5A412F',
       });
-      // Remaining clearance callout lines (west doorway aisle 0.86m & north desk gap 0.36m)
-      fLine(8.49, 4.10, 9.35, 4.10, { stroke: '#8C6239', sw: 0.85, dash: '2.5,2' });
-      textNode(gFurn, px(8.92), pz(4.26), '净距 0.86m', {
+      // Remaining clearance callout lines (west doorway aisle 0.85m & north desk gap 0.34m)
+      fLine(8.49, 4.10, 9.34, 4.10, { stroke: '#8C6239', sw: 0.85, dash: '2.5,2' });
+      textNode(gFurn, px(8.92), pz(4.26), '净距 0.85m', {
         'font-size': 7.5,
         'font-weight': 600,
         fill: '#8C6239',
@@ -796,8 +835,8 @@ export function createBlueprintSvgElement(doc, opts = {}) {
         'stroke-width': 2.5,
         'paint-order': 'stroke',
       });
-      fLine(10.52, 2.58, 10.52, 2.94, { stroke: '#8C6239', sw: 0.8, dash: '2,1.5' });
-      textNode(gFurn, px(10.94), pz(2.76), '净距 0.36m', {
+      fLine(10.52, 2.58, 10.52, 2.92, { stroke: '#8C6239', sw: 0.8, dash: '2,1.5' });
+      textNode(gFurn, px(10.94), pz(2.76), '净距 0.34m', {
         'font-size': 7.2,
         'font-weight': 500,
         fill: '#8C6239',
@@ -820,13 +859,27 @@ export function createBlueprintSvgElement(doc, opts = {}) {
     fCircle(11.06, 4.74, 0.11); // floor lamp
 
     // --- 主卫 7.0㎡（双台盆 + 独立马桶 + 淋浴） ---
-    fRect(6.84, 5.20, 8.62, 5.74, { fill: fSoft });
-    fRect(7.00, 5.30, 7.58, 5.66, { rx: 2 });
-    fRect(7.88, 5.30, 8.46, 5.66, { rx: 2 });
-    fRect(8.76, 6.46, 9.22, 6.88, { rx: 4 }); // toilet
-    fRect(9.42, 5.20, 10.26, 6.88, { fill: fSoft }); // shower
-    fLine(9.42, 5.20, 10.26, 6.88, { stroke: '#CFCAC2', sw: 0.65 });
-    fLine(10.26, 5.20, 9.42, 6.88, { stroke: '#CFCAC2', sw: 0.65 });
+    if (original) {
+      for (const b of originalBath) shape(b, { fill: fSoft });
+      for (const x of [7, 7.88]) fRect(x, 5.30, x + 0.58, 5.66, { rx: 2 });
+    } else {
+      shape(BATH.basin, { fill: fSoft });
+      shape(BATH.wc, { rx: 6 });
+      shape(BATH.feet, pose.seat ? open : { fill: 'none', dash: '2,2' });
+      for (const b of BATH.people) {
+        fRect(b.x0 + 0.055, 5.335, b.x1 - 0.055, 5.64, { rx: 2 });
+        if (pose.pair) shape(b, open);
+      }
+      fRect(9.35, 5.20, 10.22, 6.90, { fill: '#e6f0f3' });
+      fRect(9.47, 5.275, 10.10, 5.33, { fill: '#426577' });
+      fCircle(9.79, 6.37, 0.15, { fill: pose.rain ? '#6ebddb' : fFill });
+      fCircle(9.98, 6.76, 0.054, { fill: pose.hand ? '#6ebddb' : fFill });
+      shape(BATH.screen, { fill: '#426577' });
+      const shift = pose.screen ? 0.80 : 0;
+      fLine(9.36, 5.30 + shift, 9.36, 6.10 + shift, { sw: 1.6, stroke: '#426577' });
+      fLine(8.70, 6.81, 9.16, 6.81, { sw: 3, stroke: '#598578' });
+      fLine(9.42, 6.86, 9.66, 6.86, { sw: 2, stroke: '#905432' });
+    }
 
     // --- 主卧套房方案 B（北段更衣梳妆 + 柔性隔断 + 南段零衣柜睡眠区） ---
     drawWardrobe(8.22, 7.05, 10.25, 7.62, true); // NE daily wardrobe
@@ -896,18 +949,18 @@ export function createBlueprintSvgElement(doc, opts = {}) {
   }
 
   drawWindowH(1.90, 3.38, 0.09); // Bedroom A north window
-  drawWindowH(4.62, 6.16, 0.81); // Kitchen north window
+  drawWindowH(4.58, 6.22, 0.81); // Kitchen north window
   drawWindowH(7.08, 7.98, 0.81); // Public bath north window
   drawWindowH(9.20, 10.76, 1.81); // Bedroom B north window
   drawWindowV(11.47, 2.52, 4.18); // Bedroom B east window
-  drawWindowV(10.34, 5.62, 6.56); // Master bath east window
+  drawWindowV(10.34, 5.58, 6.60); // Master bath east window
   drawWindowV(10.34, 10.25, 12.02); // Master bay east window
   drawWindowH(7.50, 10.38, 12.01); // Master bay south window
   drawWindowH(0.18, 6.62, 13.13); // 6.68m South Balcony panoramic window
 
-  // Kitchen 3-track slim sliding door symbol (x: 4.21..5.96, z: 3.42)
-  el('line', { x1: px(4.21), y1: pz(3.38), x2: px(5.96), y2: pz(3.38), stroke: '#1A1918', 'stroke-width': 1.1, 'stroke-dasharray': '4,2' }, gOpenings);
-  el('line', { x1: px(4.98), y1: pz(3.43), x2: px(5.96), y2: pz(3.43), stroke: '#1A1918', 'stroke-width': 1.5 }, gOpenings);
+  for (const leaf of slidingLeaves(pose.slide || 0)) {
+    el('line', { x1: px(leaf.x), y1: pz(leaf.z), x2: px(leaf.x + leaf.width), y2: pz(leaf.z), stroke: '#1A1918', 'stroke-width': 1.1 }, gOpenings);
+  }
 
   // Public bath frosted glass partition + door
   el('line', { x1: px(7.56), y1: pz(2.51), x2: px(8.36), y2: pz(2.51), stroke: '#4A4743', 'stroke-width': 1.1, 'stroke-dasharray': '3,2' }, gOpenings);
@@ -941,13 +994,14 @@ export function createBlueprintSvgElement(doc, opts = {}) {
   drawDoorSwing(8.46, 4.44, 9.30, 4.44, 8.46, 3.60, 0);
   // Master suite entry door (x=6.68, z=7.10..7.98, swings east into master)
   drawDoorSwing(6.72, 7.12, 7.56, 7.12, 6.72, 7.96, 1);
-  // Master bath door (x=7.26..8.16, z=6.98, swings north into master bath)
-  drawDoorSwing(7.29, 6.94, 7.29, 6.08, 8.15, 6.94, 1);
+  // Trial west hinge within the original x=7.26..8.16 opening.
+  const leaf = bathDoor(pose.bathDoor || 0);
+  if (!original) drawDoorSwing(7.30, 6.95, leaf.x, leaf.z, pose.bathDoor ? 7.30 : 8.12, pose.bathDoor ? 6.13 : 6.95, pose.bathDoor ? 0 : 1);
 
   // 5) Crisp architectural room labels
   const roomLabels = [
     { name: '卧室 A · 力量健身房', sub: '3.00 × 3.44m · 10.4㎡', x: 2.63, z: 1.88 },
-    { name: '中厨', sub: '2.55 × 2.65m · 6.8㎡', x: 5.45, z: 2.15 },
+    { name: west ? '西灶' : '东灶', sub: '净 2.43 × 2.44', x: 5.40, z: pose.passing ? 2.20 : 2.42 },
     { name: '公卫', sub: '4.7㎡ 二分离', x: 7.55, z: 2.02 },
     { name: '卧室 B · 书房客卧', sub: '3.13 × 3.41m · 10.7㎡', x: 9.94, z: sofaBedOpen ? 2.16 : 3.42 },
     { name: '玄关', sub: '1.49m', x: 2.24, z: 6.26 },
@@ -955,7 +1009,7 @@ export function createBlueprintSvgElement(doc, opts = {}) {
     { name: '客厅大横厅', sub: '39.2㎡（贯通 63.0㎡）', x: 4.95, z: 8.46 },
     { name: '卧室 D · 电竞区', sub: '12.2㎡', x: 1.56, z: 8.12 },
     { name: '封后南阳台', sub: '6.68 × 1.65m · 11.6㎡', x: 4.38, z: 12.24 },
-    { name: '主卫', sub: '7.0㎡ 双台盆', x: 8.55, z: 6.08 },
+    { name: '主卫', sub: original ? '原模型' : '双盆试排', x: 8.62, z: 6.32 },
     { name: '主卧更衣梳妆', sub: '北段 1.92m', x: 8.55, z: 8.15 },
     { name: '主卧睡眠区', sub: '3.75 × 5.12m · 19.2㎡', x: 8.65, z: 10.35 },
   ];

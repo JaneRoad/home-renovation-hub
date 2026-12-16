@@ -50,9 +50,10 @@ export function createPlan(host: HTMLElement, onScale: (n: number) => void, sele
     focus(room: { id: string; cx: number; cz: number }) {
       const { viewBoxW, viewBoxH, originX, originY, scale: unit } = BLUEPRINT_SPEC;
       const ratio = Math.min(host.clientWidth / viewBoxW, host.clientHeight / viewBoxH);
-      scale = room.id === 'living' || room.id === 'kitchen' || room.id === 'master' ? 1.5 : 2.4;
+      scale = room.id === 'living' || room.id === 'master' ? 1.5
+        : room.id === 'ensuite' || room.id === 'kitchen' ? 3.1 : 2.4;
       const cx = room.id === 'living' ? 3.34 : room.cx;
-      const cz = room.id === 'kitchen' ? 3.95 : room.id === 'master' ? 8.6 : room.cz;
+      const cz = room.id === 'kitchen' ? 2.94 : room.id === 'master' ? 8.6 : room.cz;
       x = (viewBoxW / 2 - originX - cx * unit) * ratio * scale;
       y = (viewBoxH / 2 - originY - cz * unit) * ratio * scale;
       transform();

@@ -1242,12 +1242,19 @@ function clientApp() {
       h('div', { class: 'room-head' }, h('div', { text: '空间位置（原朝向定位）' }), h('div', { text: '希望解决的具体问题' }), h('div', { text: '重点规避（装修避坑清单）' })),
       d.rooms.map(function (r) {
         var hasPlans = Array.isArray(r.plans) && r.plans.length > 0;
+        var trial = model3dBlock && d.model3d.rooms.find(function (room) { return room.documentRoomId === r.id; });
+        var trialNote = trial ? h('aside', { class: 'plan-card', style: 'margin:10px 0;font-size:12px' },
+          h('b', { text: (trial.id === 'ensuite' ? '主卫试排' : '模型试排') + ' · 待复尺' }),
+          h('p', { text: trial.note }),
+          h('button', { class: 'btn', type: 'button', onclick: function () {
+            window.dispatchEvent(new CustomEvent('fp3d-focus-room', { detail: { roomId: trial.id } }));
+          } }, '去 3D 试用 ↗')) : null;
         return h('article', { class: 'room-row', id: 'room-' + r.id },
           h('div', { class: 'room-c1' },
             h('div', { style: 'display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:8px' },
               h('b', { style: 'font-size:14px', text: r.name }),
               filled(r.area) ? h('span', { class: 'room-tag', text: r.area }) : null),
-            mapThumb(mapPlan, r.mapBoxes, r.name),
+            mapThumb(mapPlan, r.mapBoxes, r.name), trialNote,
             filled(r.where) ? h('div', { style: 'margin-top:6px;font-size:11.5px;color:var(--mute)', text: r.where }) : null),
           h('div', { class: 'room-c2' },
             filled(r.summary) ? h('div', { style: 'font-weight:500;margin-bottom:6px;color:var(--ink)', text: r.summary }) : null,

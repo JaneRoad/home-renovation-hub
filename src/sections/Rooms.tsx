@@ -1,8 +1,25 @@
+import { FLOORPLAN_3D_ROOMS } from '../../shared/floorplan3d-engine.mjs';
 import type { LivingHabit, PublicFileView, Room, RoomMapBox, RoomPlanOption } from '../../shared/types';
 import { pickMapPlan } from '../../shared/media';
 import { FloorPlanHighlight } from '../components/FloorPlanHighlight';
 import { Icon, LinesField, TextField, Toggle } from '../components/ui';
 import { uid } from '../lib/format';
+
+// Keep the preview independent of editable family records, even on a later save.
+function TrialNote({ id }: { id: string }) {
+  const room = FLOORPLAN_3D_ROOMS.find(r => r.documentRoomId === id);
+  if (!room) return null;
+  function jump(roomId: string) {
+    window.dispatchEvent(new CustomEvent('fp3d-focus-room', { detail: { roomId } }));
+  }
+  return (
+    <aside className="mt-3 rounded-lg bg-linen/55 p-3 text-xs leading-relaxed text-ink">
+      <strong>{room.id === 'ensuite' ? '主卫试排' : '模型试排'} · 待复尺</strong>
+      <p className="my-1">{room.note}</p>
+      <button type="button" className="btn-ghost" onClick={() => jump(room.id)}>去 3D 试用 ↗</button>
+    </aside>
+  );
+}
 
 function move<T>(list: T[], i: number, d: number): T[] {
   const j = i + d;
@@ -26,7 +43,7 @@ export const DEFAULT_HABITS: LivingHabit[] = [
     category: '健身运动（力量与有氧分区）',
     items: [
       '左上角卧室 A 明确为独立力量健身房，专注紧凑型龙门架/深蹲架、杠铃片、哑铃架、卧推凳、配件洞洞板与整墙镜，铺专业橡胶减振地垫并提前核价排尺；增配天猫精灵闺蜜机（万向轮移动立式触控屏）用于力量/拉伸跟练与投屏，在进门东南角/东墙安全停靠区预留距地 30cm 带开关五孔插座与独立网口/AP，门槛与地垫平顺衔接防卡轮',
-      '哑光黑跑步机摆在封后南阳台偏西开阔窗前（紧邻西端家政柜右侧），正面朝东（微偏东北约 15°）直对东墙 85 寸大电视，视距约 3.4m–3.8m 爬坡慢跑绝不扭脖子且零遮挡，预留专用强电插座与减振静音垫',
+      '哑光黑跑步机摆在封后南阳台偏西开阔窗前（紧邻西端家政柜右侧），原设想偏东北 15°，模型先正放，复核东墙电视目标视距 3.4m–3.8m、视角与机后净距，预留专用强电插座与减振静音垫',
     ],
   },
   {
@@ -43,16 +60,16 @@ export const DEFAULT_HABITS: LivingHabit[] = [
     items: [
       '主卧（19.2㎡，保留东南 L 型飘窗基准）采用「适我化」方案 B：北段 1.90–1.95m 做 L 型单排更衣+梳妆零打扰闭环（东北 1.75m 每日衣柜通顶配 55cm 顶柜、内嵌次净衣挂区与抽拉脏衣篮，复尺核验主卫门西移 20–30cm 可拉长至约 2.0m；东墙北段 1.05m×0.48m 悬空梳妆台配 CRI≥95 补光镜与上方到顶吊柜），交界设轻量柔性隔断与四路照明；南侧纯睡眠区彻底零衣柜，摆 1.8m×2.0m 无厚床头高脚架空床（西墙 5–7cm 真隔音半墙、床尾留白约 1.60m 且 100% 可逆），床头西墙上方吊装或极简深胡桃木壁挂隔板正投投影仪（2.1–2.2m 居中预埋五孔插座+六类网口/50 穿线管）直投东侧高平整度纯暖白留白实墙（投距 3.4–3.5m 投 100–120 寸、不装幕布槽），换季由玄关/次卧 B/卧室 D 西墙大柜全屋二级分流，主卧不让猫进',
       '主卫（7.0㎡）明确配置 1.6m–1.8m 双台盆供两人同时使用；公卫 B（4.7㎡）参考 139 户型做干湿二分离（洗手台外置面向过道）',
-      '右上角卧室 B（10.7㎡）采用主方案 B2：南墙西段保留 1.10–1.25m×0.58m 极简无拉手暖白通顶换季衣柜（紧邻主卧承接换季大衣与冬被），东南角/东窗南段摆 1.5m 折叠沙发床（平时收起深约 0.90m 释放 1.7m+ 中央活动区，留宿 30 秒展平变 1.5m×2.0m 客床零碰撞），成品独立件远期可 100% 无损切换回传统 1.5m 固定床（原方案 A1）',
+      '右上角卧室 B（10.7㎡）采用主方案 B2：南墙西段保留 1.10–1.25m×0.58m 极简无拉手暖白通顶换季衣柜（紧邻主卧承接换季大衣与冬被），东南角/东窗南段摆 1.5m 折叠沙发床（收起深约 0.90m，原期望 1.7m+，模型至西桌仅 1.30m。留宿先取被并移出两椅再展为 1.5m×2.0m 客床），成品独立件远期可 100% 无损切换回传统 1.5m 固定床（原方案 A1）',
     ],
   },
   {
     id: 'hab-clean',
     category: '烹饪与家务自动化',
     items: [
-      '中厨 6.8㎡（2.55m×2.65m）按 179cm 主厨落位高低台面：洗切高区 93–95cm（大单槽+后置下水+免拆顶盖嵌入 13–16 套洗碗机）、炒菜低区 84–85cm、吊柜底 162–165cm 配超薄近吸/顶侧双吸/7 字型烟机、踢脚线内收 8–10cm，南口装极窄黑框三联动玻璃移门',
-      '餐厅方案 A（照顾 159cm 高频冲咖啡）：西墙 2.11m 实墙做深胡桃木+暖白咖啡水吧餐边柜（台面高 85–86cm、中空高 55–60cm、独立 4㎡ 专线轨道插座、暗埋 2 分/3 分 PE 净水直饮管），正中配 0.85m 岛台+1.45m 深胡桃木餐桌一体（总长约 2.30m，四周过道 0.95–1.10m+）',
-      '封后南阳台最西端（约 1.30m×1.65m）落位一体式封闭暖白防晒家政区：叠放洗烘 + 紧邻洗衣台盆 + 台盆下方悬空 18–20cm 嵌入式扫地机器人上下水基站，开工核实西端立管为污水管并配防返水地漏与止逆阀',
+      '中厨 6.8㎡（图面 2.55m×2.65m，模型净 2.43m×2.44m）按 179cm 主厨落位高低台面：洗切高区 93–95cm（大单槽+后置下水+免拆顶盖嵌入 13–16 套洗碗机）、炒菜低区 84–85cm、吊柜底 162–165cm 配超薄近吸/顶侧双吸/7 字型烟机、踢脚线内收 8–10cm，南口装极窄黑框三联动玻璃移门',
+      '餐厅方案 A（照顾 159cm 高频冲咖啡）：西墙目标 2.11m，模型先试 1.34m 深胡桃木+暖白咖啡水吧餐边柜（台面高 85–86cm、中空高 55–60cm、独立 4㎡ 专线轨道插座、暗埋 2 分/3 分 PE 净水直饮管），正中配 0.85m 岛台+1.45m 深胡桃木餐桌一体（总长约 2.30m，目标过道 0.95–1.10m+，椅后通行待核）',
+      '封后南阳台最西端（约 1.30m×1.65m）落位一体式封闭暖白防晒家政区：叠放洗烘 + 紧邻洗衣台盆 + 台盆下方 18–20cm 只作入口，基站试留 570mm 高，另核检修抽出，开工核实西端立管为污水管并配防返水地漏与止逆阀',
       '全屋嵌入式家电（13–16 套全嵌洗碗机/冰箱）、少缝隙易擦台面',
       '室内玄关通顶鞋柜底部留空 15–18cm 放常穿鞋通风散热并方便扫地机器人进出清扫，下柜门用百叶/格栅或留透气孔，柜内预留五孔插座供除臭杀菌/热风烘干机使用',
     ],
@@ -449,6 +466,7 @@ export function RoomList({
                 )}
               </div>
               <FloorPlanHighlight planFile={mapPlan} boxes={r.mapBoxes} roomName={r.name} area={r.area} />
+              <TrialNote id={r.id} />
               {r.where && <div className="mt-2 text-[11.5px] leading-snug text-ink-mute tabular-nums">{r.where}</div>}
             </div>
 

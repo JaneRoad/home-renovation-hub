@@ -1,0 +1,20 @@
+import type { CollisionWall } from './floorplan-geometry.mjs';
+type Bounds = Omit<CollisionWall, 'id'>;
+export const BATH_ACTIONS: Readonly<Record<string, string>>;
+export const BATH: { basin: Bounds; wc: Bounds; screen: Bounds; feet: Bounds; people: Bounds[] };
+export const K: {
+  north: number; south: number; east: number; west: number; corner: number; step: number;
+  hob: number; hot: number; plate: number; burners: number[]; cold: number; front: number;
+};
+export function nearBox(x: number, z: number, r: number, box: Bounds): boolean;
+export function bathObstacle(x: number, z: number, r: number, pose: Record<string, number>): string | null;
+export function kitchenBoxes(west: boolean): Bounds[];
+export function sideX(x: number, west: boolean): number;
+export function fridgeLeaves(open: number): { z: number; tipX: number; tipZ: number }[];
+export function washerPose(open: number): { angle: number; reach: number; rack: number };
+export const PASSING: number[];
+export function dishPosition(p: Record<string, number>, west: boolean): number[];
+export function prepPosition(t: number): number[];
+export function bathDoor(closed: number): { x: number; z: number; angle: number };
+export function ovenPose(open: number): { angle: number; z: number };
+export const HOME_ACTIONS: Readonly<Record<string, string>>;

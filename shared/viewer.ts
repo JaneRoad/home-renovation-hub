@@ -4,6 +4,7 @@ import {
 } from './floorplan3d-engine.mjs';
 import { WALK_WAYPOINTS } from './floorplan-geometry.mjs';
 import { ACTIONS, KITCHEN_STOPS } from './kitchen-simulation.mjs';
+import { BATH_ACTIONS, HOME_ACTIONS } from './trial-layout.mjs';
 import { LIGHT_ROOMS } from './room-lighting.mjs';
 import { createSunlightSim, type SolarTermId } from './sunlight-sim.mjs';
 import { createPlan } from './viewer-plan';
@@ -12,11 +13,11 @@ type Mode = FloorPlan3DMode | 'plan';
 type Render = { cameraId: string; title: string; url: string };
 const modes: Record<Mode, string> = { plan: '平面', '3d': '3D', interior: '室内', walk: '漫游', sunlight: '日照' };
 const names: Record<string, string> = {
-  living: '客厅', kitchen: '餐厨', 'bedroom-b': '北次卧', 'bedroom-d': '电竞区',
+  ensuite: '主卫', living: '客厅', kitchen: '餐厨', 'bedroom-b': '北次卧', 'bedroom-d': '电竞区',
   master: '主卧', 'bedroom-a': '健身房', bath: '公卫', entry: '玄关',
 };
 const stops: Record<string, string> = {
-  living: 'living', kitchen: 'bar', 'bedroom-b': 'study', 'bedroom-d': 'living',
+  ensuite: 'ensuite', living: 'living', kitchen: 'bar', 'bedroom-b': 'study', 'bedroom-d': 'living',
   master: 'master-sleep', 'bedroom-a': 'gym', bath: 'bath-dry', entry: 'entry',
 };
 const icons = {
@@ -102,6 +103,8 @@ export function mountViewer(
   let mode: Mode = '3d', roomId: string | null = null;
   let cameraId = cameras[0].id, waypoint = 'living', split = false, renderIndex = 0;
   let furniture = true, dimensions = false, labels = false, pins = false;
+  const layout = { west: false, original: false };
+  let pose: Record<string, number> = {};
   let bed = false, glass = false, surroundings = true;
   let full = false, priorOverflow = '', notice = 0;
   let hour = 10.5, term: SolarTermId = 'winter-solstice', timer = 0;
@@ -173,7 +176,7 @@ export function mountViewer(
   });
   const back = button('back', '← 全屋', () => {
     if (mode === 'plan' || mode === '3d') selectRoom(null);
-    else changeMode('3d');
+    else { changeMode('3d'); selectRoom(null); }
     chooseRoom.focus({ preventScroll: true });
   });
   const gotoList = el('div', 'fv-list');
@@ -215,7 +218,7 @@ export function mountViewer(
   zoom.append(minus, percent, plus, reset, fullscreen);
   const plan = createPlan(blueprint, n => { percent.textContent = n + '%'; }, selectRoom);
   function redrawPlan() {
-    plan.render({ showFurniture: furniture, showDimensions: dimensions, glassDoor: glass, sofaBedOpen: bed });
+    plan.render({ ...layout, pose, showFurniture: furniture, showDimensions: dimensions, glassDoor: glass, sofaBedOpen: bed });
   }
 
   const layerList = row('fv-wrap');
@@ -258,7 +261,7 @@ export function mountViewer(
     engine.setSofaBedOpen(bed);
     if (mode === 'plan') redrawPlan();
     updateActions();
-    feedback(bed ? '客床已展开 · 1.5 × 2.0 m' : '已收起为沙发');
+    feedback(bed ? '两椅靠门外南墙 · 先取被，柜前仅余 40 mm' : '已收起为沙发');
   }
   const doorToggle = row('fv-choice');
   const openDoor = button('door-open', '横厅敞开', () => setDoor(false));
@@ -273,17 +276,42 @@ export function mountViewer(
     feedback(glass ? '横厅移门已合上' : '横厅已敞开');
   }
 
+  function trial(key: keyof typeof layout, value: boolean) {
+    if (!engine.setTrial(key, value)) return;
+    layout[key] = value;
+    if (mode === 'plan') redrawPlan();
+    updateActions();
+  }
+  const east = button('east', '东灶', () => trial('west', false));
+  const west = button('west', '西灶', () => trial('west', true));
+  const revised = button('trial', '试排', () => trial('original', false));
+  const original = button('original', '原模型', () => trial('original', true));
+  const shower = row('fv-wrap'), bathCheck = row('fv-wrap');
   const equipment = row('fv-wrap'), clearance = row('fv-wrap');
-  const devices = Object.entries(ACTIONS).map(([id, label]) => {
+  const utility = row('fv-wrap');
+  const utilityMenu = disclosure('utility', '家政与猫房', '阳台开合', utility, 'bottom');
+  const devices = Object.entries({ ...ACTIONS, ...BATH_ACTIONS, ...HOME_ACTIONS }).map(([id, label]) => {
     const b = button('use-' + id, label, () => engine.toggleKitchen(id));
-    (id === 'tap' || id === 'hob' ? equipment : clearance).append(b);
+    const parent = id in HOME_ACTIONS ? utility : id in BATH_ACTIONS
+      ? ['bathDoor', 'pair', 'seat'].includes(id) ? bathCheck : shower
+      : ['tap', 'prep', 'hob', 'serve', 'clear', 'passing'].includes(id) ? equipment : clearance;
+    parent.append(b);
     return { id, label, b };
   });
-  clearance.append(el('small', '', '开合与通行仅作模拟，尺寸待复核。'));
+  const desk = row('fv-choice');
+  for (const { id, b } of devices) if (['chairs', 'storage'].includes(id)) desk.append(b);
+  utility.append(el('small', '', '取衣时停跑。猫房西扇向南叠，清洁前先安置猫。'));
+  equipment.append(el('small', '', '取物暂放 → 关冰箱 → 洗沥切配 → 双灶 → 南端盛盘 → 开门上桌。两人各 550 只余 80，开火前先让行。'));
+  clearance.append(el('small', '', '西叠门净约 1088。收餐先放洗碗机上方，刮残收桶，再开机装碗。收门后取碗归抽。'));
+  bathCheck.append(el('small', '', '西铰内开，关好门再试坐。两人站深 550，身后到南墙 680，进门先让左位。'));
+  shower.append(el('small', '', '入口南墙先试手持再开顶喷。干巾在屏外，坡向北端地漏为试排。东窗仅演示内倒，平开轨迹待核。'));
+  const wash = disclosure('wash', '淋浴', '试温与采光', shower, 'bottom');
+  const occupants = disclosure('occupants', '站位', '门扇与站位', bathCheck, 'bottom');
   const kitchen = row('fv-choice');
   const stow = button('stow', '全部收起', () => engine.stowKitchen());
-  kitchen.append(disclosure('kitchen', '设备', '用水与灶台', equipment, 'bottom'),
-    disclosure('clearance', '开门占位', '开门占位', clearance, 'bottom'), stow);
+  const cook = disclosure('kitchen', '做饭', '备菜与上桌', equipment, 'bottom');
+  const load = disclosure('clearance', '开合', '取物与收残', clearance, 'bottom');
+  const bath = row('fv-choice');
   const walkHere = button('enter', '走进去 ↗', () => visit(stops[roomId!]));
   const roomTitle = el('div', 'fv-room-title');
   const details = el('div', 'fv-details');
@@ -291,6 +319,10 @@ export function mountViewer(
   const actionRow = row('fv-actions');
 
   function updateActions() {
+    pressed(east, !layout.west);
+    pressed(west, layout.west);
+    pressed(revised, !layout.original);
+    pressed(original, layout.original);
     pressed(showFurniture, furniture);
     pressed(fold, !bed);
     pressed(unfold, bed);
@@ -301,13 +333,27 @@ export function mountViewer(
     const focused = mode === '3d' || mode === 'plan';
     if (focused && room) {
       details.replaceChildren(el('strong', '', room.label + ' · ' + room.area), el('p', '', room.sub));
+      if (room.id === 'kitchen') {
+        details.append(el('p', '', room.note), el('p', '', '试排 600 转角 + 740 备菜（480 板、210 料、50 边）+ 180 缓冲 + 600 灶 + 320 盛盘。火心距 340，两只 300 锅余 40。通道 1180，两人各占 550 只余 80，开冰箱或热锅时错开。洗碗机按开门占 680 计，余 550。'));
+      } else if (room.id === 'ensuite') {
+        details.append(el('p', '', layout.original ? '原模型仅有 420 深的厕块，门扇与花洒未建模。切换试排查看完整使用空间。' : room.note));
+      } else if (room.id !== 'master') details.append(el('p', '', room.note));
       info.replaceChildren(el('strong', '', names[room.id]), el('small', '', room.area), icon('down'));
       if (!roomTitle.contains(info)) roomTitle.append(info);
     } else roomTitle.replaceChildren();
     const controls: HTMLElement[] = [];
     if (roomId === 'bedroom-b') controls.push(furniture ? bedToggle : enableFurniture);
     if (roomId === 'living' || roomId === 'bedroom-d') controls.push(doorToggle);
-    if (roomId === 'kitchen' && mode !== 'plan') controls.push(kitchen);
+    if (roomId === 'living' && furniture) controls.push(utilityMenu);
+    if (roomId === 'bedroom-d' && furniture) controls.push(desk);
+    if (roomId === 'kitchen') {
+      kitchen.replaceChildren(...(focused ? [east, west] : []), cook, load, stow);
+      controls.push(furniture ? kitchen : enableFurniture);
+    }
+    if (roomId === 'ensuite') {
+      bath.replaceChildren(...(focused ? [revised, original] : []), ...(layout.original ? [] : [occupants, wash]));
+      controls.push(furniture ? bath : enableFurniture);
+    }
     if (room && (mode === '3d' || mode === 'interior')) controls.push(walkHere);
     if (mode === 'walk' && !controls.length) controls.push(el('small', '', '摇杆或 WASD 移动 · 拖动环视'));
     if (controls.length !== actionRow.children.length || controls.some((item, i) => actionRow.children[i] !== item)) {
@@ -542,9 +588,11 @@ export function mountViewer(
       redrawPlan();
     } else {
       engine.setMode(next, { instant: true });
+      if (next === '3d' && current) engine.selectRoom(current);
     }
     syncMode();
-    if (next !== 'plan') transition();
+    if (next === 'plan') selectRoom(current);
+    else transition();
   }
 
   const engine = mountFloorPlan3D(canvas, {
@@ -570,10 +618,13 @@ export function mountViewer(
     },
     onFeedback: feedback,
     onControlsChange(target, levels, overrides) {
+      const changed = Object.keys(target).some(key => pose[key] !== target[key]);
+      pose = { ...target };
+      if (changed && mode === 'plan') redrawPlan();
       for (const { id, b, label } of devices) {
-        const active = id === 'slide' ? !target[id] : !!target[id];
+        const active = ['slide', 'bathDoor', 'screen'].includes(id) ? !target[id] : !!target[id];
         pressed(b, active);
-        b.textContent = label + (active ? ' · 开' : ' · 关');
+        b.textContent = ['prep', 'passing', 'clear', 'pair', 'seat', 'serve', 'chairs'].includes(id) ? label + (active ? ' ✓' : '') : label + (active ? ' · 开' : ' · 关');
       }
       for (const { id, b, label } of lampButtons) {
         pressed(b, levels[id] > 0);
@@ -627,6 +678,16 @@ export function mountViewer(
       }
     }
   }
+  function focusRoom(e: Event) {
+    const id = (e as CustomEvent).detail?.roomId;
+    if (!rooms.some(r => r.id === id)) return;
+    closePanel();
+    changeMode('3d');
+    if (!furniture) showFurniture.click();
+    if (id === 'ensuite' && layout.original) trial('original', false);
+    selectRoom(id);
+    root.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }
   function focusCamera(e: Event) {
     const id = (e as CustomEvent).detail?.cameraId;
     if (!cameras.some(c => c.id === id)) return;
@@ -639,6 +700,7 @@ export function mountViewer(
   root.addEventListener('keydown', onKey);
   document.addEventListener('pointerdown', outside, true);
   document.addEventListener('fullscreenchange', fullscreenChanged);
+  window.addEventListener('fp3d-focus-room', focusRoom);
   window.addEventListener('fp3d-focus-camera', focusCamera);
   return {
     destroy() {
@@ -646,6 +708,7 @@ export function mountViewer(
       clearTimeout(notice);
       if (full) setFull(false);
       engine.destroy();
+      window.removeEventListener('fp3d-focus-room', focusRoom);
       window.removeEventListener('fp3d-focus-camera', focusCamera);
       document.removeEventListener('pointerdown', outside, true);
       document.removeEventListener('fullscreenchange', fullscreenChanged);

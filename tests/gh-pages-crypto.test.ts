@@ -307,7 +307,12 @@ describe('GitHub Pages 加密只读版：模拟浏览器解密', () => {
     expect(decrypted.model3d.views).toHaveLength(8);
     expect(decrypted.model3d.views.some((v: { id: string }) => v.id === 'sunlight-context')).toBe(true);
     expect(html).toContain('window.__createSunlightSim');
-    expect(decrypted.model3d.rooms).toHaveLength(8);
+    expect(decrypted.model3d.rooms).toHaveLength(9);
+    expect(decrypted.model3d.rooms).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'ensuite', documentRoomId: 'r-master' }),
+      expect.objectContaining({ id: 'kitchen', documentRoomId: 'r-dining' }),
+    ]));
+    expect(html).toContain('fp3d-focus-room');
     expect(decrypted.model3d.cameras).toHaveLength(6);
     expect(decrypted.conceptRenders).toHaveLength(6);
     expect(decrypted.conceptRenders.map((r: { cameraId: string }) => r.cameraId)).toEqual([

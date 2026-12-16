@@ -17,6 +17,8 @@ const roomViews = {
 
 export function roomView(room, views) {
   if (!room) return views[0];
+  if (room.id === 'kitchen') return { id: 'dining-kitchen', yaw: 0.04, pitch: 1.16, dist: 4.8, tx: 5.38, tz: 2.96 };
+  if (room.id === 'ensuite') return { id: room.id, yaw: -0.08, pitch: 1.23, dist: 4.4, tx: room.cx, tz: room.cz };
   const preset = views.find(v => v.id === roomViews[room.id]);
   return {
     id: preset?.id || room.id, yaw: preset?.yaw ?? -0.18, pitch: 1.02,
@@ -31,7 +33,7 @@ export function frameOrbit(view, aspect, room) {
   const { yaw, pitch, tx, tz } = view;
   const boxes = !room ? FLOOR_ZONES
     : room.id === 'living' ? [{ x0: 0, z0: 7.58, x1: 6.68, z1: 13.22 }]
-    : room.id === 'kitchen' ? [{ x0: 2.85, z0: 0.72, x1: 6.68, z1: 7.12 }]
+    : room.id === 'kitchen' ? [{ x0: 3.71, z0: 0.72, x1: 6.95, z1: 5.22 }]
     : [room];
   const distance = view.dist * 1.65;
   const sin = Math.sin(yaw), cos = Math.cos(yaw);

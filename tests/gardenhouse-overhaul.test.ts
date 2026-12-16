@@ -92,9 +92,9 @@ describe('全天候日夜光影曲线（06:00 – 21:00）与 3500K 暖灯联动
   });
 });
 
-describe('Walk 第一人称漫游碰撞检测、门洞通行与 9 大直达锚点', () => {
-  it('全部 9 个直达房间锚点均位于合法室内净空区域且不与实心墙重叠', () => {
-    expect(WALK_WAYPOINTS).toHaveLength(9);
+describe('Walk 第一人称漫游碰撞检测、门洞通行与 10 大直达锚点', () => {
+  it('全部 10 个直达房间锚点均位于合法室内净空区域且不与实心墙重叠', () => {
+    expect(WALK_WAYPOINTS).toHaveLength(10);
     for (const wp of WALK_WAYPOINTS) {
       expect(isPointInsideFloorZones(wp.x, wp.z), wp.id).toBe(true);
       const stay = resolveWalkMovement({ x: wp.x, z: wp.z }, 0.01, 0.01);
@@ -167,8 +167,8 @@ describe('北次卧折叠沙发床一键切换 + 建筑广角与真实净高参�
     createBlueprintSvgElement(expanded.doc, { showFurniture: true, showDimensions: true, sofaBedOpen: true });
     const expandedTexts = expanded.nodes.filter((n) => n.tag === 'text').map((n) => n.textContent);
     expect(expandedTexts.some((t) => t.includes('1.5×2.0m 客床展开'))).toBe(true);
-    expect(expandedTexts.some((t) => t.includes('净距 0.86m'))).toBe(true);
-    expect(expandedTexts.some((t) => t.includes('净距 0.36m'))).toBe(true);
+    expect(expandedTexts.some((t) => t.includes('净距 0.85m'))).toBe(true);
+    expect(expandedTexts.some((t) => t.includes('净距 0.34m'))).toBe(true);
   });
 
   it('3D 引擎采用 2.95m 真实净高、72–75° 建筑广角与紧凑剖面视距，并支持 setSofaBedOpen', () => {

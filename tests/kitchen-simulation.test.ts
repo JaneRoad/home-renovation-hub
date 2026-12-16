@@ -8,13 +8,13 @@ import { LIGHT_ROOMS, fixtureRoom, installRoomLights, lightLevels } from '../sha
 const stowed = { slide: 0, fridge: 0, cabinet: 0, drawer: 0 };
 
 describe('餐厨开合模拟', () => {
-  it('三片在独立轨道上向东收叠，关闭覆盖门洞，半开按实际位置阻挡', () => {
+  it('三片在独立轨道上向西收叠，关闭覆盖门洞，半开按实际位置阻挡', () => {
     const leaves = slidingLeaves(1);
     expect(new Set(leaves.map((leaf) => leaf.z)).size).toBe(3);
-    expect(leaves[2].x).toBeCloseTo(4.22);
-    expect(leaves[0].x + leaves[0].width).toBeCloseTo(5.95);
-    expect(kitchenObstacle(5.52, 3.42, 0.22, stowed)).toBe('slide');
-    expect(kitchenObstacle(4.54, 3.42, 0.22, { ...stowed, slide: 0.5 })).toBeNull();
+    expect(leaves[0].x).toBeCloseTo(4.22);
+    expect(leaves[2].x + leaves[2].width).toBeCloseTo(5.95);
+    expect(kitchenObstacle(4.54, 3.42, 0.22, stowed)).toBe('slide');
+    expect(kitchenObstacle(5.72, 3.42, 0.22, { ...stowed, slide: 0.5 })).toBeNull();
     expect(kitchenObstacle(4.98, 3.42, 0.22, { ...stowed, slide: 0.5 })).toBe('slide');
   });
 
@@ -27,7 +27,8 @@ describe('餐厨开合模拟', () => {
     }
     expect(walk({}).collided).toBe(false);
     expect(walk({ slide: 1 }).z).toBeGreaterThan(3.5);
-    expect(walk({ fridge: 1 }).z).toBeGreaterThan(3.2);
+    expect(walk({ fridge: 1 }).collided).toBe(true);
+    expect(walk({ fridge: 1 }).z).toBeGreaterThan(2.39 + 0.22);
     expect(walk({ drawer: 1 }).collided).toBe(true);
     expect(walk({}).z).toBeCloseTo(2.30);
   });
@@ -36,14 +37,14 @@ describe('餐厨开合模拟', () => {
     for (const stop of KITCHEN_STOPS) {
       expect(kitchenObstacle(stop.x, stop.z, 0.22, stowed), stop.id).toBeNull();
     }
-    expect(kitchenObstacle(5.41, 2.63, 0.10, { ...stowed, fridge: 0.5 })).toBe('fridge');
-    expect(kitchenObstacle(5.41, 2.63, 0.10, { ...stowed, fridge: 1 })).toBeNull();
-    expect(kitchenMotionBlocked('fridge', { x: 5.41, z: 2.63 }, stowed, 1, true)).toBe(true);
-    expect(kitchenMotionBlocked('slide', { x: 4.85, z: 3.42 }, stowed, 1, false)).toBe(true);
-    expect(kitchenObstacle(6.47, 2.1, 0.1, { ...stowed, cabinet: 1 })).toBe('cabinet');
-    expect(kitchenObstacle(5.14, 2.4, 0.22, { ...stowed, drawer: 1 })).toBe('drawer');
-    expect(kitchenObstacle(5.14, 2.4, 0.22, stowed)).toBeNull();
-    expect(kitchenObstacle(5.14, 2.4, 0.22, { ...stowed, drawer: 1 }, false)).toBeNull();
+    expect(kitchenObstacle(5.04, 2.61, 0.10, { ...stowed, fridge: 0.5 })).toBe('fridge');
+    expect(kitchenObstacle(5.04, 2.61, 0.10, { ...stowed, fridge: 1 })).toBeNull();
+    expect(kitchenMotionBlocked('fridge', { x: 5.04, z: 2.61 }, stowed, 1, true)).toBe(true);
+    expect(kitchenMotionBlocked('slide', { x: 5.49, z: 3.42 }, stowed, 1, false)).toBe(true);
+    expect(kitchenObstacle(5.20, 1.77, 0.1, { ...stowed, cabinet: 1 })).toBe('cabinet');
+    expect(kitchenObstacle(5.72, 1.95, 0.22, { ...stowed, drawer: 1 })).toBe('drawer');
+    expect(kitchenObstacle(5.72, 1.95, 0.22, stowed)).toBeNull();
+    expect(kitchenObstacle(5.72, 1.95, 0.22, { ...stowed, drawer: 1 }, false)).toBeNull();
   });
 
   it('点选受前景和父节点可见性约束，不穿墙或透过移门触发冰箱', () => {

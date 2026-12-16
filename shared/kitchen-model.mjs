@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DRAWER_TRAVEL, HINGES, slidingLeaves } from './kitchen-simulation.mjs';
+import { K, fridgeLeaves, washerPose, PASSING, prepPosition, dishPosition, slidingLeaves } from './trial-layout.mjs';
 
 export function buildKitchen({ walls, furniture, box, cyl, cut, mats, upper }) {
   function group(parent, action, x = 0, z = 0) {
@@ -35,9 +35,11 @@ export function buildKitchen({ walls, furniture, box, cyl, cut, mats, upper }) {
     plane.userData.passThrough = true;
     furniture.add(plane);
   }
+  const modules = new THREE.Group();
+  furniture.add(modules);
   shadow(5.40, 1.23, 2.78, 1.02);
-  shadow(4.52, 2.30, 1.05, 1.98);
-  shadow(6.26, 2.78, 1.05, 1.35);
+  shadow(4.52, 2.38, 1.02, 2.10);
+  shadow(6.26, 2.38, 1.02, 2.10);
   shadow(3.21, 4.93, 0.88, 1.72);
   shadow(5.10, 4.95, 1.38, 1.34);
   shadow(5.10, 6.05, 1.28, 1.97);
@@ -52,134 +54,128 @@ export function buildKitchen({ walls, furniture, box, cyl, cut, mats, upper }) {
     return panel;
   });
 
-  // North prep bench with a recessed basin and a rim made from four sections (non-coplanar clearances ≥ 0.004m).
-  box(furniture, 4.21, 0.02, 0.92, 6.56, 0.096, 1.44, mats.walnutDark);
-  box(furniture, 4.21, 0.10, 0.924, 5.784, 0.896, 1.474, inside);
-  box(furniture, 4.21, 0.90, 0.92, 4.96, 0.945, 1.53, stone);
-  box(furniture, 5.70, 0.90, 0.92, 6.59, 0.945, 1.53, stone);
-  box(furniture, 4.96, 0.90, 0.92, 5.70, 0.945, 1.00, stone);
-  box(furniture, 4.96, 0.90, 1.44, 5.70, 0.945, 1.53, stone);
-  for (const x of [4.87, 5.33]) box(furniture, x, 0.108, 1.480, x + 0.452, 0.892, 1.522, ivory);
-  const sink = group(furniture, 'tap');
-  box(sink, 4.964, 0.901, 1.004, 5.696, 0.910, 1.436, steel);
-  cyl(sink, 5.33, 0.914, 1.21, 0.046, 0.046, 0.004, black);
-  for (const x of [4.964, 5.680]) box(sink, x, 0.912, 1.004, x + 0.016, 0.950, 1.436, chrome);
-  for (const z of [1.004, 1.420]) box(sink, 4.982, 0.912, z, 5.678, 0.950, z + 0.016, chrome);
-  const pipe = new THREE.CatmullRomCurve3([
-    [5.33, 0.945, 0.97], [5.33, 1.20, 0.97], [5.33, 1.29, 1.08], [5.33, 1.25, 1.20], [5.33, 1.18, 1.21],
-  ].map(p => new THREE.Vector3(...p)));
-  sink.add(new THREE.Mesh(new THREE.TubeGeometry(pipe, 24, 0.015, 10, false), black));
-  cyl(sink, 5.33, 1.18, 1.21, 0.019, 0.019, 0.045, brass);
-  box(sink, 5.33, 1.01, 0.96, 5.43, 1.034, 0.98, brass);
-  const aqua = new THREE.MeshBasicMaterial({ color: '#88d6eb', transparent: true, opacity: 0.76 });
-  const stream = cyl(sink, 5.33, 1.037, 1.21, 0.009, 0.006, 0.244, aqua);
-  const ripple = new THREE.Mesh(new THREE.RingGeometry(0.052, 0.059, 24), aqua);
-  ripple.rotation.x = -Math.PI / 2;
-  ripple.position.set(5.33, 0.919, 1.21);
-  sink.add(ripple);
+  const woodTop = mats.walnut;
+  const green = mats.pillowSage;
+  const orange = mats.pillowTerra;
+  const basin = group(modules, 'tap');
+  // 600 return, 740 uninterrupted prep, then a 95 drop before the 180 buffer.
+  box(modules, K.west, 0.08, K.north, 4.98, 0.89, K.corner, ivory);
+  box(modules, 5.38, 0.08, K.north, K.east, 0.89, K.corner, ivory);
+  for (const [x0, z0, x1, z1] of [
+    [K.west, K.north, 4.89, K.corner], [5.55, K.north, K.east, K.corner],
+    [4.89, K.north, 5.55, 1.03], [4.89, 1.43, 5.55, K.corner],
+  ]) box(modules, x0, 0.895, z0, x1, 0.94, z1, stone);
+  box(basin, 4.89, 0.88, 1.03, 5.55, 0.896, 1.43, steel);
+  cyl(basin, K.sink, 0.9, 1.16, 0.04, 0.04, 0.007, black);
+  cyl(basin, K.sink, 1.085, 0.99, 0.015, 0.018, 0.29, black);
+  box(basin, 5.205, 1.2, 0.98, 5.235, 1.23, 1.21, black);
+  const water = new THREE.MeshBasicMaterial({ color: '#65c5dc', transparent: true, opacity: 0.7 });
+  const stream = cyl(basin, K.sink, 1.049, 1.19, 0.01, 0.013, 0.30, water);
+  for (let i = 0; i < 10; i++) box(modules, 5.58 + i * 0.043, 0.942, 1.02, 5.59 + i * 0.043, 0.962, 1.44, chrome);
+  const waste = group(modules, 'cabinet');
+  box(waste, 4.99, 0.09, 1.49, 5.37, 0.88, 1.52, wood);
+  box(waste, 5.02, 0.16, 1.17, 5.34, 0.57, 1.48, steel);
+  box(waste, 5.04, 0.57, 1.19, 5.32, 0.58, 1.46, black);
 
-  // East end of the north bench. Back, side panels and shelf stay put when the door rotates (zero coplanar faces).
-  const cupboard = group(furniture, 'cabinet');
-  box(cupboard, 5.828, 0.102, 0.924, 6.536, 0.896, 0.952, wood);
-  for (const x of [5.79, 6.54]) box(cupboard, x, 0.102, 0.924, x + 0.035, 0.896, 1.490, wood);
-  for (const y of [0.106, 0.48]) {
-    box(cupboard, 5.828, y, 0.956, 6.536, y + 0.024, 1.486, inside);
-    for (const x of [6.01, 6.32]) {
-      for (let n = 0; n < 3; n++) cyl(cupboard, x, y + 0.07 + n * 0.033, 1.26, 0.119, 0.071, 0.075, ceramic);
-    }
+  box(modules, K.hot, 0.895, K.corner, K.east, 0.94, K.step, stone);
+  box(modules, K.hot, 0.08, K.corner, K.east, 0.48, K.step, ivory);
+  box(modules, 6.53, 0.49, K.corner, K.east, 0.89, K.step, inside);
+  box(modules, 6.09, 0.942, 1.54, 6.51, 0.975, 2.02, woodTop);
+  for (const x of [6.19, 6.41]) {
+    cyl(modules, x, 0.984, 2.135, 0.092, 0.062, 0.084, ceramic);
+    cyl(modules, x, 1.026, 2.135, 0.078, 0.078, 0.005, x < 6.3 ? green : orange);
   }
-  const door = group(cupboard, 'cabinet', HINGES.cabinet.x, HINGES.cabinet.z);
-  box(door, -HINGES.cabinet.width, 0.106, -0.004, 0, 0.894, 0.022, ivory);
-  box(door, -0.67, 0.75, 0.025, -0.43, 0.77, 0.050, brass);
+  const bowls = group(modules, 'drawer');
+  box(bowls, K.hot, 0.49, 1.58, 6.05, 0.886, 2.2, wood);
+  box(bowls, 6.05, 0.5, 1.59, 6.52, 0.54, 2.19, inside);
+  for (const z of [1.74, 2.04]) for (let i = 0; i < 4; i++) cyl(bowls, 6.24, 0.58 + i * 0.032, z, 0.126, 0.08, 0.074, ceramic);
 
-  // West low bench. Side ivory cabinets and center drawer bay stay strictly separated (zero Z-fighting on z=3.05/1.53/x=4.21).
-  box(furniture, 4.21, 0.02, 1.534, 4.75, 0.098, 3.03, mats.walnutDark);
-  box(furniture, 4.216, 0.102, 1.986, 4.802, 0.506, 2.754, wood);
-  box(furniture, 4.21, 0.805, 1.53, 4.85, 0.845, 3.06, stone);
-  for (const [start, end] of [[1.53, 1.98], [2.76, 3.05]]) {
-    box(furniture, 4.212, 0.104, start, 4.842, 0.800, end, ivory);
-  }
-  box(furniture, 4.810, 0.105, 1.99, 4.842, 0.504, 2.75, ivory);
-  const drawer = group(furniture, 'drawer');
-  box(drawer, 4.810, 0.515, 1.99, 4.842, 0.798, 2.75, wood);
-  box(drawer, 4.846, 0.72, 2.18, 4.876, 0.738, 2.56, brass);
-  box(drawer, 4.27, 0.53, 2.002, 4.804, 0.558, 2.738, inside);
-  for (const z of [2.006, 2.24, 2.48, 2.718]) box(drawer, 4.274, 0.562, z, 4.802, 0.68, z + 0.015, wood);
-  for (const z of [2.12, 2.36, 2.60]) {
-    cyl(drawer, 4.61, 0.634, z, 0.082, 0.082, 0.148, z === 2.36 ? mats.pillowSage : ceramic);
-    cyl(drawer, 4.61, 0.716, z, 0.084, 0.084, 0.016, wood);
-    cyl(drawer, 4.61, 0.735, z, 0.016, 0.019, 0.023, brass);
-  }
-  const hob = group(furniture, 'hob');
-  box(hob, 4.30, 0.849, 2, 4.74, 0.870, 2.74, black);
+  box(modules, K.hot, 0.08, K.step, K.east, 0.8, K.south, ivory);
+  box(modules, K.hot, 0.805, K.step, K.east, 0.845, K.south, stone);
+  const hob = group(modules, 'hob');
+  box(hob, 6.08, 0.846, K.hob, 6.54, 0.865, K.plate, black);
   const fire = group(hob, 'hob');
-  const blue = new THREE.MeshBasicMaterial({
-    color: '#4fbdff', toneMapped: false, transparent: true, opacity: 0.78, depthWrite: false,
+  for (const z of K.burners) {
+    cyl(hob, 6.31, 0.877, z, 0.106, 0.11, 0.02, steel);
+    cyl(fire, 6.31, 0.907, z, 0.123, 0.105, 0.038, water);
+    cyl(hob, 6.31, 0.97, z, 0.15, 0.10, 0.08, mats.darkMetal);
+    cyl(hob, 6.31, 1.011, z, 0.138, 0.135, 0.005, black);
+    for (const sign of [-1, 1]) box(hob, 6.31 + sign * 0.14, 0.99, z - 0.04, 6.31 + sign * 0.185, 1.014, z + 0.04, wood);
+  }
+  for (const z of [2.305, 2.395]) {
+    cyl(modules, 6.52, 0.934, z, 0.036, 0.04, 0.172, steel);
+    cyl(modules, 6.52, 1.04, z, 0.021, 0.021, 0.04, brass);
+  }
+  upper.push(box(modules, 6.29, 1.64, 1.54, 6.61, 2.90, 2.25, ivory),
+    box(modules, 6.29, 1.61, 1.57, 6.32, 1.635, 2.22, mats.ledWarm),
+    box(modules, 6.39, 1.56, 2.34, 6.61, 2.24, 3.14, black),
+    box(modules, 6.17, 2.21, 2.34, 6.61, 2.29, 3.14, black));
+  const produce = group(modules, 'prep');
+  for (let i = -1; i <= 1; i++) {
+    cyl(produce, i * 0.068, 0.033, 0, 0.032, 0.029, 0.125, i === 0 ? orange : green).rotation.x = Math.PI / 2;
+  }
+  const passing = group(modules, 'passing');
+  const ghost = new THREE.MeshStandardMaterial({ color: '#267b74', transparent: true, opacity: 0.48 });
+  for (const x of PASSING) {
+    cyl(passing, x, 0.026, 2.82, 0.275, 0.275, 0.025, ghost, 32);
+    cyl(passing, x, 0.82, 2.82, 0.275, 0.17, 1.32, ghost).scale.z = 0.72;
+    cyl(passing, x, 1.61, 2.82, 0.11, 0.11, 0.22, ghost);
+  }
+  const dish = group(furniture, 'serve');
+  cyl(dish, 0, 0, 0, 0.13, 0.109, 0.026, ceramic);
+  const food = group(dish, 'serve');
+  for (let i = 0; i < 6; i++) cyl(food, Math.cos(i) * 0.06, 0.03, Math.sin(i) * 0.06, 0.033, 0.04, 0.027, i % 2 ? green : orange);
+
+  // Clear landing over a 600 appliance bay. The basket slides after the flap.
+  box(modules, K.west, 0.895, K.corner, K.front, 0.94, K.fridge, stone);
+  box(modules, K.west, 0.08, 2.19, K.front, 0.89, K.fridge, ivory);
+  const machine = group(modules, 'washer');
+  box(machine, K.west, 0.08, K.washer, 4.245, 0.89, 2.18, black);
+  box(machine, 4.25, 0.79, K.washer, K.front, 0.89, 2.18, steel);
+  box(machine, 4.25, 0.04, K.washer, K.front, 0.10, 2.18, black);
+  const flap = group(machine, 'washer', 4.77, K.washer);
+  flap.position.y = 0.11;
+  box(flap, -0.02, 0, 0, 0.02, 0.676, 0.6, steel);
+  const basket = group(machine, 'washer');
+  box(basket, 4.26, 0.23, 1.61, 4.74, 0.26, 2.15, chrome);
+  for (let i = 0; i < 6; i++) cyl(basket, 4.52, 0.382, 1.69 + i * 0.072, 0.125, 0.114, 0.022, ceramic).rotation.x = Math.PI / 2;
+
+  const fridge = group(modules, 'fridge');
+  box(fridge, K.west, 0.025, K.fridge, 4.26, 2.08, 3.18, lining);
+  for (const z of [2.38, 3.15]) box(fridge, 4.26, 0.03, z, 4.79, 2.08, z + 0.03, steel);
+  for (const y of [0.7, 1.14, 1.58, 2.045]) box(fridge, 4.26, y, 2.41, 4.79, y + 0.035, 3.15, steel);
+  for (const z of [2.54, 2.78, 3.02]) cyl(fridge, 4.6, 1.234, z, 0.096, 0.064, 0.11, ceramic);
+  const leavesDoor = fridgeLeaves(0).map(({ sign, z }) => {
+    const leaf = group(fridge, 'fridge', 4.82, z);
+    box(leaf, -0.02, 0.71, 0, 0.02, 2.08, sign * 0.387, steel);
+    return leaf;
   });
-  for (const z of [2.21, 2.55]) {
-    cyl(hob, 4.52, 0.88, z, 0.092, 0.102, 0.021, mats.darkMetal);
-    cyl(hob, 4.52, 0.897, z, 0.069, 0.069, 0.014, black);
-    cyl(hob, 4.70, 0.886, z, 0.025, 0.028, 0.035, steel);
-    const core = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.008, 6, 36), blue);
-    core.rotation.x = Math.PI / 2;
-    core.position.set(4.52, 0.898, z);
-    fire.add(core);
-    for (let i = 0; i < 16; i++) {
-      const a = i * Math.PI / 8;
-      cyl(fire, 4.52 + Math.sin(a) * 0.085, 0.916, z + Math.cos(a) * 0.085, 0.001, 0.011, 0.044, blue, 6, false);
-    }
-    for (const offset of [-0.12, 0.12]) {
-      box(hob, 4.51, 0.868, z + offset - 0.029, 4.53, 0.921, z + offset + 0.029, black);
-    }
-  }
-
-  // Fridge shell opens west. All outer/inner panels strictly non-overlapping (zero Z-fighting).
-  const fridge = group(furniture, 'fridge');
-  box(fridge, 6.556, 0.02, 2.32, 6.58, 2.22, 3.22, steel);
-  box(fridge, 6.544, 0.074, 2.364, 6.554, 2.166, 3.176, lining);
-  for (const z of [2.32, 3.18]) box(fridge, 6.00, 0.02, z, 6.554, 2.22, z + 0.04, steel);
-  for (const y of [0.02, 2.17]) box(fridge, 6.00, y, 2.362, 6.554, y + 0.05, 3.178, steel);
-  const fridgeDoor = group(fridge, 'fridge', HINGES.fridge.x, HINGES.fridge.z);
-  box(fridgeDoor, -0.02, 0.03, -HINGES.fridge.width, 0.018, 2.212, 0, steel);
-  box(fridgeDoor, -0.048, 0.78, -0.82, -0.024, 1.66, -0.798, black);
-  box(fridgeDoor, 0.022, 0.08, -0.83, 0.036, 2.16, -0.03, lining);
-  const lamp = box(fridge, 6.12, 2.142, 2.46, 6.42, 2.166, 3.08, led);
-  for (const y of [0.24, 0.61, 0.98, 1.35, 1.72]) {
-    box(fridge, 6.136, y, 2.364, 6.542, y + 0.024, 3.176, lining);
-    box(fridge, 6.122, y - 0.002, 2.364, 6.134, y + 0.028, 3.176, chrome);
-    for (const z of [2.52, 2.72, 2.92]) {
-      const color = z === 2.52 ? mats.pillowSage : z === 2.72 ? ceramic : mats.pillowTerra;
-      cyl(fridge, 6.28, y + 0.116, z, 0.054, 0.067, 0.184, color);
-      cyl(fridge, 6.28, y + 0.227, z, 0.031, 0.05, 0.046, color);
-      cyl(fridge, 6.28, y + 0.263, z, 0.032, 0.032, 0.026, brass);
-    }
-  }
-  for (const y of [0.36, 0.96, 1.56]) {
-    for (const z of [-0.62, -0.48, -0.34]) {
-      const tone = y === 0.96 ? mats.pillowSage : y === 1.56 ? ceramic : mats.pillowTerra;
-      cyl(fridgeDoor, 0.085, y + 0.123, z, 0.038, 0.046, 0.19, tone);
-      cyl(fridgeDoor, 0.085, y + 0.232, z, 0.032, 0.032, 0.03, brass);
-    }
-    box(fridgeDoor, 0.038, y, -0.76, 0.136, y + 0.026, -0.10, ivory);
-    box(fridgeDoor, 0.138, y, -0.76, 0.150, y + 0.14, -0.10, mats.glass);
-  }
-  upper.push(box(furniture, 4.21, 1.624, 2.82, 4.52, 1.646, 3.04, mats.ledWarm));
-
+  const freezer = group(modules, 'freezer');
+  box(freezer, 4.8, 0.04, 2.39, K.cold, 0.696, 3.17, steel);
+  box(freezer, 4.3, 0.1, 2.42, 4.8, 0.5, 3.14, lining);
   return {
-    apply(p) {
+    apply(p, west) {
+      modules.scale.x = west ? -1 : 1;
+      modules.position.x = west ? K.west + K.east : 0;
       slidingLeaves(p.slide).forEach(({ x }, i) => { leaves[i].position.x = x; });
-      drawer.position.x = p.drawer * DRAWER_TRAVEL;
-      door.rotation.y = p.cabinet * HINGES.cabinet.angle;
-      fridgeDoor.rotation.y = p.fridge * HINGES.fridge.angle;
+      fridgeLeaves(p.fridge).forEach(({ angle }, i) => { leavesDoor[i].rotation.y = angle; });
       lining.emissiveIntensity = p.fridge * 0.52;
-      lamp.visible = p.fridge > 0.05;
-      stream.visible = ripple.visible = p.tap > 0;
+      freezer.position.x = p.freezer * 0.48;
+      bowls.position.x = -p.drawer * 0.43;
+      waste.position.z = p.cabinet * 0.36;
+      const wash = washerPose(p.washer);
+      flap.rotation.z = -wash.angle;
+      basket.position.x = wash.rack;
+      stream.visible = p.tap > 0;
       fire.visible = p.hob > 0;
+      passing.visible = !!p.passing;
+      produce.position.set(...prepPosition(p.prep));
+      food.visible = !p.clear;
+      dish.position.set(...dishPosition(p, west));
     },
     flow(now) {
-      ripple.scale.setScalar(0.25 + (now % 720) / 520);
       stream.scale.x = 1 + Math.sin(now / 65) * 0.18;
-      for (let i = 0; i < fire.children.length; i++) fire.children[i].scale.y = 1 + Math.sin(i * 12 + now / 60) * 0.35;
+      for (const flame of fire.children) flame.scale.y = 1 + Math.sin(now / 60) * 0.24;
     },
     dispose() { mask.dispose(); },
   };

@@ -7,14 +7,17 @@
  *   Z: 北 (0) -> 南 (13.22m)
  */
 import * as THREE from 'three';
+import { buildBath } from './bath-model.mjs';
+import { BATH_ACTIONS, HOME_ACTIONS, bathObstacle, homeObstacle, laundryDoor, nearBox, ovenPose, sideX } from './trial-layout.mjs';
 import { buildKitchen } from './kitchen-model.mjs';
-import { ACTIONS, KITCHEN_STOPS, kitchenHit, kitchenMotionBlocked, kitchenObstacle } from './kitchen-simulation.mjs';
+import { ACTIONS, clearanceWarning, KITCHEN_STOPS, kitchenHit, kitchenMotionBlocked, kitchenObstacle } from './kitchen-simulation.mjs';
 import { installRoomLights, lightLevels, LIGHT_ROOMS } from './room-lighting.mjs';
 import { frameOrbit, roomAt, roomView } from './viewer-framing.mjs';
 import { createPbrTextureLibrary } from './pbr-textures.mjs';
 import {
   COFFEE_BAR_BOX,
   FLOOR_ZONES,
+  GUEST_CHAIRS,
   SOFA_BED_OPEN_BOX,
   WALK_WAYPOINTS,
   collidesWithFurniture,
@@ -62,7 +65,7 @@ export const INTERIOR_CAMERA_VIEWS = [
     targetPos: [4.58, 1.15, 3.60],
     pinPos: [6.18, 0.14, 7.80],
     fov: 73,
-    note: '退至餐厅东南黄金视距朝西北看：前景留足通透地面，完整展现居中 0.85m 岛台+1.45m 纤薄深胡桃木餐桌与意式轻盈餐椅，左侧西墙 2.11m 轻薄高挑咖啡水吧柜，正前方极窄黑框三联动玻璃移门透见中厨高低台面。',
+    note: '退至餐厅东南黄金视距朝西北看：前景留足通透地面，完整展现居中 0.85m 岛台+1.45m 纤薄深胡桃木餐桌与意式轻盈餐椅，左侧西墙咖啡水吧目标 2.11m，模型为避让健身房入口试排 1.34m，正前方极窄黑框三联动玻璃移门透见中厨高低台面。',
   },
   {
     id: 'cam-03',
@@ -128,7 +131,7 @@ export const INTERIOR_CAMERA_VIEWS = [
 
 export const FLOORPLAN_3D_ROOMS = [
   {
-    id: 'living',
+    id: 'living', documentRoomId: 'r-living',
     label: '客厅 + 封后南阳台',
     area: '39.2 + 11.6㎡',
     sub: '含卧室 D 共 63.0㎡ 大横厅 · 阳台三段式',
@@ -138,10 +141,10 @@ export const FLOORPLAN_3D_ROOMS = [
     z0: 3.44,
     x1: 6.68,
     z1: 13.22,
-    note: '63.0㎡ 南向贯通大横厅 + 封后南阳台（6.68m×1.65m）三段式，北侧顺接餐厨方案 A（西墙 2.11m 咖啡水吧与居中 2.30m 餐岛一体，四周过道 0.95–1.10m+）：阳台最西端（1.30m×1.65m）做一体式封闭暖白防晒家政区（叠放洗烘 65–70cm + 洗衣台盆 55–60cm + 台盆下悬空 18–20cm 嵌入式扫地机上下水基站，开工核实西端立管为污水管）；中偏西（x≈1.75–3.65m）哑光黑跑步机正面朝东微偏东北 15° 直对东墙 85 寸大电视（视距 3.4m–3.8m 零遮挡）；最东端（1.20m×1.65m）紧贴电视墙南端做深胡桃木+极窄黑框玻璃猫房（预埋玻璃槽、顶面独立静音换气扇+暖光灯带、墙面≥3 个五孔插座+独立换气开关、内置自动猫砂盆/饮水机/上墙猫跳台）。',
+    note: '一体式封闭暖白防晒家政区保留 570 高基站位，复核西端污水管、检修与散热。跑台改正放，后缘至柜体 1290，开机门后约 850。核厂家后撤区、减振与电视原目标视距 3.4m–3.8m。玻璃猫房西扇向南叠，试 630 清洁口，核整盆转弯、换气、防逃和直晒。',
   },
   {
-    id: 'bedroom-d',
+    id: 'bedroom-d', documentRoomId: 'r-bedroom-d',
     label: '卧室 D · 沙发背电竞区',
     area: '12.2㎡',
     sub: '完全敞开 · 西墙 3.68m 通顶收纳柜',
@@ -151,10 +154,10 @@ export const FLOORPLAN_3D_ROOMS = [
     z0: 7.58,
     x1: 2.95,
     z1: 11.57,
-    note: '完全敞开融入 63.0㎡ 大横厅：2.2m–2.6m 超长深胡桃木电竞桌紧贴沙发靠背平行放置（面朝东越过沙发望客厅与南阳台）；西墙做整面 3.68m 暖白无拉手 + 中段深胡桃木 3500K 暖光开放格通顶收纳展示柜，与南阳台西端一体家政区清晰分区、收口统一。',
+    note: '电竞桌紧贴沙发靠背平行放置，西墙 3.68m 柜改滑门，椅子退 350 后余约 474。背后不宜同时取物，量屏臂、线槽和沙发软包，20 缝隙不可用来塞插头。',
   },
   {
-    id: 'bedroom-b',
+    id: 'bedroom-b', documentRoomId: 'r-bedroom-b',
     label: '卧室 B · 书房+客卧',
     area: '10.7㎡',
     sub: '双面采光 · 主方案 B2（L 型双升降桌 + 折叠沙发床）',
@@ -164,10 +167,10 @@ export const FLOORPLAN_3D_ROOMS = [
     z0: 1.72,
     x1: 11.56,
     z1: 5.13,
-    note: '3.13m × 3.41m 东北双面采光，采用主方案 B2（静音 L 型双升降桌书房 + 1.5m 折叠沙发床客卧 + 南墙通顶换季衣柜，100% 灵活可逆）：西北角摆 L 型双电动升降桌——北窗主桌 1.65–1.75m×0.70–0.75m 正对大北窗配柔光白纱帘防反光、西墙副桌 1.40–1.45m×0.65m 贴西实墙北段并留 25–30cm 避门缓冲（上方配双层胡桃木展示隔板），东北角立 0.65m×0.35m 窄高书架展示柜；南墙西段保留 1.10–1.25m×0.58m 极简无拉手暖白通顶换季衣柜承接主卧换季大衣冬被；东南角/东窗南段摆 1.5m 折叠沙发床（浅暖米白布艺+深胡桃木框，收起深约 0.90m 释放 1.7m+ 中央活动区，留宿 30 秒展平变 1.5m×2.0m 客床零碰撞）。动工前须优先复检整改北窗下方内墙水渍渗漏；成品独立件远期可 100% 无损切换回传统 1.5m 固定床（原方案 A1）。',
+    note: '主方案 B2。北桌目标 1.65–1.75m，模型 1600。南柜目标 1.10–1.25m，模型 1180。折叠沙发床收起对西桌净 1300，未达原设想 1.7m+。先取被、双椅暂靠门外南墙再展床，床架距南柜仅 40。椅脚按直径 440 试排，核实际脚盘与过道。复检北窗水迹、帘轨及升降线缆。',
   },
   {
-    id: 'bedroom-a',
+    id: 'bedroom-a', documentRoomId: 'r-bedroom-a',
     label: '卧室 A · 力量健身房',
     area: '10.4㎡',
     sub: '无梁平顶 · 天猫精灵闺蜜机',
@@ -177,7 +180,7 @@ export const FLOORPLAN_3D_ROOMS = [
     z0: 0,
     x1: 4.13,
     z1: 3.44,
-    note: '3.00m × 3.44m 北向单面窗、顶面无跨中大梁；铺深灰橡胶减振地垫，专注紧凑型龙门架/深蹲架、杠铃片、哑铃架、西墙胡桃木洞洞板与东墙灯带整墙镜（无跑步机，有氧放南阳台正对电视）；增配天猫精灵闺蜜机（移动立式触控屏），在东南角/东墙力量区外侧安全停靠位预留距地 30cm 带开关五孔插座与独立网口/AP，门槛与地垫平顺衔接防卡轮，不做不可逆木作。',
+    note: '架心移到 x=2680，1680 杠两端至墙 510 / 550。卧推凳停东北，天猫精灵闺蜜机停东南，核 30cm 充电位与门弧。复核上片动作、举高至梁底、镜面、楼板与减振。',
   },
   {
     id: 'master',
@@ -193,7 +196,7 @@ export const FLOORPLAN_3D_ROOMS = [
     note: '按主卧「适我化」方案 B 建模（3.75m×5.12m，保留东南 L 型飘窗，平地进深约 4.57m）：北段 1.90–1.95m×3.75m 采用 L 型单排布局（不做南北双排 0.60m 柜）——北墙中偏左设无遮挡内开主卫门（复尺核验周边是否为非承重轻体墙，若可西移 20–30cm 东北每日衣柜可拉长至约 2.0m），东北实墙约 1.75m×0.60m 全封闭哑光暖白每日衣柜通顶做到天花板（最上层 55cm 顶柜放冬被/压缩袋，内嵌 50–60cm 次净衣挂区与下置抽拉脏衣篮，柜前留 1.30–1.35m 净通道），东墙北段设 1.05m×0.48m 面朝东悬空深胡桃木梳妆台（CRI≥95 补光镜不向床反光，椅后净宽 >1.60m，上方 60cm 以上配 40–45cm 深到顶吊柜扩充收纳）与侧装全身镜，早起洗漱换衣梳妆全程不折返睡眠区；南北交界预埋顶轨设轻量柔性隔断（厚遮光帘+极窄黑框长虹/茶玻移门）并分睡眠/更衣/梳妆/起夜四路照明；南段纯睡眠区彻底零衣柜（床尾至东墙留白约 1.60m、100% 可逆），西墙做 5–7cm 真隔音构造+深胡桃木半墙，东西向摆 1.8m×2.0m 无厚床头高脚架空床（扫地机无死角通行、暂不配床尾凳）；新增主卧投影仪——床头西墙上方居中约 2.1–2.2m（避开 3500K 灯带与减震龙骨，预埋五孔插座+六类网口/50 穿线管）设极简深胡桃木壁挂隔板或吊装正投，投距约 3.4–3.5m 直投东侧高平整度细腻哑光暖白留白实墙（轻松投 100–120 寸、不装幕布槽不压层高、东墙下方留空仅靠地留备用电源/网口）；换季大件通过北段顶柜/梳妆台吊柜挖潜及玄关/次卧 B/卧室 D 西墙大柜全屋分流，东南 L 型飘窗保持干净留白（极简薄坐垫）；7.0㎡ 主卫保留 1.6m–1.8m 双台盆+独立马桶+淋浴；主卧不让猫进。',
   },
   {
-    id: 'kitchen',
+    id: 'kitchen', documentRoomId: 'r-dining',
     label: '中厨 + 餐厨方案 A',
     area: '6.8㎡ + 餐岛水吧',
     sub: '高低台面 93–95/84–85cm · 咖啡水吧 + 居中餐岛一体',
@@ -203,10 +206,16 @@ export const FLOORPLAN_3D_ROOMS = [
     z0: 0.72,
     x1: 6.68,
     z1: 3.44,
-    note: '中厨 6.8㎡（2.55m×2.65m，按 179cm 做饭主力）：洗菜水槽+切菜高区 93–95cm（大单槽+后置下水+免拆顶盖嵌入 13–16 套全嵌洗碗机），灶台炒菜低区 84–85cm（落差 9–10cm）；吊柜底抬高至 162–165cm（深 32–35cm）配超薄近吸/顶侧双吸/7 字型油烟机，地柜踢脚线内收 8–10cm；南口配极窄黑框三联动玻璃移门（全推开通透、爆炒拉合零油烟且通燃气无障碍）。餐厅方案 A（照顾 159cm 高频冲咖啡）：西墙 2.11m 实墙做深胡桃木+暖白咖啡水吧餐边柜（高 85–86cm、中空 55–60cm、独立 4㎡ 专线电力轨道插座 + 3500K 灯带 + 暗埋 2 分/3 分 PE 净水直饮管）；餐厅正中配 0.85m×0.85m 岛台（高 86–88cm，嵌轨道插座与蒸烤箱收纳）顺接 1.45m×0.85m 深胡桃木餐桌（高 75cm，总长约 2.30m，四周洄游过道 0.95–1.10m+）。',
+    note: '模型净 2430 × 2440 mm。北槽东灶优先试排，可切西灶。连续高台 740，低台灶两侧留 180 / 320。北窗槽及切配试高 940（目标 93–95cm），灶高 845（84–85cm）。极窄黑框三联动玻璃移门向西叠。先核烟道、燃气表阀、北窗与龙头扫弧、锅柄和烟机净距。咖啡水吧只排 1340 × 480，先留干台，核咖啡机水箱抽取和插座。目标岛 0.85m×0.85m 接 1.45m×0.85m 餐桌，烤箱打开后到门轨仅约 550，暂停传菜。',
   },
   {
-    id: 'bath',
+    id: 'ensuite', documentRoomId: 'r-master', label: '主卫 · 双盆与独立淋浴', area: '净 3490 × 1730',
+    sub: '保留模型门窗洞口 · 西北厕位待复尺',
+    cx: 8.48, cz: 6.05, x0: 6.74, z0: 5.19, x1: 10.23, z1: 6.92,
+    note: '试排双盆 1600 × 490，盆心距 800。厕宽 380、深 680，中心距西墙 480、距盆柜 510，前余 1040。原洞试西铰内开 820，扫过脚位，坐下前先关门。东侧独淋约 880，滑扇处 862，南墙入口试温，干巾在屏外。东窗试磨砂内倒，核地漏坡向、立管、窗扇与夜间隐私。浴缸未定，同排加 700 宽缸需再让出 700。',
+  },
+  {
+    id: 'bath', documentRoomId: 'r-bath',
     label: '公卫湿区',
     area: '4.7㎡',
     sub: '干湿二分离 · 外置洗手台',
@@ -216,10 +225,10 @@ export const FLOORPLAN_3D_ROOMS = [
     z0: 0.72,
     x1: 8.43,
     z1: 3.44,
-    note: '4.7㎡（1.75m × 2.68m）参考 139 户型做干湿二分离：南端外置独立悬空洗手台 + 防雾镜柜（进深约 0.85m–0.90m 面向过道）；中间磨砂/长虹玻璃隔断门；北端独立湿区配智能马桶 + 淋浴 + 北向明窗，复尺核验立管与排水坡度。',
+    note: '干湿二分离。外置独立悬空洗手台深 450，站人占 550 后东侧余约 600。厕体 650，玻璃北收，膝前不对屏端。核右侧立管、北窗、淋浴溅水与湿区门。',
   },
   {
-    id: 'entry',
+    id: 'entry', documentRoomId: 'r-entry',
     label: '独立玄关',
     area: '西侧入户',
     sub: '宽约 1.49m',
@@ -229,12 +238,13 @@ export const FLOORPLAN_3D_ROOMS = [
     z0: 5.55,
     x1: 2.85,
     z1: 7.04,
-    note: '西侧独立入户玄关（中左西墙，卧室 A 下方、卧室 D 上方，宽约 1.49m，进门正对实体墙、右转 90° 入客餐厅）：实体墙可做装饰画/洞洞板或隐形盖板遮挡强弱电箱（留检修口），配人来即亮感应筒灯/灯带与窄边框全身镜提亮扩容；通顶鞋柜明确做在入户门内侧（不做门外公共消防走廊），底留空 15–18cm 放常穿鞋并便于扫地机清扫、下柜百叶/格栅或透气孔防闷味、柜内预留 1–2 个五孔插座供除臭烘干、中部 35–45cm 镂空台面配带开关插座，采购大件前先核对入户门净宽与 90° 转角回转空间。',
+    note: '西侧独立入户玄关。按模型西门避开 90° 扫弧，试 440 宽短鞋柜底悬 15–18cm 和错位凳，不占公共消防走廊。另一参考为北门，先测门轴、锁把和双电箱开盖，再定收纳量。',
   },
 ];
 
 function noopController() {
   return {
+    setTrial: function () { return false; },
     toggleKitchen: function () {},
     stowKitchen: function () {},
     light: function () {},
@@ -878,7 +888,7 @@ export function mountFloorPlan3D(canvas, options) {
   // 2.4 Master Bath + Master Suite east wall & SE L-shaped bay window (non-overlapping L-seat!)
   addWall(10.23, 5.13, 10.43, 5.58, 'east');
   addWall(10.23, 5.58, 10.43, 6.60, 'east', 0, 0.52);
-  addWindowPane(10.29, 0.52, 5.58, 10.35, WIN_TOP, 6.60, 'east', false);
+  const bathPane = addWindowPane(10.29, 0.52, 5.58, 10.35, WIN_TOP, 6.60, 'east', false);
   addWall(10.23, 5.58, 10.43, 6.60, 'east', WIN_TOP, WALL_FULL_H);
   addWall(10.23, 6.60, 10.43, 10.20, 'east');
   // SE L-bay window seat (strictly split at z=11.55 to eliminate corner marble Z-fighting!) + tall corner glass
@@ -1133,12 +1143,20 @@ export function mountFloorPlan3D(canvas, options) {
     furnitureGroup.add(cg);
     return cg;
   }
-  addErgoChair(1.76, 8.91, Math.PI * 0.5, false);
-  addErgoChair(1.76, 10.03, Math.PI * 0.5, false);
+  const gamingChairs = [8.91, 10.03].map(z => addErgoChair(1.76, z, Math.PI * 0.5, false));
+  // Sliding fronts avoid swinging into either occupied chair.
+  const storageDoors = [];
+  for (const z of [7.69, 10.21]) {
+    addCutawayBox(furnitureGroup, 0.681, 0.09, z, 0.697, 2.76, z + 0.60, mats.walnut, 'cabinet');
+    const front = addCutawayBox(furnitureGroup, 0.701, 0.09, z + 0.57, 0.716, 2.76, z + 1.14, mats.creamCab, 'cabinet');
+    front.userData.kitchen = 'storage';
+    storageDoors.push({ front, closed: front.position.z });
+    for (const y of [0.46, 0.98, 1.51]) addBox(furnitureGroup, 0.26, y, z + 0.59, 0.68, y + 0.027, z + 1.14, mats.walnut);
+  }
 
   // West wall 3.68m full-height flush storage + warm-lit walnut display niche (offset 0.004m off west wall!)
   addBox(furnitureGroup, 0.204, 0.02, 7.68, 0.68, 0.078, 11.36, mats.walnutDark);
-  addCutawayBox(furnitureGroup, 0.204, 0.08, 7.68, 0.68, 2.77, 8.86, mats.creamCab, 'cabinet');
+  addCutawayBox(furnitureGroup, 0.204, 0.08, 7.68, 0.26, 2.77, 8.86, mats.creamCab, 'cabinet');
   addBox(furnitureGroup, 0.204, 0.08, 8.864, 0.68, 0.76, 10.196, mats.walnut);
   addCutawayBox(furnitureGroup, 0.204, 0.764, 8.864, 0.28, 2.076, 10.196, mats.walnutFluted, 'cabinet');
   addBox(furnitureGroup, 0.284, 1.18, 8.864, 0.66, 1.21, 10.196, mats.walnut);
@@ -1147,7 +1165,7 @@ export function mountFloorPlan3D(canvas, options) {
   addBox(furnitureGroup, 0.284, 1.148, 8.90, 0.64, 1.176, 10.16, mats.ledWarm, { castShadow: false });
   var wNicheTop = addBox(furnitureGroup, 0.204, 2.08, 8.864, 0.68, 2.77, 10.196, mats.creamCab);
   upperOnlyMeshes.push(wNicheLed1, wNicheTop);
-  addCutawayBox(furnitureGroup, 0.204, 0.08, 10.20, 0.68, 2.77, 11.36, mats.creamCab, 'cabinet');
+  addCutawayBox(furnitureGroup, 0.204, 0.08, 10.20, 0.26, 2.77, 11.36, mats.creamCab, 'cabinet');
 
   // Lush architectural potted plants (placed clear of Master Suite entry door!)
   var diningPlant = addPottedPlant(furnitureGroup, 5.78, 8.06, 1.05);
@@ -1164,17 +1182,15 @@ export function mountFloorPlan3D(canvas, options) {
   addBox(furnitureGroup, 2.966, 0.857, cbZ0, 3.026, 1.538, cbZ1, mats.walnutFluted);
   addBox(furnitureGroup, 3.030, 0.98, cbZ0 + 0.10, 3.058, 1.03, cbZ1 - 0.14, mats.frameBlack); // 4㎡ track socket
   addBox(furnitureGroup, 3.030, 1.512, cbZ0 + 0.04, 3.296, 1.536, cbZ1 - 0.04, mats.ledWarm, { castShadow: false }); // 3500K bar strip
-  // Espresso machine + grinder + 28cm mini cup sink + gooseneck faucet (all non-coplanar)
+  // Espresso machine + grinder + dry tray (all non-coplanar)
   addBox(furnitureGroup, 3.06, 0.858, 4.34, 3.38, 1.22, 4.70, mats.frameBlack);
   addBox(furnitureGroup, 3.384, 0.93, 4.43, 3.426, 1.10, 4.61, mats.chrome);
   addBox(furnitureGroup, 3.384, 0.860, 4.37, 3.434, 0.916, 4.67, mats.chrome);
   addCyl(furnitureGroup, 3.408, 0.96, 4.52, 0.034, 0.030, 0.078, mats.ceramic);
   addBox(furnitureGroup, 3.384, 1.14, 4.37, 3.392, 1.16, 4.67, mats.brass);
   addBox(furnitureGroup, 3.10, 0.858, 4.78, 3.32, 1.16, 4.98, mats.darkMetal);
-  addBox(furnitureGroup, 3.08, 0.858, 5.10, 3.38, 0.882, 5.44, mats.chrome);
-  addCyl(furnitureGroup, 3.06, 0.99, 5.27, 0.010, 0.012, 0.24, mats.frameBlack, 10, true);
-  addBox(furnitureGroup, 3.06, 1.10, 5.26, 3.22, 1.12, 5.28, mats.frameBlack);
-  addCyl(furnitureGroup, 3.22, 1.08, 5.27, 0.011, 0.011, 0.065, mats.brass);
+  // Dry landing until a drain route and fall are confirmed.
+  addBox(furnitureGroup, 3.08, 0.858, 5.10, 3.38, 0.874, 5.44, mats.walnut);
   // Slim raised upper cabinet (bottom at 1.54m >= 1.50m, slim 34cm depth x: 2.966..3.306, clean flush to 2.94m ceiling!)
   var barUpper = addBox(furnitureGroup, 2.966, 1.54, cbZ0, 3.306, 2.928, cbZ1, mats.creamCab);
   var barUpperTrim = addBox(furnitureGroup, 2.966, 2.93, cbZ0, 3.306, 2.948, cbZ1, mats.walnut);
@@ -1190,12 +1206,17 @@ export function mountFloorPlan3D(canvas, options) {
   // Slim waterfall marble top & side edge (flush join without overlap)
   addBox(furnitureGroup, 4.66, 0.832, 4.50, 5.55, 0.87, 5.39, mats.marbleTop);
   addBox(furnitureGroup, 4.66, 0.04, 4.50, 4.70, 0.828, 5.39, mats.marbleTop);
-  addBox(furnitureGroup, 4.84, 0.24, 4.486, 5.37, 0.72, 4.516, mats.frameBlack); // built-in oven door proud of z=4.52
+  const ovenDoor = new THREE.Group();
+  ovenDoor.position.set(4.84, 0.24, 4.50);
+  ovenDoor.userData.kitchen = 'oven';
+  furnitureGroup.add(ovenDoor);
+  addBox(furnitureGroup, 4.84, 0.24, 4.516, 5.37, 0.72, 4.52, mats.darkMetal);
+  addBox(ovenDoor, 0, 0, -0.015, 0.53, 0.48, 0.015, mats.frameBlack);
   // Wooden serving tray + 2 ceramic coffee mugs + fruit bowl on island
   addBox(furnitureGroup, 4.82, 0.872, 4.96, 5.26, 0.892, 5.28, mats.walnut);
   addCyl(furnitureGroup, 4.96, 0.93, 5.12, 0.034, 0.030, 0.075, mats.ceramic, 14, true);
   addCyl(furnitureGroup, 5.12, 0.93, 5.10, 0.034, 0.030, 0.075, mats.ceramic, 14, true);
-  addCyl(furnitureGroup, 5.08, 0.905, 4.72, 0.135, 0.075, 0.065, mats.walnutDark, 18, true);
+  addCyl(furnitureGroup, 4.86, 0.905, 4.72, 0.135, 0.075, 0.065, mats.walnutDark, 18, true);
   var fruitColors = ['#D98B32', '#C94B38', '#98AD46', '#E5B83E', '#D06238'];
   var fruitOffsets = [[0, 0], [0.052, 0.028], [-0.052, 0.02], [0.02, -0.05], [-0.03, -0.038]];
   for (var fri = 0; fri < fruitColors.length; fri++) {
@@ -1203,7 +1224,7 @@ export function mountFloorPlan3D(canvas, options) {
       new THREE.SphereGeometry(0.034, 12, 10),
       new THREE.MeshStandardMaterial({ color: fruitColors[fri], roughness: 0.45 }),
     );
-    fSphere.position.set(5.08 + fruitOffsets[fri][0], 0.948, 4.72 + fruitOffsets[fri][1]);
+    fSphere.position.set(4.86 + fruitOffsets[fri][0], 0.948, 4.72 + fruitOffsets[fri][1]);
     fSphere.castShadow = true;
     furnitureGroup.add(fSphere);
   }
@@ -1240,35 +1261,33 @@ export function mountFloorPlan3D(canvas, options) {
   const kitchen = buildKitchen({
     walls: wallsGroup, furniture: furnitureGroup, box: addBox, cut: addCutawayBox, cyl: addCyl, mats, upper: upperOnlyMeshes,
   });
-  // Slim raised upper cabinets (y: 1.65..2.94, 34cm deep) + 7-shaped hood + under-cabinet LED strip (zero overlaps)
-  var kUpper1 = addBox(furnitureGroup, 4.21, 1.65, 1.52, 4.55, 2.94, 1.94, mats.creamCab);
-  var kUpper2 = addBox(furnitureGroup, 4.21, 1.65, 2.80, 4.55, 2.94, 3.06, mats.creamCab);
-  var kLed = addBox(furnitureGroup, 4.21, 1.624, 1.54, 4.52, 1.646, 1.92, mats.ledWarm, { castShadow: false });
-  var kHood1 = addBox(furnitureGroup, 4.21, 1.58, 1.96, 4.42, 2.198, 2.78, mats.frameBlack);
-  var kHood2 = addBox(furnitureGroup, 4.21, 2.20, 1.96, 4.62, 2.30, 2.78, mats.frameBlack);
-  var kHood3 = addBox(furnitureGroup, 4.21, 2.302, 2.22, 4.46, 2.94, 2.54, mats.darkMetal);
-  upperOnlyMeshes.push(kUpper1, kUpper2, kLed, kHood1, kHood2, kHood3);
-
   // --- 5.4 封后南阳台三段式（西端家政区 + 中偏西跑步机 + 东端极简玻璃猫房） ---
   // West utility (stacked washer/dryer + sink + floating base with robot vacuum dock)
   addBox(furnitureGroup, 0.204, 0.02, 11.60, 0.84, 2.36, 12.278, mats.creamCab);
-  addCyl(furnitureGroup, 0.854, 0.38, 11.94, 0.18, 0.18, 0.026, mats.frameBlack, 20, false).rotation.z = Math.PI * 0.5;
-  addCyl(furnitureGroup, 0.854, 1.02, 11.94, 0.18, 0.18, 0.026, mats.frameBlack, 20, false).rotation.z = Math.PI * 0.5;
-  addBox(furnitureGroup, 0.204, 0.24, 12.282, 0.82, 0.798, 12.92, mats.creamCab);
+  const washerDoor = new THREE.Group();
+  washerDoor.position.set(0.86, 0.42, 11.73);
+  washerDoor.userData.kitchen = 'laundry';
+  furnitureGroup.add(washerDoor);
+  addCyl(washerDoor, 0, 0, 0.21, 0.21, 0.21, 0.036, mats.frameBlack, 28, false).rotation.z = Math.PI / 2;
+  addCyl(furnitureGroup, 0.841, 0.42, 11.94, 0.17, 0.17, 0.006, mats.darkMetal, 24, false).rotation.z = Math.PI / 2;
+  addCyl(furnitureGroup, 0.854, 1.28, 11.94, 0.18, 0.18, 0.026, mats.frameBlack, 20, false).rotation.z = Math.PI * 0.5;
+  addBox(furnitureGroup, 0.204, 0.57, 12.282, 0.82, 0.798, 12.92, mats.creamCab);
   addBox(furnitureGroup, 0.204, 0.802, 12.282, 0.84, 0.850, 12.92, mats.marbleTop);
   addBox(furnitureGroup, 0.28, 0.854, 12.38, 0.74, 0.878, 12.82, mats.chrome);
-  addBox(furnitureGroup, 0.28, 0.02, 12.42, 0.76, 0.21, 12.80, mats.darkMetal); // robot dock
+  addBox(furnitureGroup, 0.28, 0.02, 12.42, 0.61, 0.53, 12.80, mats.darkMetal); // robot dock
   addCyl(furnitureGroup, 0.78, 0.06, 12.61, 0.16, 0.16, 0.09, mats.frameBlack, 18, true); // robot vacuum
 
-  // Middle-west matte-black treadmill angled 15° toward TV
-  var tmPivotX = 2.70, tmPivotZ = 12.36, tmRot = -0.26;
-  addBox(furnitureGroup, 1.82, 0.01, 11.92, 3.58, 0.03, 12.80, mats.darkMetal, { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ });
-  addBox(furnitureGroup, 1.94, 0.032, 12.04, 3.46, 0.19, 12.68, mats.frameBlack, { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ });
-  addBox(furnitureGroup, 3.25, 0.192, 12.07, 3.32, 1.038, 12.14, mats.frameBlack, { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ });
-  addBox(furnitureGroup, 3.25, 0.192, 12.58, 3.32, 1.038, 12.65, mats.frameBlack, { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ });
-  addBox(furnitureGroup, 3.18, 1.04, 12.06, 3.46, 1.20, 12.66, mats.darkMetal, { rotY: tmRot, pivX: tmPivotX, pivZ: tmPivotZ });
+  // Keep the long edge parallel to the window and clear the laundry door.
+  const treadmill = new THREE.Group();
+  treadmill.position.set(0.31, 0, -0.05);
+  furnitureGroup.add(treadmill);
+  addBox(treadmill, 1.82, 0.01, 11.92, 3.58, 0.03, 12.80, mats.darkMetal);
+  addBox(treadmill, 1.94, 0.032, 12.04, 3.46, 0.19, 12.68, mats.frameBlack);
+  addBox(treadmill, 3.25, 0.192, 12.07, 3.32, 1.038, 12.14, mats.frameBlack);
+  addBox(treadmill, 3.25, 0.192, 12.58, 3.32, 1.038, 12.65, mats.frameBlack);
+  addBox(treadmill, 3.18, 1.04, 12.06, 3.46, 1.20, 12.66, mats.darkMetal);
 
-  // East glass cat room (1.20m x 1.65m, flush to 2.94m ceiling in interior/walk, zero frame/glass Z-fighting!)
+  // East glass cat room, sliding access on its west face.
   var catH = 2.94;
   addCutawayBox(furnitureGroup, 6.45, 0.02, 11.56, 6.516, catH, 13.00, mats.walnutFluted, 'cabinet');
   var catTopLed = addBox(furnitureGroup, 6.35, catH - 0.06, 11.60, 6.446, catH - 0.025, 12.96, mats.ledWarm, { castShadow: false });
@@ -1282,13 +1301,15 @@ export function mountFloorPlan3D(canvas, options) {
   addCutawayBox(furnitureGroup, 5.397, 0.046, 11.56, 6.448, catH - 0.036, 11.585, mats.glass, 'cabinet', { castShadow: false });
   addCutawayBox(furnitureGroup, 5.36, 0.02, 11.55, 5.395, catH, 11.59, mats.frameBlack, 'cabinet');
   addCutawayBox(furnitureGroup, 5.36, 0.02, 12.22, 5.395, catH, 12.255, mats.frameBlack, 'cabinet');
-  addCutawayBox(furnitureGroup, 5.37, 0.045, 11.592, 5.39, catH - 0.035, 12.218, mats.glass, 'cabinet', { castShadow: false });
+  const catDoor = addCutawayBox(furnitureGroup, 5.33, 0.045, 11.59, 5.35, catH - 0.035, 12.22, mats.glass, 'cabinet', { castShadow: false });
+  catDoor.userData.kitchen = 'cat';
+  addCyl(furnitureGroup, 5.75, 0.072, 12.74, 0.115, 0.08, 0.1, mats.ceramic);
   addCutawayBox(furnitureGroup, 5.37, 0.045, 12.257, 5.39, catH - 0.035, 13.00, mats.glass, 'cabinet', { castShadow: false });
 
-  // --- 5.5 独立玄关家具（鞋柜 0.36m + 换鞋凳 0.26m，过道净宽 0.70m） ---
-  addCutawayBox(furnitureGroup, 1.48, 0.172, 5.624, 2.74, 2.93, 5.98, mats.creamCab, 'cabinet');
-  addBox(furnitureGroup, 1.52, 0.145, 5.66, 2.70, 0.168, 5.95, mats.ledWarm, { castShadow: false });
-  addBox(furnitureGroup, 1.56, 0.02, 6.68, 2.52, 0.44, 6.935, mats.walnut);
+  // Keep the model's west swing free. Confirm hinge and electrical panels before fabrication.
+  addCutawayBox(furnitureGroup, 2.36, 0.172, 5.624, 2.80, 2.93, 5.94, mats.creamCab, 'cabinet');
+  addBox(furnitureGroup, 2.37, 0.145, 5.66, 2.79, 0.168, 5.93, mats.ledWarm);
+  addBox(furnitureGroup, 1.86, 0.02, 6.64, 2.32, 0.44, 6.935, mats.walnut);
 
   // --- 5.6 卧室 B 主方案 B2（北窗主升降桌 1.65–1.75m + 西墙副升降桌 + 双层隔板 + 东北窄高书架柜 + 南墙通顶换季衣柜 + 东南 1.5m 折叠沙发床） ---
   // 北窗主升降桌（1.65–1.75m）— 纤薄 3cm 桌面 + 极简金属 T 型升降腿（腿柱起于底脚之上，零共面）
@@ -1313,7 +1334,7 @@ export function mountFloorPlan3D(canvas, options) {
   addBox(furnitureGroup, 8.56, 0.754, 1.97, 8.78, 1.14, 2.34, mats.frameBlack);
   addBox(furnitureGroup, 8.56, 0.87, 2.58, 8.60, 1.22, 3.12, mats.frameBlack);
   addBox(furnitureGroup, 8.604, 0.89, 2.61, 8.612, 1.20, 3.09, mats.screenDark, { castShadow: false });
-  var bedBChair2 = addErgoChair(9.30, 2.96, -Math.PI * 0.5, true);
+  var bedBChair2 = addErgoChair(9.40, 2.96, -Math.PI * 0.5, true);
   addBox(furnitureGroup, 8.496, 1.54, 2.02, 8.73, 1.575, 3.24, mats.walnut);
   addBox(furnitureGroup, 8.496, 1.96, 2.02, 8.73, 1.995, 3.24, mats.creamCab);
 
@@ -1382,7 +1403,7 @@ export function mountFloorPlan3D(canvas, options) {
   addCyl(furnitureGroup, 11.06, 1.56, 4.74, 0.13, 0.17, 0.25, mats.lampShade, 18, false);
 
   // --- 5.7 卧室 A 力量健身房（深蹲架 + 杠铃片 + 卧推凳 + 哑铃架 + 胡桃木洞洞板 + 整墙镜 + 天猫精灵闺蜜机） ---
-  var rx0 = 1.42, rx1 = 2.52, rz0 = 0.42, rz1 = 1.46, rackH = 2.15;
+  var rx0 = 2.13, rx1 = 3.23, rz0 = 0.42, rz1 = 1.46, rackH = 2.15;
   addBox(furnitureGroup, rx0, 0.02, rz0, rx0 + 0.08, rackH - 0.082, rz0 + 0.08, mats.frameBlack);
   addBox(furnitureGroup, rx1 - 0.08, 0.02, rz0, rx1, rackH - 0.082, rz0 + 0.08, mats.frameBlack);
   addBox(furnitureGroup, rx0, 0.02, rz1 - 0.08, rx0 + 0.08, rackH - 0.082, rz1, mats.frameBlack);
@@ -1398,7 +1419,7 @@ export function mountFloorPlan3D(canvas, options) {
     var plMesh = addCyl(furnitureGroup, (rx0 + rx1) * 0.5 + pSide * 0.70, 0.94, rz1 - 0.05, 0.19, 0.19, 0.04, mats.frameBlack, 20, true);
     plMesh.rotation.z = Math.PI * 0.5;
   }
-  addBox(furnitureGroup, 2.75, 0.04, 1.25, 3.65, 0.44, 1.68, mats.darkMetal); // weight bench
+  addBox(furnitureGroup, 3.48, 0.04, 0.37, 3.91, 0.44, 1.27, mats.darkMetal); // weight bench
   addBox(furnitureGroup, 1.34, 0.04, 2.02, 1.78, 0.72, 3.12, mats.darkMetal); // dumbbell rack
   addBox(furnitureGroup, 1.336, 0.98, 2.00, 1.376, 1.98, 3.10, mats.walnut); // walnut pegboard proud of west wall
   addBox(furnitureGroup, 4.00, 0.08, 0.65, 4.05, 2.28, 2.65, mats.mirror); // east full-wall mirror
@@ -1463,23 +1484,31 @@ export function mountFloorPlan3D(canvas, options) {
   addBox(furnitureGroup, 9.93, 0.444, 10.24, 10.26, 0.494, 11.576, mats.sofaMain);
 
   // --- 5.9 主卫 7.0㎡（双台盆 + 镜柜 + 马桶 + 独立淋浴） & 公卫 4.7㎡（干湿二分离）（柜体与台面严格分层防共面闪烁） ---
-  addBox(furnitureGroup, 6.84, 0.42, 5.20, 8.62, 0.778, 5.74, mats.walnut);
-  addBox(furnitureGroup, 6.84, 0.782, 5.20, 8.62, 0.820, 5.74, mats.marbleTop);
-  addBox(furnitureGroup, 7.00, 0.824, 5.30, 7.58, 0.860, 5.66, mats.ceramic);
-  addBox(furnitureGroup, 7.88, 0.824, 5.30, 8.46, 0.860, 5.66, mats.ceramic);
-  addBox(furnitureGroup, 6.84, 0.98, 5.196, 8.62, 1.82, 5.28, mats.mirror);
-  addBox(furnitureGroup, 6.86, 1.824, 5.21, 8.60, 1.854, 5.27, mats.ledWarm, { castShadow: false });
-  addBox(furnitureGroup, 8.76, 0.02, 6.46, 9.22, 0.438, 6.88, mats.ceramic);
-  addBox(furnitureGroup, 8.76, 0.442, 6.72, 9.22, 0.76, 6.88, mats.ceramic);
-  addBox(furnitureGroup, 9.38, 0.04, 5.20, 9.43, 2.15, 6.32, mats.glass, { castShadow: false });
+  const bath = buildBath({ furniture: furnitureGroup, box: addBox, cyl: addCyl, mats, pane: bathPane });
+  const oldBath = new THREE.Group();
+  furnitureGroup.add(oldBath);
+  addBox(oldBath, 6.84, 0.42, 5.20, 8.62, 0.778, 5.74, mats.walnut);
+  addBox(oldBath, 6.84, 0.782, 5.20, 8.62, 0.820, 5.74, mats.marbleTop);
+  addBox(oldBath, 7.00, 0.824, 5.30, 7.58, 0.860, 5.66, mats.ceramic);
+  addBox(oldBath, 7.88, 0.824, 5.30, 8.46, 0.860, 5.66, mats.ceramic);
+  addBox(oldBath, 6.84, 0.98, 5.196, 8.62, 1.82, 5.28, mats.mirror);
+  addBox(oldBath, 6.86, 1.824, 5.21, 8.60, 1.854, 5.27, mats.ledWarm, { castShadow: false });
+  addBox(oldBath, 8.76, 0.02, 6.46, 9.22, 0.438, 6.88, mats.ceramic);
+  addBox(oldBath, 8.76, 0.442, 6.72, 9.22, 0.76, 6.88, mats.ceramic);
+  addBox(oldBath, 9.38, 0.04, 5.20, 9.43, 2.15, 6.32, mats.glass, { castShadow: false });
 
   // Public Bath B
-  addBox(furnitureGroup, 6.76, 0.42, 2.60, 7.36, 0.778, 3.36, mats.walnut);
-  addBox(furnitureGroup, 6.76, 0.782, 2.60, 7.36, 0.820, 3.36, mats.marbleTop);
-  addBox(furnitureGroup, 6.86, 0.824, 2.74, 7.26, 0.860, 3.22, mats.ceramic);
+  addBox(furnitureGroup, 6.76, 0.42, 2.60, 7.21, 0.778, 3.36, mats.walnut);
+  addBox(furnitureGroup, 6.76, 0.782, 2.60, 7.21, 0.820, 3.36, mats.marbleTop);
+  addBox(furnitureGroup, 6.86, 0.824, 2.74, 7.16, 0.860, 3.22, mats.ceramic);
   addBox(furnitureGroup, 6.75, 0.96, 2.62, 6.83, 1.80, 3.34, mats.mirror);
-  addBox(furnitureGroup, 6.78, 0.02, 1.72, 7.28, 0.44, 2.16, mats.ceramic);
-  addBox(furnitureGroup, 7.44, 0.04, 0.92, 7.49, 2.15, 1.88, mats.glass, { castShadow: false });
+  addBox(furnitureGroup, 6.78, 0.02, 1.78, 7.43, 0.44, 2.16, mats.ceramic);
+  addBox(furnitureGroup, 7.44, 0.04, 0.92, 7.49, 2.15, 1.64, mats.glass, { castShadow: false });
+
+  addBox(furnitureGroup, 6.78, 0.44, 1.78, 6.92, 0.75, 2.16, mats.ceramic);
+  addCyl(furnitureGroup, 7.91, 2.10, 1.32, 0.12, 0.12, 0.03, mats.frameBlack);
+  addBox(furnitureGroup, 7.90, 2.11, 1.31, 8.36, 2.13, 1.34, mats.chrome);
+  addBox(furnitureGroup, 7.76, 0.016, 1.07, 8.13, 0.025, 1.12, mats.darkMetal);
 
   // =========================================================================
   // 6) Surrounding Buildings & Solar Trajectory (Sunlight Mode)
@@ -1637,27 +1666,22 @@ export function mountFloorPlan3D(canvas, options) {
 
   furnitureGroup.visible = state.showFurniture;
 
+  const workSeats = [bedBChair1, bedBChair2].map(c => ({ x: c.position.x, z: c.position.z, yaw: c.rotation.y }));
   function applySofaBedState() {
     var open = !!state.sofaBedOpen;
     sofaBedFoldedGroup.visible = !open;
     sofaBedOpenGroup.visible = open;
-    // Tuck Bedroom B chairs cleanly under the L-shaped desks when guest bed is deployed
-    if (open) {
-      bedBChair1.position.set(10.02, 0.01, 2.54);
-      bedBChair2.position.set(8.94, 0.01, 2.84);
-      // If user is currently standing inside the unfolded bed footprint in Walk mode, step cleanly to doorway corridor
-      if (
-        state.mode === 'walk' &&
-        state.fpPos.x >= SOFA_BED_OPEN_BOX.x0 - 0.24 &&
-        state.fpPos.x <= SOFA_BED_OPEN_BOX.x1 + 0.24 &&
-        state.fpPos.z >= SOFA_BED_OPEN_BOX.z0 - 0.24 &&
-        state.fpPos.z <= SOFA_BED_OPEN_BOX.z1 + 0.24
-      ) {
-        state.fpPos.set(8.92, 1.52, 4.02);
-      }
-    } else {
-      bedBChair1.position.set(10.17, 0.01, 2.86);
-      bedBChair2.position.set(9.30, 0.01, 2.96);
+    // Park against the hall wall, clear of the dry basin and the bedroom entrance.
+    for (const [i, chair] of [bedBChair1, bedBChair2].entries()) {
+      const { x, z } = open ? GUEST_CHAIRS[i] : workSeats[i];
+      chair.position.set(x, 0.01, z);
+      chair.rotation.y = open ? Math.PI : workSeats[i].yaw;
+    }
+    if (state.mode !== 'walk') return;
+    const { x, z } = state.fpPos;
+    const hit = collidesWithFurniture(x, z, 0.22, { sofaBedOpen: open });
+    if (open ? hit === 'guest-chair' || nearBox(x, z, 0.24, SOFA_BED_OPEN_BOX) : hit?.startsWith('furn-study-chair')) {
+      state.fpPos.set(8.92, 1.52, 4.02);
     }
   }
   applySofaBedState();
@@ -1666,9 +1690,22 @@ export function mountFloorPlan3D(canvas, options) {
   // Lighting & Smart Cutaway Updaters
   // =========================================================================
   const roomLights = installRoomLights(scene, emissiveMaterials);
-  const progress = Object.fromEntries(Object.keys(ACTIONS).map(id => [id, 0]));
+  const actions = { ...ACTIONS, ...BATH_ACTIONS, ...HOME_ACTIONS };
+  const layout = { west: false, original: false };
+  const progress = Object.fromEntries(Object.keys(actions).map(id => [id, 0]));
   const target = { ...progress };
-  kitchen.apply(progress);
+  function applyLayout() {
+    kitchen.apply(progress, layout.west);
+    roomLights.setWest(layout.west);
+    oldBath.visible = layout.original;
+    bath.apply(progress, layout.original);
+    for (const { front, closed } of storageDoors) front.position.z = closed - 0.55 * progress.storage;
+    ovenDoor.rotation.x = -ovenPose(progress.oven).angle;
+    washerDoor.rotation.y = laundryDoor(progress.laundry).angle;
+    catDoor.position.z = 11.905 + 0.65 * progress.cat;
+    for (const chair of gamingChairs) chair.position.x = 1.76 - 0.35 * progress.chairs;
+  }
+  applyLayout();
   let overrides = {}, levels = {}, warning = '';
   let lightingDirty = true;
   function publishControls() {
@@ -1685,32 +1722,63 @@ export function mountFloorPlan3D(canvas, options) {
     refreshLighting();
   }
 
+  function setTrial(key, value) {
+    if (!Object.hasOwn(layout, key) || state.mode === 'walk') return false;
+    layout[key] = value;
+    for (const id of Object.keys(key === 'west' ? ACTIONS : BATH_ACTIONS)) progress[id] = target[id] = 0;
+    warning = '';
+    applyLayout();
+    publishControls();
+    refreshLighting();
+    return true;
+  }
+
   function obstacle(x, z, r) {
-    return kitchenObstacle(x, z, r, progress, state.showFurniture)
-      || (state.showFurniture ? collidesWithFurniture(x, z, r, { sofaBedOpen: state.sofaBedOpen }) : null);
+    return kitchenObstacle(x, z, r, progress, state.showFurniture, layout.west)
+      || (state.showFurniture && !layout.original && bathObstacle(x, z, r, progress))
+      || (state.showFurniture ? collidesWithFurniture(x, z, r, { sofaBedOpen: state.sofaBedOpen, original: layout.original, pose: progress }) : null);
   }
 
   function moveKitchen(key, goal) {
-    if (state.mode === 'walk' && kitchenMotionBlocked(key, state.fpPos, progress, goal, state.showFurniture)) {
-      warning = '请先让开' + ACTIONS[key] + '的开合范围';
+    const conflict = clearanceWarning(key, goal, progress, target);
+    if (conflict) { warning = conflict; return; }
+    if (state.mode === 'walk' && (key in BATH_ACTIONS || key in HOME_ACTIONS)) {
+      const pose = { ...progress };
+      for (let i = 1; i <= 32; i++) {
+        pose[key] = progress[key] + (goal - progress[key]) * i / 32;
+        if ((key in HOME_ACTIONS ? homeObstacle : bathObstacle)(state.fpPos.x, state.fpPos.z, 0.22, pose) === key) {
+          warning = '请先让开' + actions[key] + '的范围';
+          return;
+        }
+      }
+    } else if (state.mode === 'walk' && kitchenMotionBlocked(key, state.fpPos, progress, goal, state.showFurniture, layout.west)) {
+      warning = '请先让开' + actions[key] + '的开合范围';
       return;
     }
     target[key] = goal;
+    // Plan mode hides WebGL and pauses its animation loop.
+    if (!canvas.clientWidth) {
+      progress[key] = goal;
+      applyLayout();
+    }
   }
 
   function toggleKitchen(key) {
-    if (!Object.hasOwn(target, key) || (!state.showFurniture && key !== 'slide')) return;
+    if (!Object.hasOwn(target, key) || (key in BATH_ACTIONS && layout.original) || (!state.showFurniture && key !== 'slide')) return;
     warning = '';
     moveKitchen(key, 1 - target[key]);
-    const open = key === 'slide' ? !target[key] : !!target[key];
-    options.onFeedback?.(warning || ACTIONS[key] + (open ? '已打开' : '已关闭'));
+    const open = ['slide', 'bathDoor', 'screen'].includes(key) ? !target[key] : !!target[key];
+    options.onFeedback?.(warning || actions[key] + (open ? '已打开' : '已关闭'));
     publishControls();
     invalidate();
   }
 
   function stowKitchen() {
     warning = '';
-    for (const key of Object.keys(target)) moveKitchen(key, 0);
+    // Reset the place setting directly. Only physical doors and drawers sweep the aisle.
+    for (const key of ['serve', 'clear', 'prep']) progress[key] = target[key] = 0;
+    applyLayout();
+    for (const key of Object.keys(ACTIONS)) moveKitchen(key, 0);
     options.onFeedback?.(warning || '厨具已收起，通道已打开');
     publishControls();
     invalidate();
@@ -1731,7 +1799,7 @@ export function mountFloorPlan3D(canvas, options) {
       }
       moving = true;
     }
-    if (moving) kitchen.apply(progress);
+    if (moving) applyLayout();
     return moving;
   }
 
@@ -2297,8 +2365,8 @@ export function mountFloorPlan3D(canvas, options) {
       );
       // When pushing directly against a door, stop instead of drifting along its face.
       // Strafe and reverse remain available for backing out of tight spaces.
-      if (contact && ACTIONS[contact] && Math.abs(strafeInput) < 0.12) {
-        warning = ACTIONS[contact] + '挡路 · 请先收起或绕行';
+      if (contact && actions[contact] && Math.abs(strafeInput) < 0.12) {
+        warning = actions[contact] + '挡路 · 请先收起或绕行';
         return;
       }
       if (res.collided && (contact === 'fixture' || (state.fpPos.x > 4.13 && state.fpPos.z < 5.6 && state.fpPos.x < 6.68))) {
@@ -2351,7 +2419,7 @@ export function mountFloorPlan3D(canvas, options) {
     const near = state.mode === 'walk' && state.fpPos.x > 3.1 && state.fpPos.x < 6.62 &&
       state.fpPos.z > 1.48 && state.fpPos.z < 5.36;
     const flow = state.showFurniture && (near || state.mode === '3d' || state.activeCamera === 'cam-02') &&
-      ((progress.tap && inFrame(5.33, 1.04, 1.21)) || (progress.hob && inFrame(4.52, 0.91, 2.38)));
+      ((progress.tap && inFrame(sideX(5.22, layout.west), 1.04, 1.21)) || (progress.hob && inFrame(sideX(6.31, layout.west), 0.91, 2.74)));
     if (flow) kitchen.flow(now);
     if (warning && warning !== lastWarning) options.onFeedback?.(warning);
     lastWarning = warning;
@@ -2499,11 +2567,14 @@ export function mountFloorPlan3D(canvas, options) {
       }
     }
     const key = hitAction(e.clientX, e.clientY);
+    const actionRoom = ['chairs', 'storage'].includes(key) ? 'bedroom-d' : key in BATH_ACTIONS ? 'ensuite' : key in HOME_ACTIONS ? 'living' : 'kitchen';
     if (state.mode === '3d') {
       const room = key === 'bed' ? 'bedroom-b' : key === 'glass' ? 'living'
-        : key ? 'kitchen' : hitTestRoom(e.clientX, e.clientY);
+        : key ? actionRoom : hitTestRoom(e.clientX, e.clientY);
       if (room !== state.selectedRoom) return controller.selectRoom(room);
     }
+    if (key && state.mode !== '3d' && key !== 'bed' && key !== 'glass' &&
+      state.selectedRoom !== actionRoom && !(key === 'bathDoor' && state.selectedRoom === 'master')) return;
     if (key === 'bed' || key === 'glass') options.onObjectToggle?.(key);
     else if (key) toggleKitchen(key);
   }
@@ -2612,7 +2683,7 @@ export function mountFloorPlan3D(canvas, options) {
   // Public Controller API
   // =========================================================================
   var controller = {
-    light, toggleKitchen, stowKitchen,
+    light, toggleKitchen, stowKitchen, setTrial,
     setMode: function (mode, opts) {
       warning = '';
       stopWalking();
@@ -2720,6 +2791,7 @@ export function mountFloorPlan3D(canvas, options) {
       invalidate();
       warning = '';
       var wp = KITCHEN_STOPS.find(stop => stop.id === waypointId) || WALK_WAYPOINTS.find(function (w) { return w.id === waypointId; }) || WALK_WAYPOINTS[0];
+      if (layout.west && ['prep', 'cold'].includes(wp.id)) wp = { ...wp, x: sideX(wp.x, true) };
       if (obstacle(wp.x, wp.z, 0.22)) {
         wp = KITCHEN_STOPS[0];
         warning = '落脚点受阻 · 请先收起厨具';
@@ -2727,7 +2799,7 @@ export function mountFloorPlan3D(canvas, options) {
       state.fpPos.set(wp.x, 1.52, wp.z);
       state.selectedRoom = roomAt(wp.x, wp.z);
       onSelectRoom(state.selectedRoom);
-      state.fpYaw = wp.yaw;
+      state.fpYaw = layout.west && ['prep', 'cold'].includes(wp.id) ? -wp.yaw : wp.yaw;
       state.fpPitch = wp.pitch;
       state.walkVelX = 0;
       state.walkVelZ = 0;

@@ -64,6 +64,9 @@ export interface LightingProfile {
 }
 
 export interface BlueprintOptions {
+  west?: boolean;
+  original?: boolean;
+  pose?: Record<string, number>;
   showFurniture?: boolean;
   showDimensions?: boolean;
   glassDoor?: boolean;
@@ -89,6 +92,7 @@ export interface DoorwaySpec {
 
 export interface FurnitureObstacle extends CollisionWall {
   readonly foldedOnly?: boolean;
+  readonly trialOnly?: boolean;
 }
 
 export const PLAN_BOUNDS: PlanBounds;
@@ -98,6 +102,7 @@ export const DOORWAYS: readonly DoorwaySpec[];
 export const COFFEE_BAR_BOX: CollisionWall;
 export const COLLISION_WALLS: readonly CollisionWall[];
 export const SOFA_BED_OPEN_BOX: CollisionWall;
+export const GUEST_CHAIRS: readonly { x: number; z: number; radius: number }[];
 export const FURNITURE_OBSTACLES: readonly FurnitureObstacle[];
 export const BLUEPRINT_SPEC: {
   readonly viewBoxW: number;
@@ -112,7 +117,7 @@ export function collidesWithFurniture(
   x: number,
   z: number,
   radius?: number,
-  opts?: { sofaBedOpen?: boolean },
+  opts?: { sofaBedOpen?: boolean; original?: boolean; pose?: Record<string, number> },
 ): string | null;
 export function resolveWalkMovement(
   pos: { x: number; z: number },

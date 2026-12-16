@@ -1,67 +1,80 @@
+import { K, PASSING, ovenPose, sideX, kitchenBoxes, fridgeLeaves, slidingLeaves, washerPose, nearBox, nearSegment } from './trial-layout.mjs';
 import { COFFEE_BAR_BOX } from './floorplan-geometry.mjs';
+export { slidingLeaves };
 
 // Metres, +X east / +Z south. The housings follow the model. Hardware travel is illustrative.
 export const KITCHEN_STOPS = [
-  { id: 'bar', label: '水吧入口', x: 4.79, z: 4.12, yaw: 2.82, pitch: -0.25 },
-  { id: 'route', label: '水吧起步', x: 4.12, z: 4.88, yaw: 2.61, pitch: -0.28 },
-  { id: 'prep', label: '洗切灶台', x: 5.55, z: 2.98, yaw: -2.52, pitch: -0.53 },
-  { id: 'cold', label: '冰箱前', x: 5.47, z: 1.80, yaw: 0.51, pitch: -0.34 },
+  { id: 'bar', label: '水吧入口', x: 4.49, z: 4.12, yaw: 2.53, pitch: -0.25 },
+  { id: 'route', label: '水吧起步', x: 4.85, z: 4.22, yaw: Math.atan2(0.83, -1.92), pitch: -0.28 },
+  { id: 'prep', label: '洗切灶台', x: 5.43, z: 2.89, yaw: 2.38, pitch: -0.53 },
+  { id: 'cold', label: '冰箱前', x: 5.58, z: 2.13, yaw: -0.87, pitch: -0.34 },
 ];
 
 export const ACTIONS = {
-  slide: '三联移门', fridge: '冰箱', cabinet: '地柜', drawer: '抽屉', tap: '龙头', hob: '灶火',
+  slide: '三联移门', fridge: '对开冰箱', freezer: '冷冻抽', cabinet: '厨余桶', drawer: '碗抽',
+  washer: '洗碗机与碗篮', oven: '餐岛烤箱', tap: '龙头', prep: '洗沥上板', hob: '双灶', serve: '端上餐岛', clear: '收餐回台', passing: '双人错身',
 };
 
-export const HINGES = {
-  fridge: { x: 5.98, z: 3.20, width: 0.86, angle: Math.PI / 2 },
-  cabinet: { x: 6.53, z: 1.50, width: 0.72, angle: Math.PI / 2 },
-};
-export const DRAWER_TRAVEL = 0.41;
-
-export function slidingLeaves(closed) {
-  // Three overlapping leaves stack against the east return on separate rails.
-  return [0, 1, 2].map(i => ({
-    x: 5.36 - i * (0.026 + 0.544 * closed), z: 3.388 + i * 0.035, width: 0.59,
-  }));
-}
-
-export const KITCHEN_FIXTURES = [
-  { x0: COFFEE_BAR_BOX.x0, z0: COFFEE_BAR_BOX.z0, x1: COFFEE_BAR_BOX.x1, z1: COFFEE_BAR_BOX.z1 },
-  ...[
-    [4.66, 4.50, 5.55, 6.82],
-    [4.24, 5.58, 4.63, 6.62], [5.58, 5.58, 5.97, 6.62],
-    [4.21, 0.92, 6.59, 1.53], [4.21, 1.53, 4.85, 3.06], [5.96, 2.32, 6.58, 3.22],
-  ].map(([x0, z0, x1, z1]) => ({ x0, z0, x1, z1 })),
+const dining = [COFFEE_BAR_BOX,
+  ...[[4.66, 4.50, 5.55, 6.82], [4.24, 5.58, 4.63, 6.62], [5.58, 5.58, 5.97, 6.62]]
+    .map(([x0, z0, x1, z1]) => ({ x0, z0, x1, z1 })),
 ];
-const fixtures = KITCHEN_FIXTURES;
+const kitchen = kitchenBoxes(false);
+export const KITCHEN_FIXTURES = [...dining, ...kitchen];
 
-// A rotated leaf is a thick line segment, not its entire swept rectangle.
-export function kitchenObstacle(x, z, radius, progress, furniture = true) {
-  function near(x0, z0, x1, z1) {
-    return Math.hypot(x - Math.max(x0, Math.min(x, x1)), z - Math.max(z0, Math.min(z, z1))) < radius;
-  }
-  for (const leaf of slidingLeaves(progress.slide)) {
-    if (near(leaf.x, leaf.z - 0.012, leaf.x + leaf.width, leaf.z + 0.012)) return 'slide';
+export function kitchenObstacle(x, z, radius, p, furniture = true, west = false) {
+  for (const leaf of slidingLeaves(p.slide)) {
+    if (nearSegment(x, z, radius + 0.012, leaf.x, leaf.z, leaf.x + leaf.width, leaf.z)) return 'slide';
   }
   if (!furniture) return null;
-  if (near(4.81, 1.99, 4.84 + progress.drawer * DRAWER_TRAVEL, 2.75)) return 'drawer';
-  for (const [key, hinge] of Object.entries(HINGES)) {
-    const angle = progress[key] * hinge.angle;
-    const dx = key === 'fridge' ? -Math.sin(angle) : -Math.cos(angle);
-    const dz = key === 'fridge' ? -Math.cos(angle) : Math.sin(angle);
-    const px = x - hinge.x, pz = z - hinge.z;
-    const t = Math.max(0, Math.min(hinge.width, px * dx + pz * dz));
-    if (Math.hypot(px - t * dx, pz - t * dz) < radius + 0.028) return key;
+  if (nearBox(x, z, radius, { x0: 4.84, z0: ovenPose(p.oven).z, x1: 5.37, z1: 4.52 })) return 'oven';
+  if (dining.some(b => nearBox(x, z, radius, b))) return 'fixture';
+  if (z > 3.36 + radius || x < 4.19 - radius || x > 6.62 + radius) return null;
+  x = sideX(x, west);
+  function near(x0, z0, x1, z1) { return nearBox(x, z, radius, { x0, z0, x1, z1 }); }
+  if (p.passing && PASSING.some(cx => Math.hypot(x - cx, z - 2.82) < radius + 0.275)) return 'passing';
+  if (p.drawer && near(K.hot - p.drawer * 0.43, 1.58, K.hot, 2.2)) return 'drawer';
+  if (p.cabinet && near(4.99, 1.52, 5.37, 1.52 + p.cabinet * 0.36)) return 'cabinet';
+  if (p.freezer && near(K.cold, 2.39, K.cold + p.freezer * 0.48, 3.17)) return 'freezer';
+  if (p.washer && near(4.76, 1.58, 4.79 + washerPose(p.washer).reach, 2.18)) return 'washer';
+  for (const leaf of fridgeLeaves(p.fridge)) {
+    if (nearSegment(x, z, radius + 0.02, 4.82, leaf.z, leaf.tipX, leaf.tipZ)) return 'fridge';
   }
-  return fixtures.some(b => near(b.x0, b.z0, b.x1, b.z1)) ? 'fixture' : null;
+  return kitchen.some(b => nearBox(x, z, radius, b)) ? 'fixture' : null;
 }
 
-export function kitchenMotionBlocked(key, pos, progress, goal, furniture) {
+// Includes moving parts even when the other control has just been released.
+export function clearanceWarning(key, goal, p, target) {
+  const active = id => target[id] || p[id];
+  if (key === 'bathDoor' && !goal && active('seat')) return '先收回坐姿脚位，再开门';
+  if (['clear', 'serve'].includes(key) && active('oven') && p[key] !== goal) return '请先关烤箱，腾出传菜通道';
+  if (key === 'oven' && goal && (p.serve !== target.serve || p.clear !== target.clear)) return '先等传菜完成再开烤箱';
+  if (['clear', 'serve'].includes(key) && p[key] !== goal) {
+    if (active('passing')) return '请先让出双人站位，留出端盘通道';
+    if (active('fridge') || active('freezer')) return '请先收好冰箱门和冷冻抽';
+  }
+  if (['passing', 'fridge', 'freezer'].includes(key) && goal && (p.serve !== target.serve || p.clear !== target.clear)) return '请等端盘完成';
+  if (key === 'serve' && active('clear')) return '先结束收餐演示';
+  if (['clear', 'serve'].includes(key) && active('slide') && p[key] !== goal) return '先打开移门再传菜';
+  if (key === 'clear' && goal && (!target.serve || p.serve !== 1)) return '先把菜端上餐岛';
+  if (!goal) return '';
+  if (key === 'seat' && (p.bathDoor !== 1 || !target.bathDoor)) return '门扇扫过脚位，请先关上入门扇';
+  const groups = [['washer', 'cabinet', 'drawer'], ['fridge', 'freezer', 'hob', 'passing']];
+  for (const group of groups) {
+    if (!group.includes(key)) continue;
+    const conflict = group.find(id => id !== key && active(id));
+    if (conflict) return '请先关闭' + ACTIONS[conflict] + '，留出操作空间';
+  }
+  if (key === 'slide' && (p.serve !== target.serve || p.clear !== target.clear)) return '先等传菜完成再关门';
+  return '';
+}
+
+export function kitchenMotionBlocked(key, pos, progress, goal, furniture, west = false) {
   if (key === 'tap' || key === 'hob') return false;
   const pose = { ...progress };
   for (let i = 1; i <= 24; i++) {
     pose[key] = progress[key] + (goal - progress[key]) * i / 24;
-    if (kitchenObstacle(pos.x, pos.z, 0.22, pose, furniture) === key) return true;
+    if (kitchenObstacle(pos.x, pos.z, 0.22, pose, furniture, west) === key) return true;
   }
   return false;
 }

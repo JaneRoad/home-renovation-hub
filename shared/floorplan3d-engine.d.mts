@@ -13,6 +13,7 @@ export interface FloorPlan3DViewPreset {
 }
 
 export interface FloorPlan3DRoomInfo {
+  documentRoomId?: string;
   id: string;
   label: string;
   area: string;
@@ -51,6 +52,7 @@ export interface FloorPlan3DSunlightState {
 
 export interface FloorPlan3DController {
   light: (id: string) => void;
+  setTrial: (key: 'west' | 'original', value: boolean) => boolean;
   toggleKitchen: (id: string) => void;
   stowKitchen: () => void;
   setMode: (mode: FloorPlan3DMode, opts?: { cameraId?: string; waypointId?: string; instant?: boolean }) => void;
