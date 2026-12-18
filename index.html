@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MC8NS09jW1tmFVkNGvR+jm1UuNDK4Ah7NZLwIy0DCko='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-r2AiuAq5QqHVHftrIlfYTEvAlfbOhRKV8H9H+GcS2uA='; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#FAF8F5">
@@ -42,6 +42,8 @@ img{max-width:100%;display:block}
 .btn:hover{border-color:var(--stone);color:var(--ink)}
 .btn-ink{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .btn-ink:hover{background:var(--soft);color:#fff}
+.btn-showroom{border-color:rgba(110,83,62,.38);background:var(--walnut-wash);color:var(--walnut-deep)}
+.btn-showroom:hover{border-color:var(--walnut);background:var(--walnut);color:var(--paper)}
 /* 主布局：左侧目录 + 右侧长卷 */
 .shell{display:flex;min-height:calc(100vh - 52px)}
 .toc{width:240px;flex-shrink:0;border-right:1px solid var(--sand);background:var(--paper)}
@@ -69,7 +71,8 @@ main{flex:1;min-width:0;max-width:980px;margin:0 auto;padding:24px 28px 64px}
 .chap-head h2{font-size:20px;font-weight:600;margin:0}
 .chap-num{color:var(--walnut)}
 .sub{margin-bottom:26px;scroll-margin-top:68px}
-.sub-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.sub-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.sub-head-l{display:flex;align-items:center;gap:8px}
 .sub-num{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;background:var(--linen);color:var(--walnut);font-size:11.5px;font-weight:600}
 .sub-head h3{font-size:15.5px;font-weight:600;margin:0}
 .card{background:#fff;border:1px solid var(--sand);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
@@ -5198,9 +5201,11 @@ window.__computeTimelineSchedule = function computeTimelineSchedule(plan) {
       h('div', { class: 'chap-head' }, h('h2', null, h('span', { class: 'chap-num', text: num }), title)),
       body);
   }
-  function sub(id, num, title, body) {
+  function sub(id, num, title, body, aside) {
     return h('div', { id: id, class: 'sub' },
-      h('div', { class: 'sub-head' }, h('span', { class: 'sub-num', text: num }), h('h3', { text: title })),
+      h('div', { class: 'sub-head' },
+        h('div', { class: 'sub-head-l' }, h('span', { class: 'sub-num', text: num }), h('h3', { text: title })),
+        aside || null),
       body);
   }
   function skippedText(f) {
@@ -5404,6 +5409,7 @@ window.__computeTimelineSchedule = function computeTimelineSchedule(plan) {
     }
 
     var actions = [
+      h('a', { class: 'btn btn-showroom', href: './showroom/', title: '进入 720° 全景展厅' }, '720°', h('span', { class: 'lg', text: ' 全景展厅' }), ' ↗'),
       h('button', { class: 'btn btn-ink', type: 'button', onclick: async function () {
         var text = briefText(data);
         if (await copyText(text)) toast('纯文本需求书已复制');
@@ -5649,7 +5655,15 @@ window.__computeTimelineSchedule = function computeTimelineSchedule(plan) {
       }));
 
     parts.push(chapter('sec-layout', '四、', '全屋功能布局', [
-      model3dBlock ? sub('sec-model-3d', '9', '3D 看房', model3dBlock) : null,
+      model3dBlock
+        ? sub(
+          'sec-model-3d',
+          '9',
+          '3D 看房',
+          model3dBlock,
+          h('a', { class: 'btn btn-showroom', href: './showroom/', text: '720° 全景展厅 ↗' }),
+        )
+        : null,
       habTable ? sub('sec-habits', '10', '高频生活诉求', habTable) : null,
       sub('sec-zones', '11', '各空间功能定位', zonesTable),
       sub('sec-rooms', '12', '各空间功能与避坑对照表', roomsTbl),
