@@ -527,6 +527,14 @@ export function createApp(hub: Hub) {
   app.get('/finance', serveFinance);
   app.get('/finance/', serveFinance);
 
+  // ---------- 720° 全景展厅（独立静态应用，兼容 /showroom -> /showroom/） ----------
+  app.get('/showroom', (c) => c.redirect('/showroom/', 302));
+  app.get('/showroom/', (c) => {
+    const showroomIndex = path.join(config.staticDir, 'showroom', 'index.html');
+    if (!fs.existsSync(showroomIndex)) return c.text('Not Found', 404);
+    return serveFile(c.req.raw, showroomIndex, { mime: 'text/html; charset=utf-8', cacheControl: 'no-cache' });
+  });
+
   // ---------- 前端静态文件 ----------
   const staticRoot = config.staticDir;
   app.get('*', async (c) => {
@@ -534,9 +542,10 @@ export function createApp(hub: Hub) {
     const candidate = path.resolve(staticRoot, '.' + urlPath);
     if (candidate.startsWith(staticRoot + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
       const immutable = urlPath.startsWith('/assets/');
+      const showroomCode = urlPath === '/showroom/assets/app.js' || urlPath === '/showroom/assets/styles.css';
       return serveFile(c.req.raw, candidate, {
         mime: mimeFor(candidate),
-        cacheControl: immutable ? 'public, max-age=31536000, immutable' : 'public, max-age=3600',
+        cacheControl: immutable ? 'public, max-age=31536000, immutable' : showroomCode ? 'no-cache' : 'public, max-age=3600',
       });
     }
     if (path.extname(urlPath)) return c.text('Not Found', 404);

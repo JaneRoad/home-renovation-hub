@@ -11,14 +11,15 @@
     "dev:server": "tsx watch server/index.ts",
     "dev:web": "vite",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "build": "vite build && node scripts/build-server.mjs",
+    "build": "vite build && node scripts/build-showroom.mjs && node scripts/build-server.mjs",
     "start": "node dist/server/index.mjs",
     "test": "vitest run",
     "media:import": "node scripts/import-media.mjs",
     "gdrive:token": "node scripts/get-gdrive-token.mjs",
     "sync": "node scripts/sync-from-hub.mjs",
     "pages:build": "node scripts/build-gh-pages.mjs",
-    "finance:build": "node scripts/build-finance-page.mjs"
+    "finance:build": "node scripts/build-finance-page.mjs",
+    "showroom:build": "node scripts/build-showroom.mjs"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

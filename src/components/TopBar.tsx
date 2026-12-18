@@ -125,6 +125,14 @@ export function DocTopBar({
 
         <div className="flex shrink-0 items-center gap-2">
           <SaveState />
+          <a
+            href="./showroom/"
+            className="btn border-walnut/35 bg-walnut-wash/80 text-walnut-deep hover:border-walnut hover:bg-walnut hover:text-paper"
+            title="进入 720° 全景展厅"
+          >
+            <span className="hidden sm:inline">720° 全景展厅 ↗</span>
+            <span className="sm:hidden">720° ↗</span>
+          </a>
           {canEdit && hub && (
             <Segmented
               ariaLabel="阅读或编辑"

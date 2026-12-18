@@ -1,0 +1,560 @@
+import * as THREE from 'three';
+
+const PITCH_MIN = -48;
+const PITCH_MAX = 48;
+const FOV_MIN = 46;
+const FOV_MAX = 84;
+
+/**
+ * 统一球面坐标映射：
+ * u ∈ [0, 1] 对应 2:1 全景图从左到右（yawDeg / 360）
+ * v ∈ [0, 1] 对应 2:1 全景图从上到下（0.5 - pitchDeg / 180）
+ */
+export function uvToWorld(u, v, radius = 480) {
+  const phi = u * Math.PI * 2;
+  const theta = v * Math.PI;
+  const sinT = Math.sin(theta);
+  return new THREE.Vector3(
+    radius * Math.cos(phi) * sinT,
+    radius * Math.cos(theta),
+    radius * Math.sin(phi) * sinT,
+  );
+}
+
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function normalizeDeg(deg) {
+  return ((deg % 360) + 360) % 360;
+}
+
+function shortestDeltaDeg(from, to) {
+  return ((to - from + 540) % 360) - 180;
+}
+
+export function createPanoViewer(
+  canvasContainer,
+  { rooms, roomMap, assets = null },
+  { onCameraChange, onRoomChanged, onHotspotsProjected, onUserInteract, onTourProgress },
+) {
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    alpha: false,
+    preserveDrawingBuffer: true,
+    powerPreference: 'high-performance',
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.domElement.className = 'pano-canvas';
+  canvasContainer.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(72, 1, 0.1, 1200);
+  camera.position.set(0, 0, 0);
+
+  const outerGeo = new THREE.SphereGeometry(500, 72, 48);
+  outerGeo.scale(-1, 1, 1);
+  const outerMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const outerMesh = new THREE.Mesh(outerGeo, outerMat);
+  outerMesh.renderOrder = 0;
+  scene.add(outerMesh);
+
+  const innerGeo = new THREE.SphereGeometry(490, 72, 48);
+  innerGeo.scale(-1, 1, 1);
+  const innerMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+  const innerMesh = new THREE.Mesh(innerGeo, innerMat);
+  innerMesh.renderOrder = 1;
+  innerMesh.visible = false;
+  scene.add(innerMesh);
+
+  const textureCache = new Map();
+  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+  function resolvePanoSrc(roomId) {
+    if (assets && assets[roomId] && assets[roomId].pano) return assets[roomId].pano;
+    if (window.__PANO_ASSETS__ && window.__PANO_ASSETS__[roomId] && window.__PANO_ASSETS__[roomId].pano) {
+      return window.__PANO_ASSETS__[roomId].pano;
+    }
+    return `./assets/pano-${roomId}.webp`;
+  }
+
+  function loadRoomTexture(roomId) {
+    if (textureCache.has(roomId)) {
+      return Promise.resolve(textureCache.get(roomId));
+    }
+    const src = resolvePanoSrc(roomId);
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const tex = new THREE.Texture(img);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.anisotropy = maxAniso;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.generateMipmaps = false;
+        tex.needsUpdate = true;
+        textureCache.set(roomId, tex);
+        resolve(tex);
+      };
+      img.onerror = (err) => reject(err);
+      img.src = src;
+    });
+  }
+
+  function preloadAll() {
+    for (const r of rooms) {
+      loadRoomTexture(r.id).catch(() => {});
+    }
+  }
+
+  const firstRoom = rooms[0];
+  let currentRoomId = firstRoom.id;
+  let yaw = firstRoom.initialView.yaw;
+  let pitch = firstRoom.initialView.pitch;
+  let fov = firstRoom.initialView.fov;
+  let targetFov = fov;
+  let velYaw = 0;
+  let velPitch = 0;
+  let glide = null;
+  let transition = null;
+  let autoMode = 'off';
+  let tourElapsed = 0;
+  const TOUR_ROOM_SECONDS = 8.2;
+
+  let isDragging = false;
+  let lastX = 0;
+  let lastY = 0;
+  const activePointers = new Map();
+  let lastPinchDist = null;
+  let pausedRendering = false;
+  let destroyed = false;
+  let rafId = 0;
+
+  function resize() {
+    const w = canvasContainer.clientWidth || window.innerWidth;
+    const h = canvasContainer.clientHeight || window.innerHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function stopAutoOnInteract() {
+    if (autoMode !== 'off') {
+      autoMode = 'off';
+      onUserInteract && onUserInteract();
+    }
+    glide = null;
+  }
+
+  const dom = renderer.domElement;
+  dom.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    dom.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    stopAutoOnInteract();
+    if (activePointers.size === 1) {
+      isDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      velYaw = 0;
+      velPitch = 0;
+      dom.classList.add('is-dragging');
+    } else if (activePointers.size === 2) {
+      isDragging = false;
+      const pts = [...activePointers.values()];
+      lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    }
+  });
+
+  dom.addEventListener('pointermove', (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 2) {
+      const pts = [...activePointers.values()];
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      if (lastPinchDist !== null) {
+        const delta = lastPinchDist - dist;
+        targetFov = clamp(targetFov + delta * 0.14, FOV_MIN, FOV_MAX);
+      }
+      lastPinchDist = dist;
+      return;
+    }
+
+    if (!isDragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+
+    const sens = (fov / 72) * 0.165;
+    const dYaw = -dx * sens;
+    const dPitch = dy * sens;
+    yaw = normalizeDeg(yaw + dYaw);
+    pitch = clamp(pitch + dPitch, PITCH_MIN, PITCH_MAX);
+    velYaw = dYaw * 0.85;
+    velPitch = dPitch * 0.85;
+  });
+
+  function endPointer(e) {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) lastPinchDist = null;
+    if (activePointers.size === 0) {
+      isDragging = false;
+      dom.classList.remove('is-dragging');
+    }
+  }
+  dom.addEventListener('pointerup', endPointer);
+  dom.addEventListener('pointercancel', endPointer);
+
+  dom.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      stopAutoOnInteract();
+      targetFov = clamp(targetFov + e.deltaY * 0.045, FOV_MIN, FOV_MAX);
+    },
+    { passive: false },
+  );
+
+  function getCompassBearingDeg(roomId, yawDeg) {
+    const room = roomMap[roomId];
+    if (!room) return 0;
+    const sign = room.compassSign === -1 ? -1 : 1;
+    return normalizeDeg(room.northOffsetDeg + sign * yawDeg);
+  }
+
+  function getHorizontalFovDeg() {
+    const vRad = (camera.fov * Math.PI) / 180;
+    const hRad = 2 * Math.atan(Math.tan(vRad / 2) * camera.aspect);
+    return (hRad * 180) / Math.PI;
+  }
+
+  async function initRoom(roomId) {
+    const room = roomMap[roomId] || rooms[0];
+    currentRoomId = room.id;
+    yaw = room.initialView.yaw;
+    pitch = room.initialView.pitch;
+    fov = room.initialView.fov;
+    targetFov = fov;
+    const tex = await loadRoomTexture(room.id);
+    if (destroyed) return;
+    outerMat.map = tex;
+    outerMat.needsUpdate = true;
+    onRoomChanged && onRoomChanged(room.id);
+    setTimeout(preloadAll, 80);
+  }
+
+  async function goToRoom(roomId, opts = {}) {
+    const room = roomMap[roomId];
+    if (!room) return;
+    if (room.id === currentRoomId && !opts.force) {
+      resetView();
+      return;
+    }
+
+    const tex = await loadRoomTexture(room.id);
+    if (destroyed) return;
+    if (opts.instant) {
+      currentRoomId = room.id;
+      outerMat.map = tex;
+      outerMat.needsUpdate = true;
+      innerMesh.visible = false;
+      innerMat.opacity = 0;
+      yaw = opts.yaw !== undefined ? normalizeDeg(opts.yaw) : room.initialView.yaw;
+      pitch = opts.pitch !== undefined ? clamp(opts.pitch, PITCH_MIN, PITCH_MAX) : room.initialView.pitch;
+      fov = opts.fov !== undefined ? clamp(opts.fov, FOV_MIN, FOV_MAX) : room.initialView.fov;
+      targetFov = fov;
+      velYaw = 0;
+      velPitch = 0;
+      transition = null;
+      tourElapsed = 0;
+      onRoomChanged && onRoomChanged(room.id);
+      return;
+    }
+
+    innerMat.map = tex;
+    innerMat.opacity = 0;
+    innerMat.needsUpdate = true;
+    innerMesh.visible = true;
+
+    const toView = {
+      yaw: opts.yaw !== undefined ? normalizeDeg(opts.yaw) : room.initialView.yaw,
+      pitch: opts.pitch !== undefined ? clamp(opts.pitch, PITCH_MIN, PITCH_MAX) : room.initialView.pitch,
+      fov: opts.fov !== undefined ? clamp(opts.fov, FOV_MIN, FOV_MAX) : room.initialView.fov,
+    };
+
+    transition = {
+      toRoomId: room.id,
+      toTex: tex,
+      startTime: performance.now(),
+      pushDuration: 260,
+      fadeDuration: 520,
+      startFov: fov,
+      toView,
+      switched: false,
+    };
+    velYaw = 0;
+    velPitch = 0;
+    tourElapsed = 0;
+  }
+
+  function resetView() {
+    const room = roomMap[currentRoomId];
+    if (!room) return;
+    glide = {
+      startTime: performance.now(),
+      duration: 620,
+      fromYaw: yaw,
+      toYaw: room.initialView.yaw,
+      fromPitch: pitch,
+      toPitch: room.initialView.pitch,
+      fromFov: fov,
+      toFov: room.initialView.fov,
+    };
+    velYaw = 0;
+    velPitch = 0;
+  }
+
+  function lookAtUV(u, v, targetZoomFov = null) {
+    const destYaw = normalizeDeg(u * 360);
+    const destPitch = clamp((0.5 - v) * 180, PITCH_MIN, PITCH_MAX);
+    glide = {
+      startTime: performance.now(),
+      duration: 540,
+      fromYaw: yaw,
+      toYaw: destYaw,
+      fromPitch: pitch,
+      toPitch: destPitch,
+      fromFov: fov,
+      toFov: targetZoomFov || fov,
+    };
+  }
+
+  function setAutoMode(mode) {
+    autoMode = mode;
+    tourElapsed = 0;
+    if (mode !== 'off') {
+      velYaw = 0;
+      velPitch = 0;
+      glide = null;
+    }
+  }
+
+  function setPaused(flag) {
+    pausedRendering = !!flag;
+  }
+
+  function projectHotspots() {
+    if (!onHotspotsProjected) return;
+    const room = roomMap[currentRoomId];
+    if (!room) return;
+    const w = canvasContainer.clientWidth || window.innerWidth;
+    const h = canvasContainer.clientHeight || window.innerHeight;
+    const camDir = new THREE.Vector3();
+    camera.getWorldDirection(camDir);
+
+    const out = [];
+    const list = [
+      ...room.navHotspots.map((item) => ({ ...item, kind: 'nav' })),
+      ...room.detailPins.map((item) => ({ ...item, kind: 'pin' })),
+    ];
+
+    for (const hs of list) {
+      const worldPos = uvToWorld(hs.u, hs.v, 460);
+      const dir = worldPos.clone().normalize();
+      const dot = dir.dot(camDir);
+      const visible = dot > 0.16;
+      let sx = -9999;
+      let sy = -9999;
+      if (visible) {
+        const ndc = worldPos.clone().project(camera);
+        sx = (ndc.x * 0.5 + 0.5) * w;
+        sy = (-ndc.y * 0.5 + 0.5) * h;
+      }
+      const inBounds = visible && sx > -80 && sx < w + 80 && sy > -40 && sy < h + 40;
+      out.push({ id: hs.id, kind: hs.kind, x: sx, y: sy, visible: inBounds });
+    }
+    onHotspotsProjected(out);
+  }
+
+  function renderFrame() {
+    const target = uvToWorld(yaw / 360, 0.5 - pitch / 180, 100);
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+    camera.lookAt(target);
+    renderer.render(scene, camera);
+
+    const bearing = getCompassBearingDeg(currentRoomId, yaw);
+    onCameraChange &&
+      onCameraChange({
+        roomId: currentRoomId,
+        yaw,
+        pitch,
+        fov,
+        hFov: getHorizontalFovDeg(),
+        bearing,
+      });
+    projectHotspots();
+  }
+
+  let lastTs = performance.now();
+  function animate(now) {
+    if (destroyed) return;
+    rafId = requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+
+    if (pausedRendering) return;
+
+    if (transition) {
+      const elapsed = now - transition.startTime;
+      if (elapsed < transition.pushDuration) {
+        const t = elapsed / transition.pushDuration;
+        const ease = t * t * (3 - 2 * t);
+        fov = transition.startFov - ease * 11;
+      } else {
+        if (!transition.switched) {
+          transition.switched = true;
+          currentRoomId = transition.toRoomId;
+          yaw = transition.toView.yaw;
+          pitch = transition.toView.pitch;
+          targetFov = transition.toView.fov;
+          onRoomChanged && onRoomChanged(currentRoomId);
+        }
+        const ft = Math.min(1, (elapsed - transition.pushDuration) / transition.fadeDuration);
+        const fease = 1 - Math.pow(1 - ft, 3);
+        innerMat.opacity = fease;
+        fov = transition.toView.fov + 9 - fease * 9;
+
+        if (ft >= 1) {
+          outerMat.map = transition.toTex;
+          outerMat.needsUpdate = true;
+          innerMesh.visible = false;
+          innerMat.opacity = 0;
+          fov = transition.toView.fov;
+          targetFov = fov;
+          transition = null;
+        }
+      }
+    } else if (glide) {
+      const t = Math.min(1, (now - glide.startTime) / glide.duration);
+      const ease = 1 - Math.pow(1 - t, 3);
+      yaw = normalizeDeg(glide.fromYaw + shortestDeltaDeg(glide.fromYaw, glide.toYaw) * ease);
+      pitch = glide.fromPitch + (glide.toPitch - glide.fromPitch) * ease;
+      fov = glide.fromFov + (glide.toFov - glide.fromFov) * ease;
+      targetFov = fov;
+      if (t >= 1) glide = null;
+    } else {
+      if (!isDragging && (Math.abs(velYaw) > 0.002 || Math.abs(velPitch) > 0.002)) {
+        yaw = normalizeDeg(yaw + velYaw);
+        pitch = clamp(pitch + velPitch, PITCH_MIN, PITCH_MAX);
+        const damp = Math.pow(0.88, dt * 60);
+        velYaw *= damp;
+        velPitch *= damp;
+      }
+
+      if (autoMode === 'room' || autoMode === 'tour') {
+        const speedDegPerSec = autoMode === 'tour' ? 11.5 : 8.5;
+        yaw = normalizeDeg(yaw + speedDegPerSec * dt);
+        pitch += (roomMap[currentRoomId].initialView.pitch - pitch) * Math.min(1, dt * 2.2);
+
+        if (autoMode === 'tour') {
+          tourElapsed += dt;
+          onTourProgress && onTourProgress(Math.min(1, tourElapsed / TOUR_ROOM_SECONDS), currentRoomId);
+          if (tourElapsed >= TOUR_ROOM_SECONDS) {
+            const idx = rooms.findIndex((r) => r.id === currentRoomId);
+            const nextRoom = rooms[(idx + 1) % rooms.length];
+            goToRoom(nextRoom.id);
+          }
+        }
+      }
+
+      fov += (targetFov - fov) * Math.min(1, dt * 11);
+    }
+
+    renderFrame();
+  }
+
+  rafId = requestAnimationFrame(animate);
+
+  function captureSnapshot(warmFilter = false) {
+    renderFrame();
+    const srcCanvas = renderer.domElement;
+    if (!warmFilter) {
+      return srcCanvas.toDataURL('image/png');
+    }
+    const out = document.createElement('canvas');
+    out.width = srcCanvas.width;
+    out.height = srcCanvas.height;
+    const ctx = out.getContext('2d');
+    ctx.filter = 'sepia(0.14) saturate(1.08) brightness(0.95) contrast(1.03)';
+    ctx.drawImage(srcCanvas, 0, 0);
+    return out.toDataURL('image/png');
+  }
+
+  function getState() {
+    return {
+      roomId: currentRoomId,
+      yaw,
+      pitch,
+      fov,
+      bearing: getCompassBearingDeg(currentRoomId, yaw),
+      autoMode,
+      loadedTextures: [...textureCache.keys()],
+    };
+  }
+
+  function setCameraImmediate({ yaw: y, pitch: p, fov: f }) {
+    glide = null;
+    velYaw = 0;
+    velPitch = 0;
+    if (y !== undefined) yaw = normalizeDeg(y);
+    if (p !== undefined) pitch = clamp(p, PITCH_MIN, PITCH_MAX);
+    if (f !== undefined) {
+      fov = clamp(f, FOV_MIN, FOV_MAX);
+      targetFov = fov;
+    }
+    renderFrame();
+  }
+
+  function destroy() {
+    destroyed = true;
+    cancelAnimationFrame(rafId);
+    window.removeEventListener('resize', resize);
+    for (const tex of textureCache.values()) tex.dispose();
+    textureCache.clear();
+    outerGeo.dispose();
+    outerMat.dispose();
+    innerGeo.dispose();
+    innerMat.dispose();
+    renderer.dispose();
+    renderer.domElement.remove();
+  }
+
+  return {
+    initRoom,
+    goToRoom,
+    resetView,
+    lookAtUV,
+    setAutoMode,
+    setPaused,
+    captureSnapshot,
+    getState,
+    setCameraImmediate,
+    preloadAll,
+    resize,
+    destroy,
+  };
+}

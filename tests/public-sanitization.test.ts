@@ -68,8 +68,8 @@ const SENSITIVE: string[] = [
   k('市公积', '金中心'),
 ].map((w) => w.toLowerCase());
 
-/** 禁止在业务源码目录（src/、server/、shared/、scripts/）中硬编码非空家庭财务方案结构 */
-const CODE_DIRS = ['src', 'server', 'shared', 'scripts'];
+/** 禁止在业务源码目录（src/、server/、shared/、scripts/、showroom-src/）中硬编码非空家庭财务方案结构 */
+const CODE_DIRS = ['src', 'server', 'shared', 'scripts', 'showroom-src'];
 const FORBIDDEN_FINANCE_CODE_PATTERNS: Array<{ label: string; re: RegExp }> = [
   { label: '硬编码非空财务 operations 数组', re: /\boperations\s*:\s*\[\s*\{/ },
   { label: '硬编码非空财务 timeline 数组', re: /\btimeline\s*:\s*\[\s*\{/ },
@@ -88,6 +88,23 @@ const ALLOWED_CONCEPT_RENDERS = new Set([
   'public/renders/04-power-gym-room.webp',
   'public/renders/05-master-suite-dressing-vanity.webp',
   'public/renders/06-balcony-glass-cat-room.webp',
+]);
+/** 经审图脱敏的 720° 全景展厅 AI 生成等距柱状全景图与缩略图（不含任何真实窗外小区或私人照片） */
+const ALLOWED_SHOWROOM_ASSETS = new Set([
+  'public/showroom/assets/pano-living.webp',
+  'public/showroom/assets/pano-dining.webp',
+  'public/showroom/assets/pano-balcony.webp',
+  'public/showroom/assets/pano-master-sleep.webp',
+  'public/showroom/assets/pano-master-dress.webp',
+  'public/showroom/assets/pano-bedroom-b.webp',
+  'public/showroom/assets/pano-bedroom-a.webp',
+  'public/showroom/assets/thumb-living.webp',
+  'public/showroom/assets/thumb-dining.webp',
+  'public/showroom/assets/thumb-balcony.webp',
+  'public/showroom/assets/thumb-master-sleep.webp',
+  'public/showroom/assets/thumb-master-dress.webp',
+  'public/showroom/assets/thumb-bedroom-b.webp',
+  'public/showroom/assets/thumb-bedroom-a.webp',
 ]);
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'dist-pages', 'data', '.git']);
 
@@ -129,6 +146,8 @@ describe('公开仓库脱敏', () => {
       const name = rel(f);
       const lowerName = name.toLowerCase();
       for (const w of SENSITIVE) if (lowerName.includes(w)) hits.push(`${name}（路径）: ${w}`);
+      // 已白名单放行的二进制 WebP 图片不按 UTF-8 文本扫描，避免随机压缩字节偶发命中 3 位数字串
+      if (lowerName.endsWith('.webp')) continue;
       const text = fs.readFileSync(f).toString('utf8').toLowerCase();
       for (const w of SENSITIVE) {
         const i = text.indexOf(w);
@@ -193,17 +212,19 @@ describe('公开仓库脱敏', () => {
     expect(hits).toEqual([]);
   });
 
-  it('没有任何私人照片、视频或 PDF 文件，示例图只允许 SVG（仅放行 6 张经审图脱敏的 AI 意向图）', () => {
+  it('没有任何私人照片、视频或 PDF 文件，示例图只允许 SVG（仅放行 6 张 AI 意向图与 14 张脱敏 720° 展厅图）', () => {
+    const allowedMedia = new Set([...ALLOWED_CONCEPT_RENDERS, ...ALLOWED_SHOWROOM_ASSETS]);
     const media = files
       .map(rel)
       .filter((n) => FORBIDDEN_MEDIA.some((ext) => n.toLowerCase().endsWith(ext)))
-      .filter((n) => !ALLOWED_CONCEPT_RENDERS.has(n));
+      .filter((n) => !allowedMedia.has(n));
     expect(media).toEqual([]);
-    for (const renderRel of ALLOWED_CONCEPT_RENDERS) {
+    for (const renderRel of allowedMedia) {
       const full = path.join(ROOT, renderRel);
       expect(fs.existsSync(full), renderRel).toBe(true);
       expect(fs.statSync(full).size, `${renderRel} 应合理压缩`).toBeLessThan(200 * 1024);
     }
+    expect(files.map(rel).some((n) => n.endsWith('panos-bundle.js'))).toBe(false);
     const seedAssets = fs.readdirSync(path.join(ROOT, 'seed-assets'));
     expect(seedAssets.length).toBeGreaterThan(0);
     expect(seedAssets.every((n) => n.endsWith('.svg'))).toBe(true);

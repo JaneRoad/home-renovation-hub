@@ -23,6 +23,13 @@ import { FLOORPLAN_3D_ROOMS, FLOORPLAN_3D_VIEWS, INTERIOR_CAMERA_VIEWS } from '.
 import { createFinancePlanSkeleton } from '../shared/finance-plan.mjs';
 import { computeTimelineSchedule, createDefaultTimeline } from '../shared/timeline.mjs';
 import { encryptFinanceDoc, extractFinanceEnvelope } from './build-finance-page.mjs';
+import {
+  BUDGET_SUMMARY as SHOWROOM_BUDGET,
+  ROOMS as SHOWROOM_ROOMS,
+  STYLE_PALETTE as SHOWROOM_PALETTE,
+  UI_COPY as SHOWROOM_UI_COPY,
+} from '../showroom-src/data.js';
+import { FLOORPLAN_DATA as SHOWROOM_FLOORPLAN } from '../showroom-src/floorplan-data.js';
 
 export const PBKDF2_ITERATIONS = 310_000;
 export const SALT_BYTES = 16;
@@ -377,8 +384,11 @@ export function buildPayload(state, dataDir, opts = {}) {
 /** 与浏览器 crypto.subtle 完全互通：PBKDF2-SHA256 → AES-256-GCM，ct 末尾拼 16 字节 tag */
 export function encryptPayload(plaintext, passcode, opts = {}) {
   const iter = opts.iterations ?? PBKDF2_ITERATIONS;
-  const salt = crypto.randomBytes(SALT_BYTES);
-  const iv = crypto.randomBytes(IV_BYTES);
+  const salt = opts.salt ? Buffer.from(opts.salt, 'base64') : crypto.randomBytes(SALT_BYTES);
+  let iv = crypto.randomBytes(IV_BYTES);
+  if (opts.avoidIv) {
+    while (iv.toString('base64') === opts.avoidIv) iv = crypto.randomBytes(IV_BYTES);
+  }
   const key = crypto.pbkdf2Sync(Buffer.from(normalizePasscode(passcode), 'utf8'), salt, iter, 32, 'sha256');
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
   const body = Buffer.concat([cipher.update(Buffer.from(plaintext, 'utf8')), cipher.final()]);
@@ -444,6 +454,8 @@ img{max-width:100%;display:block}
 .btn:hover{border-color:var(--stone);color:var(--ink)}
 .btn-ink{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .btn-ink:hover{background:var(--soft);color:#fff}
+.btn-showroom{border-color:rgba(110,83,62,.38);background:var(--walnut-wash);color:var(--walnut-deep)}
+.btn-showroom:hover{border-color:var(--walnut);background:var(--walnut);color:var(--paper)}
 /* 主布局：左侧目录 + 右侧长卷 */
 .shell{display:flex;min-height:calc(100vh - 52px)}
 .toc{width:240px;flex-shrink:0;border-right:1px solid var(--sand);background:var(--paper)}
@@ -471,7 +483,8 @@ main{flex:1;min-width:0;max-width:980px;margin:0 auto;padding:24px 28px 64px}
 .chap-head h2{font-size:20px;font-weight:600;margin:0}
 .chap-num{color:var(--walnut)}
 .sub{margin-bottom:26px;scroll-margin-top:68px}
-.sub-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.sub-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.sub-head-l{display:flex;align-items:center;gap:8px}
 .sub-num{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;background:var(--linen);color:var(--walnut);font-size:11.5px;font-weight:600}
 .sub-head h3{font-size:15.5px;font-weight:600;margin:0}
 .card{background:#fff;border:1px solid var(--sand);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
@@ -827,9 +840,11 @@ function clientApp() {
       h('div', { class: 'chap-head' }, h('h2', null, h('span', { class: 'chap-num', text: num }), title)),
       body);
   }
-  function sub(id, num, title, body) {
+  function sub(id, num, title, body, aside) {
     return h('div', { id: id, class: 'sub' },
-      h('div', { class: 'sub-head' }, h('span', { class: 'sub-num', text: num }), h('h3', { text: title })),
+      h('div', { class: 'sub-head' },
+        h('div', { class: 'sub-head-l' }, h('span', { class: 'sub-num', text: num }), h('h3', { text: title })),
+        aside || null),
       body);
   }
   function skippedText(f) {
@@ -1033,6 +1048,7 @@ function clientApp() {
     }
 
     var actions = [
+      h('a', { class: 'btn btn-showroom', href: './showroom/', title: '进入 720° 全景展厅' }, '720°', h('span', { class: 'lg', text: ' 全景展厅' }), ' ↗'),
       h('button', { class: 'btn btn-ink', type: 'button', onclick: async function () {
         var text = briefText(data);
         if (await copyText(text)) toast('纯文本需求书已复制');
@@ -1278,7 +1294,15 @@ function clientApp() {
       }));
 
     parts.push(chapter('sec-layout', '四、', '全屋功能布局', [
-      model3dBlock ? sub('sec-model-3d', '9', '3D 看房', model3dBlock) : null,
+      model3dBlock
+        ? sub(
+          'sec-model-3d',
+          '9',
+          '3D 看房',
+          model3dBlock,
+          h('a', { class: 'btn btn-showroom', href: './showroom/', text: '720° 全景展厅 ↗' }),
+        )
+        : null,
       habTable ? sub('sec-habits', '10', '高频生活诉求', habTable) : null,
       sub('sec-zones', '11', '各空间功能定位', zonesTable),
       sub('sec-rooms', '12', '各空间功能与避坑对照表', roomsTbl),
@@ -1573,6 +1597,257 @@ export function renderIndexHtml() {
 `;
 }
 
+let cachedShowroomBundle = null;
+function getShowroomEngineBundle() {
+  if (cachedShowroomBundle !== null) return cachedShowroomBundle;
+  const res = esbuild.buildSync({
+    stdin: {
+      contents: `
+        import { mountShowroomApp } from './showroom-src/engine.js';
+        window.__mountShowroomApp = mountShowroomApp;
+      `,
+      resolveDir: REPO_ROOT,
+      loader: 'js',
+    },
+    bundle: true,
+    minify: true,
+    format: 'iife',
+    target: ['es2020'],
+    legalComments: 'none',
+    write: false,
+  });
+  cachedShowroomBundle = res.outputFiles[0].text.replace(/<\/script>/gi, '<\\/script>');
+  return cachedShowroomBundle;
+}
+
+export function buildShowroomPayload() {
+  const assetsDir = path.join(REPO_ROOT, 'public', 'showroom', 'assets');
+  const assets = {};
+  for (const room of SHOWROOM_ROOMS) {
+    const panoFile = path.join(assetsDir, `pano-${room.id}.webp`);
+    const thumbFile = path.join(assetsDir, `thumb-${room.id}.webp`);
+    if (!fs.existsSync(panoFile)) throw new Error(`缺少全景图资源：${panoFile}`);
+    if (!fs.existsSync(thumbFile)) throw new Error(`缺少缩略图资源：${thumbFile}`);
+    assets[room.id] = {
+      pano: `data:image/webp;base64,${fs.readFileSync(panoFile).toString('base64')}`,
+      thumb: `data:image/webp;base64,${fs.readFileSync(thumbFile).toString('base64')}`,
+    };
+  }
+  return {
+    format: 'renovation-showroom',
+    v: 1,
+    generatedAt: new Date().toISOString(),
+    data: {
+      rooms: SHOWROOM_ROOMS,
+      budgetSummary: SHOWROOM_BUDGET,
+      stylePalette: SHOWROOM_PALETTE,
+      uiCopy: SHOWROOM_UI_COPY,
+    },
+    floorplan: SHOWROOM_FLOORPLAN,
+    assets,
+  };
+}
+
+/* eslint-disable */
+function showroomClientApp() {
+  'use strict';
+  var PAYLOAD_URL = './payload.enc.json';
+  var KEY_STORE = 'renovation-pages:key:v1';
+  var appEl = document.getElementById('app');
+  var lockEl = document.getElementById('lock');
+  var form = document.getElementById('lock-form');
+  var input = document.getElementById('lock-input');
+  var submit = document.getElementById('lock-submit');
+  var msg = document.getElementById('lock-msg');
+  var envelopePromise = null;
+
+  function b64ToBytes(s) {
+    var bin = atob(s);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function bytesToB64(bytes) {
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function store(op, value) {
+    try {
+      if (op === 'get') return sessionStorage.getItem(KEY_STORE);
+      if (op === 'set') sessionStorage.setItem(KEY_STORE, value);
+      if (op === 'del') sessionStorage.removeItem(KEY_STORE);
+    } catch (e) {}
+    return null;
+  }
+
+  function loadEnvelope() {
+    if (!envelopePromise) {
+      envelopePromise = fetch(PAYLOAD_URL, { cache: 'no-cache', credentials: 'same-origin' })
+        .then(function (r) { if (!r.ok) throw new Error('fetch'); return r.json(); })
+        .then(function (env) {
+          if (!env || env.v !== 1 || env.alg !== 'AES-256-GCM' || env.kdf !== 'PBKDF2-SHA256' || typeof env.iter !== 'number' || env.iter < 100000 || env.iter > 10000000) throw new Error('format');
+          return env;
+        });
+      envelopePromise.catch(function () { envelopePromise = null; });
+    }
+    return envelopePromise;
+  }
+
+  async function deriveKey(passcode, env) {
+    var base = await crypto.subtle.importKey('raw', new TextEncoder().encode(passcode), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: b64ToBytes(env.salt), iterations: env.iter, hash: 'SHA-256' },
+      base,
+      { name: 'AES-GCM', length: 256 },
+      true,
+      ['decrypt'],
+    );
+  }
+
+  async function decryptWith(key, env) {
+    var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(env.iv) }, key, b64ToBytes(env.ct));
+    var obj = JSON.parse(new TextDecoder().decode(plain));
+    if (!obj || obj.format !== 'renovation-showroom') throw new Error('format');
+    return obj;
+  }
+
+  function setBusy(busy, text) {
+    submit.disabled = busy;
+    input.disabled = busy;
+    submit.textContent = busy ? '正在解锁…' : '进入展厅';
+    msg.textContent = text || '';
+  }
+
+  function show(payload) {
+    lockEl.classList.add('hidden');
+    appEl.classList.remove('hidden');
+    window.__mountShowroomApp(appEl, payload);
+  }
+
+  async function unlock(passcode) {
+    if (!window.crypto || !crypto.subtle) {
+      msg.textContent = '当前浏览器不支持本地解密，请使用 https 链接或系统浏览器打开。';
+      return;
+    }
+    setBusy(true);
+    var env;
+    try { env = await loadEnvelope(); } catch (e) { setBusy(false, '展厅资料加载失败，请稍后重试。'); return; }
+    try {
+      var key = await deriveKey(passcode, env);
+      var obj = await decryptWith(key, env);
+      var raw = new Uint8Array(await crypto.subtle.exportKey('raw', key));
+      store('set', JSON.stringify({ salt: env.salt, key: bytesToB64(raw) }));
+      setBusy(false);
+      input.value = '';
+      show(obj);
+    } catch (e) {
+      setBusy(false, '口令不对，请再试一次。');
+      input.select();
+    }
+  }
+
+  async function tryResume() {
+    var saved = store('get');
+    if (!saved || !window.crypto || !crypto.subtle) return false;
+    try {
+      var s = JSON.parse(saved);
+      var env = await loadEnvelope();
+      if (s.salt !== env.salt) throw new Error('stale');
+      var key = await crypto.subtle.importKey('raw', b64ToBytes(s.key), { name: 'AES-GCM' }, false, ['decrypt']);
+      show(await decryptWith(key, env));
+      return true;
+    } catch (e) {
+      store('del');
+      return false;
+    }
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var pass = String(input.value || '').normalize('NFC').trim();
+    if (!pass) { msg.textContent = '请输入口令'; return; }
+    unlock(pass);
+  });
+
+  tryResume().then(function (ok) {
+    if (!ok) { lockEl.classList.remove('hidden'); input.focus(); }
+  });
+  loadEnvelope().catch(function () {});
+}
+/* eslint-enable */
+
+const SHOWROOM_LOCK_CSS = `
+.hidden{display:none!important}
+.sr-lock{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:24px;background:#FAF8F5;color:#1F1E1C;overflow:auto;user-select:auto;-webkit-user-select:auto}
+.sr-lock-card{width:100%;max-width:360px;background:#fff;border:1px solid #E7E2DA;border-radius:16px;padding:28px;box-shadow:0 1px 2px rgba(31,30,28,.04)}
+.sr-lock-mark{width:28px;height:2px;background:#6E533E;margin-bottom:14px}
+.sr-lock-eyebrow{font-size:11px;font-weight:500;letter-spacing:.14em;color:#6E533E;text-transform:uppercase}
+.sr-lock h1{font-size:21px;font-weight:600;margin:4px 0 6px;color:#1F1E1C}
+.sr-lock p{margin:0 0 22px;color:#706A62;font-size:13.5px;line-height:1.6}
+.sr-lock form{display:flex;flex-direction:column;gap:12px}
+.sr-lock input{width:100%;padding:11px 13px;border:1px solid #E7E2DA;border-radius:10px;background:#fff;font:inherit;font-size:16px;color:#1F1E1C;outline:none;letter-spacing:.06em}
+.sr-lock input:focus{border-color:#6E533E}
+.sr-lock-btn{padding:11px 14px;border:0;border-radius:10px;background:#1F1E1C;color:#FAF8F5;font-weight:500;letter-spacing:.08em}
+.sr-lock-btn[disabled]{opacity:.6;cursor:default}
+.sr-lock-msg{min-height:20px;font-size:12.5px;color:#A64632;margin-top:4px}
+.sr-lock-foot{margin-top:14px;padding-top:12px;border-top:1px solid #E7E2DA;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#706A62}
+.sr-lock-foot a{color:#6E533E;text-decoration:none;font-weight:500}
+.sr-lock-foot a:hover{text-decoration:underline}
+`;
+
+export function renderShowroomHtml() {
+  const showroomCss = fs.readFileSync(path.join(REPO_ROOT, 'showroom-src', 'styles.css'), 'utf8');
+  const engineBundle = getShowroomEngineBundle();
+  const script = `\n${engineBundle}\n(${showroomClientApp.toString()})();\n`;
+  const hash = crypto.createHash('sha256').update(script, 'utf8').digest('base64');
+  const csp = [
+    "default-src 'none'",
+    `script-src 'sha256-${hash}'`,
+    "style-src 'unsafe-inline'",
+    'img-src data: blob:',
+    "connect-src 'self'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join('; ');
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="${csp}">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#1a1c20">
+<title>720° 全景展厅</title>
+<style>${showroomCss}\n${SHOWROOM_LOCK_CSS}</style>
+</head>
+<body>
+<div id="lock" class="sr-lock hidden">
+  <div class="sr-lock-card">
+    <div class="sr-lock-mark"></div>
+    <div class="sr-lock-eyebrow">全景展厅 · 只读</div>
+    <h1>720° 全景展厅</h1>
+    <p>请输入主站访问口令在浏览器本地解密查看（若已从主站解锁将自动进入）</p>
+    <form id="lock-form" autocomplete="on">
+      <input id="lock-input" type="password" name="password" autocomplete="current-password" placeholder="输入访问口令" aria-label="口令" required>
+      <button id="lock-submit" class="sr-lock-btn" type="submit">进入展厅</button>
+    </form>
+    <div id="lock-msg" class="sr-lock-msg" role="alert"></div>
+    <div class="sr-lock-foot">
+      <span>本地 AES-256-GCM 解密</span>
+      <a href="../">返回协同文档 ↩</a>
+    </div>
+  </div>
+</div>
+<div id="app" class="hidden" data-mode="roam"></div>
+<noscript><p style="text-align:center;padding:40px;color:#706A62">需要开启 JavaScript 才能查看。</p></noscript>
+<script>${script}</script>
+</body>
+</html>
+`;
+}
+
 // ---------------------------------------------------------------- 主流程
 
 function formatBytes(n) {
@@ -1635,11 +1910,25 @@ export function build(opts, log = console.log) {
     }
   }
 
-  log(`已生成 ${path.relative(process.cwd(), outDir) || '.'}/：index.html、${PAYLOAD_FILENAME}（${formatBytes(envelopeText.length)}）、finance/index.html、.nojekyll`);
+  const showroomPayload = buildShowroomPayload();
+  const showroomPlaintext = JSON.stringify(showroomPayload);
+  const showroomEnvelope = encryptPayload(showroomPlaintext, opts.passcode, {
+    iterations: opts.iterations,
+    salt: envelope.salt,
+    avoidIv: envelope.iv,
+  });
+  if (decryptEnvelope(showroomEnvelope, opts.passcode) !== showroomPlaintext) throw new Error('展厅加密自检失败');
+  const showroomDir = path.join(outDir, 'showroom');
+  const showroomEnvelopeText = JSON.stringify(showroomEnvelope);
+  fs.mkdirSync(showroomDir, { recursive: true });
+  fs.writeFileSync(path.join(showroomDir, PAYLOAD_FILENAME), showroomEnvelopeText);
+  fs.writeFileSync(path.join(showroomDir, 'index.html'), renderShowroomHtml());
+
+  log(`已生成 ${path.relative(process.cwd(), outDir) || '.'}/：index.html、${PAYLOAD_FILENAME}（${formatBytes(envelopeText.length)}）、showroom/index.html、showroom/${PAYLOAD_FILENAME}（${formatBytes(showroomEnvelopeText.length)}）、finance/index.html、.nojekyll`);
   log(`  图片打包 ${stats.images} 张（${formatBytes(stats.imageBytes)}）；超过 ${opts.maxImageKb ?? DEFAULT_MAX_IMAGE_KB} KB 跳过 ${stats.skippedLarge} 张；视频 ${stats.skippedVideo} 个只列名字；找不到 ${stats.unavailable} 个；未打包的私密/合同文件 ${stats.excludedFiles} 个`);
   log(`  房间 ${payload.rooms.length} 个、系统 ${payload.systems.length} 项、待办 ${payload.todos.length} 条、记录 ${payload.records.length} 条${opts.includePrivate ? '（含私密内容）' : '（仅公开内容）'}`);
   if (envelopeText.length > 25 * 1024 * 1024) log('  提示：载荷超过 25 MB，手机打开会比较慢，可以调小 --max-image-kb。');
-  return { outDir, payload, envelope, stats };
+  return { outDir, payload, envelope, showroomEnvelope, stats };
 }
 
 function isMain() {

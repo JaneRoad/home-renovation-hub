@@ -160,6 +160,10 @@ let html = '';
 let payloadText = '';
 let envelope: Envelope;
 let decrypted: any;
+let showroomHtml = '';
+let showroomPayloadText = '';
+let showroomEnvelope: Envelope;
+let showroomDecrypted: any;
 
 beforeAll(async () => {
   fs.mkdirSync(dataDir, { recursive: true });
@@ -171,6 +175,10 @@ beforeAll(async () => {
   payloadText = fs.readFileSync(path.join(outDir, 'payload.enc.json'), 'utf8');
   envelope = JSON.parse(payloadText);
   decrypted = JSON.parse(await browserDecrypt(envelope, PASS));
+  showroomHtml = fs.readFileSync(path.join(outDir, 'showroom', 'index.html'), 'utf8');
+  showroomPayloadText = fs.readFileSync(path.join(outDir, 'showroom', 'payload.enc.json'), 'utf8');
+  showroomEnvelope = JSON.parse(showroomPayloadText);
+  showroomDecrypted = JSON.parse(await browserDecrypt(showroomEnvelope, PASS));
 });
 
 afterAll(() => {
@@ -178,9 +186,60 @@ afterAll(() => {
 });
 
 describe('GitHub Pages 加密只读版：产物', () => {
-  it('只输出 index.html、payload.enc.json、.nojekyll 以及加密的 finance/index.html', () => {
-    expect(fs.readdirSync(outDir).sort()).toEqual(['.nojekyll', 'finance', 'index.html', 'payload.enc.json']);
+  it('只输出 index.html、payload.enc.json、.nojekyll、加密 finance/ 以及加密 showroom/', () => {
+    expect(fs.readdirSync(outDir).sort()).toEqual(['.nojekyll', 'finance', 'index.html', 'payload.enc.json', 'showroom']);
     expect(fs.readdirSync(path.join(outDir, 'finance')).sort()).toEqual(['index.html']);
+    expect(fs.readdirSync(path.join(outDir, 'showroom')).sort()).toEqual(['index.html', 'payload.enc.json']);
+  });
+
+  it('showroom/index.html 与 showroom/payload.enc.json 严格加密、共享主站 salt 且独立 IV、零明文泄漏', async () => {
+    expect(Object.keys(showroomEnvelope).sort()).toEqual(['alg', 'ct', 'iter', 'iv', 'kdf', 'salt', 'v']);
+    expect(showroomEnvelope).toMatchObject({ v: 1, alg: 'AES-256-GCM', kdf: 'PBKDF2-SHA256', iter: 310000 });
+    expect(showroomEnvelope.salt).toBe(envelope.salt);
+    expect(showroomEnvelope.iv).not.toBe(envelope.iv);
+    expect(bytes(showroomEnvelope.iv).length).toBe(12);
+    expect(bytes(showroomEnvelope.ct).length).toBeGreaterThan(1024 * 1024);
+
+    const script = showroomHtml.match(/<script>([\s\S]*?)<\/script>/)![1];
+    const hash = crypto.createHash('sha256').update(script, 'utf8').digest('base64');
+    expect(showroomHtml).toContain(`script-src 'sha256-${hash}'`);
+    expect(showroomHtml).toContain("default-src 'none'");
+    expect(showroomHtml).toContain("connect-src 'self'");
+    expect(showroomHtml).toContain("'renovation-pages:key:v1'");
+    expect(showroomHtml).toContain("'./payload.enc.json'");
+    expect(showroomHtml).toContain('href="../"');
+    expect(showroomHtml).not.toMatch(/<script[^>]+src=/i);
+    expect(showroomHtml).not.toMatch(/<link[^>]+href=/i);
+    expect(showroomHtml).not.toMatch(/(src|href)\s*=\s*["']?(https?:)?\/\//i);
+    expect(showroomHtml).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
+
+    const leakNeedles = [
+      PASS,
+      '63㎡ 大横厅',
+      '力量健身房',
+      '咖啡水吧',
+      '11560mm',
+      '40 万软硬装全包',
+      '东端极简玻璃猫房',
+      'data:image/',
+    ];
+    for (const n of leakNeedles) {
+      expect(showroomHtml, `showroom/index.html 不应包含 ${n}`).not.toContain(n);
+      expect(showroomPayloadText, `showroom/payload.enc.json 不应包含 ${n}`).not.toContain(n);
+    }
+
+    expect(showroomDecrypted.format).toBe('renovation-showroom');
+    expect(showroomDecrypted.data.rooms).toHaveLength(7);
+    expect(showroomDecrypted.floorplan.walls.length).toBeGreaterThan(20);
+    for (const room of showroomDecrypted.data.rooms) {
+      expect(showroomDecrypted.assets[room.id].pano).toMatch(/^data:image\/webp;base64,/);
+      expect(showroomDecrypted.assets[room.id].thumb).toMatch(/^data:image\/webp;base64,/);
+    }
+
+    await expect(browserDecrypt(showroomEnvelope, 'wrong passcode 0000')).rejects.toThrow();
+    const tampered = Buffer.from(showroomEnvelope.ct, 'base64');
+    tampered[9] ^= 0x01;
+    await expect(browserDecrypt({ ...showroomEnvelope, ct: tampered.toString('base64') }, PASS)).rejects.toThrow();
   });
 
   it('finance/index.html 为加密单页且与 public-pages/finance/index.html 完全一致、无明文业务数据', () => {
@@ -240,6 +299,7 @@ describe('GitHub Pages 加密只读版：产物', () => {
   it('index.html 自包含：通用标题、相对路径取密文、没有任何外链脚本或样式', () => {
     expect(html).toContain('<title>装修资料查看</title>');
     expect(html).toContain("'./payload.enc.json'");
+    expect(html).toContain("'./showroom/'");
     expect(html).not.toMatch(/<script[^>]+src=/i);
     expect(html).not.toMatch(/<link[^>]+href=/i);
     expect(html).not.toMatch(/@import/i);
@@ -285,6 +345,12 @@ describe('GitHub Pages 加密只读版：产物', () => {
     expect(env2.salt).not.toBe(envelope.salt);
     expect(env2.iv).not.toBe(envelope.iv);
     expect(env2.ct).not.toBe(envelope.ct);
+    const sr2 = JSON.parse(fs.readFileSync(path.join(again, 'showroom', 'payload.enc.json'), 'utf8')) as Envelope;
+    expect(sr2.salt).toBe(env2.salt);
+    expect(sr2.salt).not.toBe(showroomEnvelope.salt);
+    expect(sr2.iv).not.toBe(showroomEnvelope.iv);
+    expect(sr2.iv).not.toBe(env2.iv);
+    expect(sr2.ct).not.toBe(showroomEnvelope.ct);
   });
 });
 

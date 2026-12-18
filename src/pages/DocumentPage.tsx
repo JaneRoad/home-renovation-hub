@@ -83,7 +83,19 @@ export function DocumentPage({ mode, edit = false, familyState, briefView, onPat
 
       {/* 四、全屋功能布局 */}
       <Chapter id="sec-layout" num="四、" title="全屋功能布局">
-        <SubSection id="sec-model-3d" num="9" title="3D 看房">
+        <SubSection
+          id="sec-model-3d"
+          num="9"
+          title="3D 看房"
+          aside={
+            <a
+              href="./showroom/"
+              className="inline-flex items-center gap-1 rounded-lg border border-walnut/35 bg-walnut-wash px-3 py-1 text-[12.5px] font-medium text-walnut-deep transition hover:border-walnut hover:bg-walnut hover:text-paper"
+            >
+              <span>720° 全景展厅 ↗</span>
+            </a>
+          }
+        >
           <FloorPlan3D />
         </SubSection>
         <SubSection id="sec-habits" num="10" title="高频生活诉求">
